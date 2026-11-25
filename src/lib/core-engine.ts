@@ -72,7 +72,9 @@ export function buildVietQRUrl({
   extraNote,
 }: VietQRParams): string {
   const cleanCode = orderCode.replace("#", "");
-  const addInfo = extraNote ? `KHOP ${cleanCode} ${extraNote}` : `KHOP ${cleanCode}`;
+  const addInfo = extraNote
+    ? `TINTING ${cleanCode} ${extraNote}`
+    : `TINTING ${cleanCode}`;
   const params = new URLSearchParams({
     amount: String(Math.max(0, Math.round(amount))),
     addInfo,
@@ -212,6 +214,6 @@ export function buildPoliteReminderMessage(
   const itemsText = order.items
     .map((i) => `${i.qty} ${i.name}${i.note ? ` (${i.note})` : ""}`)
     .join(", ");
-  return `Dạ em chào ${order.customerAlias} (${order.buildingOrTable}) ạ! Đơn ${order.orderCode} (${itemsText}) tổng ${formatVND(order.totalAmount)} bếp đã lên lịch giao. Anh/chị quét mã tại link này để hệ thống tự khớp đơn giúp em nha: ${paymentLink} ❤️`;
+  return `Dạ em chào ${order.customerAlias} (${order.buildingOrTable}) ạ! Đơn ${order.orderCode} (${itemsText}) tổng ${formatVND(order.totalAmount)} bếp đã lên lịch giao. Anh/chị quét mã Tin Ting tại link này để tiền về tự ting đúng đơn giúp em nha: ${paymentLink} ❤️`;
 }
 

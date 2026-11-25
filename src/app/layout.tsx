@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Khớp — MoMo Khớp AI | 1 Lõi AI – 2 Cổng vào",
+  title: "Tin Ting — MoMo TechDay 2026 | Tin nhắn thành Niềm tin, Tiền về tự Ting",
   description:
-    "Biến đơn hàng hỗn loạn thành đơn có mã, tiền về tự khớp real-time, chặn lừa đảo 2 chiều.",
+    "Tin: Tin nhắn đặt món & Niềm tin hồ sơ uy tín thật. Ting: Tiếng tiền về tự khớp đúng đơn, đủ số. 1 Lõi AI – 2 Cổng vào.",
 };
 
 export default function RootLayout({

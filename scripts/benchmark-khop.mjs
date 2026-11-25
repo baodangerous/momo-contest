@@ -13,7 +13,7 @@ import path from "node:path";
 
 const BASE_URL = process.env.KHOP_BASE_URL || "http://localhost:3000";
 const WEBHOOK_KEY =
-  process.env.WEBHOOK_SECRET_KEY || "momo-khop-webhook-secret-2026";
+  process.env.WEBHOOK_SECRET_KEY || "momo-tinting-webhook-secret-2026";
 
 const VN_PHONE_REGEX = /(?<!\d)(0[35789])([\s.-]?\d){8}(?!\d)/g;
 const SENSITIVE_ROOM_REGEX =
@@ -37,7 +37,7 @@ async function main() {
     fs.readFileSync(path.join(dataDir, "counter-voice-corpus.json"), "utf8")
   );
 
-  console.log(`\n=== MoMo Khớp AI Live Benchmark (${BASE_URL}) ===`);
+  console.log(`\n=== Tin Ting (MoMo TechDay 2026) Live Benchmark (${BASE_URL}) ===`);
 
   // 1. PII Masking Recall Benchmark
   let expectedPhones = 0;

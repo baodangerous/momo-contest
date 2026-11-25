@@ -24,7 +24,7 @@ export function QRCard({
   const [copied, setCopied] = useState(false);
   const [imgError, setImgError] = useState(false);
 
-  const memo = `KHOP ${orderCode.replace("#", "")}`;
+  const memo = `TINTING ${orderCode.replace("#", "")}`;
   const qrUrl = buildVietQRUrl({
     bankCode,
     accountNo,

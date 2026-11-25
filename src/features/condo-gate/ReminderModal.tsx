@@ -16,7 +16,7 @@ export function ReminderModal({ order, onClose }: ReminderModalProps) {
 
   if (!order) return null;
 
-  const paymentLink = `https://khop.momo.vn/pay/${order.orderCode.replace("#", "")}`;
+  const paymentLink = `https://tinting.momo.vn/pay/${order.orderCode.replace("#", "")}`;
   const message = buildPoliteReminderMessage(order, paymentLink);
 
   const handleCopy = () => {

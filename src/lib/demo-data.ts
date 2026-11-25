@@ -39,7 +39,7 @@ export const COUNTER_SELLER: SellerProfile = {
   activeMonths: 11,
   activeBuildings: ["Quầy chính"],
   trustLevel: "TRUSTED",
-  summaryText: "Quầy quán xác thực MoMo Khớp",
+  summaryText: "Quầy quán xác thực Tin Ting",
 };
 
 export const SAMPLE_CONDO_COMMENTS = `Mèo Ú: S2 P.1204 cho 1 sườn bì chả + 1 trứng ốp la, không hành nha shop, sdt 0912345678

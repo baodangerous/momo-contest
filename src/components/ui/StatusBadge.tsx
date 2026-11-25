@@ -63,9 +63,9 @@ export function StatusBadge({ status, shortfallText }: StatusBadgeProps) {
   );
 }
 
-export function AIBadge({ label = "Khớp AI" }: { label?: string }) {
+export function AIBadge({ label = "Tin Ting AI" }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF5FB] px-2.5 py-0.5 text-xs font-semibold text-[#3F8FED] border border-blue-200/70">
+    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#3B82F6] border border-[#5CA9FB]/50">
       <Sparkles className="h-3 w-3" />
       {label}
     </span>

@@ -21,7 +21,7 @@ interface CondoGateViewProps {
 }
 
 const DEMO_WEBHOOK_KEY =
-  process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-khop-webhook-secret-2026";
+  process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-tinting-webhook-secret-2026";
 
 export function CondoGateView({
   orders,

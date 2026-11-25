@@ -268,6 +268,6 @@ fs.writeFileSync(
   JSON.stringify(summary, null, 2)
 );
 
-console.log("Generated MoMo Khop AI test corpus in ./data/:");
+console.log("Generated Tin Ting (MoMo TechDay 2026) test corpus in ./data/:");
 console.log(JSON.stringify(summary, null, 2));
 

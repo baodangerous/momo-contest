@@ -11,7 +11,7 @@ import {
 import type { PaymentTransaction } from "@/types/khop";
 
 const EXPECTED_WEBHOOK_KEY =
-  process.env.WEBHOOK_SECRET_KEY || "momo-khop-webhook-secret-2026";
+  process.env.WEBHOOK_SECRET_KEY || "momo-tinting-webhook-secret-2026";
 
 function verifyWebhookAuth(request: NextRequest): boolean {
   const apiKey = request.headers.get("x-api-key");

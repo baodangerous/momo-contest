@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Building2, Radio, ShieldCheck, Store } from "lucide-react";
+import { Building2, Radio, ShieldCheck, Sparkles, Store } from "lucide-react";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type { Order } from "@/types/khop";
@@ -11,7 +11,12 @@ import { CounterGateView } from "@/features/counter-gate/CounterGateView";
 
 type TabId = "CONDO" | "BUYER" | "COUNTER";
 
-const TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: React.ReactNode }> = [
+const TABS: Array<{
+  id: TabId;
+  label: string;
+  shortLabel: string;
+  icon: React.ReactNode;
+}> = [
   {
     id: "CONDO",
     label: "1. Chung cư / KTX",
@@ -20,7 +25,7 @@ const TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: React.Re
   },
   {
     id: "BUYER",
-    label: "2. Người mua & Chống lừa đảo",
+    label: "2. Người mua & Niềm tin",
     shortLabel: "Người mua",
     icon: <ShieldCheck className="h-4 w-4" />,
   },
@@ -32,7 +37,7 @@ const TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: React.Re
   },
 ];
 
-export default function KhopAppPage() {
+export default function TinTingAppPage() {
   const [activeTab, setActiveTab] = useState<TabId>("CONDO");
   const [condoOrders, setCondoOrders] = useState<Order[]>(
     INITIAL_DEMO_CONDO_ORDERS
@@ -42,7 +47,6 @@ export default function KhopAppPage() {
   );
   const [realtimeLive, setRealtimeLive] = useState(false);
 
-  // Sync initial orders from backend API & subscribe to Supabase Realtime if configured
   useEffect(() => {
     fetch("/api/orders?gate=CONDO")
       .then((r) => r.json())
@@ -58,7 +62,7 @@ export default function KhopAppPage() {
     if (!supabase) return;
 
     const channel = supabase
-      .channel("khop-orders-realtime")
+      .channel("tinting-orders-realtime")
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "orders" },
@@ -111,43 +115,69 @@ export default function KhopAppPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
-      {/* Brand Header (MoMo Pink) */}
-      <header className="sticky top-0 z-30 bg-[#A50064] text-white shadow-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-base font-black text-[#A50064] shadow-xs">
-              K
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-base font-extrabold tracking-tight">
-                  Khớp
-                </h1>
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
-                  MoMo Khớp AI
-                </span>
+      {/* MoMo TechDay 2026 Neon Glassmorphism Hero Header */}
+      <header className="bg-techday-hero relative overflow-hidden text-white shadow-md">
+        {/* Subtle concentric rounded pattern (rgba(255,255,255,0.12)) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-[3rem] border border-white/12 rotate-12"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-[2.25rem] border border-[#5CA9FB]/25 rotate-12"
+        />
+
+        <div className="relative mx-auto max-w-6xl px-4 pt-4 pb-3.5">
+          {/* Top Brand Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-lg font-black text-[#7A0047] shadow-md ring-2 ring-[#FF2A85]/40">
+                TT
               </div>
-              <p className="text-[11px] text-pink-100">
-                1 Lõi AI – 2 Cổng vào • Tiền về tự khớp
-              </p>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-techday-gradient">
+                    Tin Ting
+                  </h1>
+                  <span className="glass-techday inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white/95">
+                    <Sparkles className="h-3 w-3 text-[#5CA9FB]" />
+                    MoMo TechDay 2026
+                  </span>
+                </div>
+                <p className="text-xs text-white/85">
+                  1 Lõi AI – 2 Cổng vào • Chặn lừa đảo 2 chiều
+                </p>
+              </div>
+            </div>
+
+            <div className="glass-techday inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/95">
+              <Radio
+                className={`h-3.5 w-3.5 ${
+                  realtimeLive
+                    ? "text-emerald-300 animate-pulse"
+                    : "text-[#5CA9FB]"
+                }`}
+              />
+              <span>
+                {realtimeLive ? "Supabase Realtime" : "Webhook Ready"}
+              </span>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
-            <Radio
-              className={`h-3.5 w-3.5 ${
-                realtimeLive ? "text-emerald-300 animate-pulse" : "text-pink-200"
-              }`}
-            />
-            <span className="hidden sm:inline">
-              {realtimeLive ? "Supabase Realtime" : "Webhook Ready"}
+          {/* Meaning Strip (Tin + Ting) using TechDay Glow Badge */}
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="badge-techday-glow rounded-full px-3.5 py-1 font-bold shadow-xs">
+              <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn đặt món
+              &amp; Niềm tin uy tín thật
+            </span>
+            <span className="glass-techday rounded-full px-3 py-1 font-semibold text-white/90">
+              <strong className="text-[#5CA9FB]">Ting:</strong> Tiền về tự khớp
+              đúng đơn, đủ số
             </span>
           </div>
-        </div>
 
-        {/* 3-Tab Navigation Bar */}
-        <div className="bg-white border-b border-slate-200">
-          <div className="mx-auto grid max-w-6xl grid-cols-3 gap-1.5 px-3 py-2">
+          {/* 3-Tab Neon Glassmorphism Navigation */}
+          <nav className="mt-3.5 grid grid-cols-3 gap-2 rounded-2xl bg-black/20 p-1.5 backdrop-blur-md border border-white/15">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -155,10 +185,10 @@ export default function KhopAppPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all cursor-pointer ${
                     active
-                      ? "bg-[#A50064] text-white shadow-xs"
-                      : "bg-slate-50 text-[#6B7280] hover:bg-slate-100 hover:text-[#111827]"
+                      ? "bg-white text-[#7A0047] shadow-md"
+                      : "text-white/85 hover:bg-white/12 hover:text-white"
                   }`}
                 >
                   {tab.icon}
@@ -167,11 +197,11 @@ export default function KhopAppPage() {
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Light Clean Workspace (#F8FAFC / #FFFFFF) */}
       <main className="mx-auto max-w-6xl px-4 pt-5">
         {activeTab === "CONDO" && (
           <CondoGateView
@@ -191,4 +221,3 @@ export default function KhopAppPage() {
     </div>
   );
 }
-

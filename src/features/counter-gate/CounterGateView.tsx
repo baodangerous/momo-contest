@@ -10,7 +10,7 @@ import { CounterOrderCard } from "./CounterOrderCard";
 import { playTone, speakVietnamese } from "./voice-utils";
 
 const DEMO_WEBHOOK_KEY =
-  process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-khop-webhook-secret-2026";
+  process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-tinting-webhook-secret-2026";
 const SAMPLE_VOICE_TEXT = "Bàn 3, hai tô tái, một trà đá";
 
 interface SpeechRecognitionInstance {
