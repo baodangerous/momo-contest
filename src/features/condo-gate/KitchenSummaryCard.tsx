@@ -3,7 +3,8 @@
 import React from "react";
 import { ChefHat, CheckCircle2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { aggregateKitchenItems, formatVND } from "@/lib/core-engine";
+import { CountUpNumber } from "@/components/ui/CountUpNumber";
+import { aggregateKitchenItems } from "@/lib/core-engine";
 import type { Order } from "@/types/khop";
 
 interface KitchenSummaryCardProps {
@@ -39,10 +40,10 @@ export function KitchenSummaryCard({ orders }: KitchenSummaryCardProps) {
         <div className="text-right">
           <div className="text-sm font-extrabold text-[#10B981] flex items-center justify-end gap-1">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            {formatVND(paidRevenue)}
+            <CountUpNumber value={paidRevenue} />
           </div>
           <div className="text-[11px] text-[#6B7280]">
-            Tổng dự thu {formatVND(totalRevenue)} ({pct}%)
+            Tổng dự thu <CountUpNumber value={totalRevenue} /> ({pct}%)
           </div>
         </div>
       </div>

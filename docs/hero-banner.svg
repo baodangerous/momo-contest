@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" height="320" role="img" aria-label="Tin Ting — MoMo TechDay 2026 Banner">
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4D042D"/>
+      <stop offset="35%" stop-color="#7A0047"/>
+      <stop offset="70%" stop-color="#A50064"/>
+      <stop offset="100%" stop-color="#E1147B"/>
+    </linearGradient>
+    <radialGradient id="cyanGlow" cx="85%" cy="88%" r="48%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#F02E8A" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#A50064" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="15%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#5CA9FB"/>
+    </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="16%" stop-color="#FFFFFF" stop-opacity="0.94"/>
+      <stop offset="84%" stop-color="#FFFFFF" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.22"/>
+    </pattern>
+    <style>
+      .float1 { animation: floatA 4s ease-in-out infinite; }
+      .float2 { animation: floatB 4.6s ease-in-out infinite; }
+      .twinkle1 { animation: tw 2.4s ease-in-out infinite; transform-origin: center; }
+      .twinkle2 { animation: tw 2.9s ease-in-out 1s infinite; transform-origin: center; }
+      @keyframes floatA {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-9px); }
+      }
+      @keyframes floatB {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(8px); }
+      }
+      @keyframes tw {
+        0%, 100% { opacity: 0.3; }
+        50% { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <!-- Base Hero + Cyan Radial Glow + Dot Grid -->
+  <rect width="1200" height="320" rx="24" fill="url(#heroBg)"/>
+  <rect width="1200" height="320" rx="24" fill="url(#cyanGlow)"/>
+  <rect width="540" height="220" rx="24" fill="url(#dotGrid)" opacity="0.7"/>
+
+  <!-- Concentric Ripple Lines -->
+  <rect x="820" y="-60" width="380" height="380" rx="76" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" transform="rotate(12 1010 130)"/>
+  <rect x="865" y="-15" width="290" height="290" rx="58" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5" transform="rotate(12 1010 130)"/>
+  <rect x="910" y="30" width="200" height="200" rx="40" fill="none" stroke="#5CA9FB" stroke-opacity="0.35" stroke-width="1.5" transform="rotate(12 1010 130)"/>
+
+  <!-- Top Pill Badge -->
+  <rect x="64" y="42" width="225" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.25"/>
+  <text x="176" y="61" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="700">✦ MoMo TechDay 2026</text>
+
+  <!-- Main Gradient Title -->
+  <text x="64" y="138" fill="url(#titleGrad)" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="72" font-weight="800" letter-spacing="-1.5">Tin Ting</text>
+  <text x="64" y="176" fill="#FFFFFF" fill-opacity="0.9" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="20" font-weight="600">1 Lõi AI – 2 Cổng vào • Chặn lừa đảo 2 chiều</text>
+
+  <!-- Feathered Glow Ribbon -->
+  <rect x="44" y="212" width="700" height="40" rx="20" fill="url(#ribbonGrad)"/>
+  <text x="394" y="237" text-anchor="middle" fill="#1A0512" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="15" font-weight="700">Tin: Tin nhắn &amp; Niềm tin  ✦  Ting: Tiền về tự khớp đúng đơn, đủ số</text>
+
+  <!-- Floating 3D Keycaps ":" and ")" -->
+  <g class="float1">
+    <rect x="912" y="96" width="84" height="84" rx="22" fill="#FFFFFF" fill-opacity="0.14" stroke="#FF2A85" stroke-opacity="0.8" stroke-width="2"/>
+    <text x="954" y="152" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800">:</text>
+  </g>
+  <g class="float2">
+    <rect x="1014" y="120" width="84" height="84" rx="22" fill="#FFFFFF" fill-opacity="0.14" stroke="#5CA9FB" stroke-opacity="0.85" stroke-width="2"/>
+    <text x="1056" y="176" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800">)</text>
+  </g>
+
+  <!-- Twinkling Sparkles -->
+  <text class="twinkle1" x="880" y="94" fill="#F9A8D4" font-size="24" font-family="system-ui">✦</text>
+  <text class="twinkle2" x="1116" y="114" fill="#5CA9FB" font-size="28" font-family="system-ui">✦</text>
+  <text class="twinkle1" x="1002" y="246" fill="#FFFFFF" font-size="18" font-family="system-ui">✦</text>
+</svg>
+

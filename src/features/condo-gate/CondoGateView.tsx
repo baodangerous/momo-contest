@@ -319,10 +319,15 @@ export function CondoGateView({
 
         {isParsing ? (
           <div className="space-y-3">
+            <div className="flex items-center gap-2 rounded-xl bg-blue-50 border border-[#5CA9FB]/40 px-3.5 py-2 text-xs font-bold text-[#3B82F6]">
+              <span className="animate-twinkle text-sm">✦</span>
+              <span>Tin Ting AI đang bóc tách đơn &amp; gom sảnh...</span>
+              <span className="animate-twinkle-delayed text-xs">✦</span>
+            </div>
             {[1, 2, 3].map((k) => (
               <div
                 key={k}
-                className="h-28 animate-pulse rounded-2xl bg-slate-200/70"
+                className="h-28 rounded-2xl animate-shimmer border border-slate-200/60"
               />
             ))}
           </div>

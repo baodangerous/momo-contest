@@ -39,11 +39,11 @@ export function CounterOrderCard({
 
   return (
     <div
-      className={`rounded-2xl border-2 p-4 transition-all ${
-        isShortfall
-          ? "border-[#EF4444] bg-red-50/60 animate-pulse-danger"
+      className={`rounded-2xl border-2 p-4 transition-all duration-300 ${
+        isShortfall || qrTamperAlert
+          ? "border-[#EF4444] bg-red-50/60 animate-shake animate-pulse-danger"
           : isPaid
-            ? "border-[#10B981] bg-emerald-50/50"
+            ? "border-[#10B981] bg-emerald-50/50 animate-match-pop"
             : "border-slate-200 bg-white"
       }`}
     >

@@ -55,12 +55,14 @@ export function OrderCard({
 
   return (
     <div
-      className={`rounded-2xl border p-3.5 transition-all ${
-        isPaid
-          ? "bg-emerald-50/35 border-emerald-200/90"
-          : order.confidenceMin < 0.8
-            ? "bg-amber-50/50 border-amber-300"
-            : "bg-white border-slate-200/80"
+      className={`rounded-2xl border p-3.5 transition-all duration-300 ${
+        order.status === "PARTIAL"
+          ? "bg-red-50/60 border-[#EF4444] animate-shake animate-pulse-danger"
+          : isPaid
+            ? "bg-emerald-50/45 border-[#10B981] animate-match-pop"
+            : order.confidenceMin < 0.8
+              ? "bg-amber-50/50 border-amber-300"
+              : "bg-white border-slate-200/80"
       }`}
     >
       <div className="flex items-start justify-between gap-2">

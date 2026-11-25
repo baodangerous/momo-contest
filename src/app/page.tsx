@@ -117,21 +117,31 @@ export default function TinTingAppPage() {
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
       {/* MoMo TechDay 2026 Neon Glassmorphism Hero Header */}
       <header className="bg-techday-hero relative overflow-hidden text-white shadow-md">
-        {/* Subtle concentric rounded pattern (rgba(255,255,255,0.12)) */}
+        {/* Dot Grid (góc trên trái) */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-[3rem] border border-white/12 rotate-12"
+          className="bg-dot-grid pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-70 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_75%)]"
+        />
+
+        {/* Concentric Ripple Lines (khung bo góc đồng tâm mờ) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-[3.5rem] border border-white/12 rotate-12"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-[2.25rem] border border-[#5CA9FB]/25 rotate-12"
+          className="pointer-events-none absolute -right-16 -top-16 h-60 w-60 rounded-[2.5rem] border border-white/15 rotate-12"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-6 -top-6 h-44 w-44 rounded-[1.8rem] border border-[#5CA9FB]/30 rotate-12"
         />
 
         <div className="relative mx-auto max-w-6xl px-4 pt-4 pb-3.5">
-          {/* Top Brand Row */}
+          {/* Top Brand Row + Floating 3D Keycaps (:) */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-lg font-black text-[#7A0047] shadow-md ring-2 ring-[#FF2A85]/40">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-lg font-black text-[#7A0047] shadow-md ring-2 ring-[#FF2A85]/45">
                 TT
               </div>
               <div>
@@ -140,7 +150,7 @@ export default function TinTingAppPage() {
                     Tin Ting
                   </h1>
                   <span className="glass-techday inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white/95">
-                    <Sparkles className="h-3 w-3 text-[#5CA9FB]" />
+                    <Sparkles className="h-3 w-3 text-[#5CA9FB] animate-twinkle" />
                     MoMo TechDay 2026
                   </span>
                 </div>
@@ -150,28 +160,47 @@ export default function TinTingAppPage() {
               </div>
             </div>
 
-            <div className="glass-techday inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/95">
-              <Radio
-                className={`h-3.5 w-3.5 ${
-                  realtimeLive
-                    ? "text-emerald-300 animate-pulse"
-                    : "text-[#5CA9FB]"
-                }`}
-              />
-              <span>
-                {realtimeLive ? "Supabase Realtime" : "Webhook Ready"}
-              </span>
+            <div className="flex items-center gap-3">
+              {/* Floating 3D Neon Glassmorphism Keycaps ":" and ")" + Twinkling Sparkles */}
+              <div
+                aria-hidden
+                className="relative hidden md:flex items-center gap-1.5 pr-2"
+              >
+                <span className="animate-twinkle text-xs text-[#F9A8D4] -mt-5">
+                  ✦
+                </span>
+                <div className="glass-card animate-float flex h-10 w-10 items-center justify-center rounded-xl text-base font-black text-white ring-1 ring-[#FF2A85]/65">
+                  :
+                </div>
+                <div className="glass-card animate-float-delayed flex h-10 w-10 items-center justify-center rounded-xl text-base font-black text-white ring-1 ring-[#5CA9FB]/75">
+                  )
+                </div>
+                <span className="animate-twinkle-delayed text-sm text-[#5CA9FB] mt-5">
+                  ✦
+                </span>
+              </div>
+
+              <div className="glass-techday inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/95">
+                <Radio
+                  className={`h-3.5 w-3.5 ${
+                    realtimeLive
+                      ? "text-emerald-300 animate-pulse"
+                      : "text-[#5CA9FB]"
+                  }`}
+                />
+                <span>
+                  {realtimeLive ? "Supabase Realtime" : "Webhook Ready"}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Meaning Strip (Tin + Ting) using TechDay Glow Badge */}
+          {/* Feathered Glow Ribbon (Tin ✦ Ting) */}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="badge-techday-glow rounded-full px-3.5 py-1 font-bold shadow-xs">
-              <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn đặt món
-              &amp; Niềm tin uy tín thật
-            </span>
-            <span className="glass-techday rounded-full px-3 py-1 font-semibold text-white/90">
-              <strong className="text-[#5CA9FB]">Ting:</strong> Tiền về tự khớp
+            <span className="badge-techday-glow rounded-full px-5 py-1 font-bold shadow-xs">
+              <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn &amp;
+              Niềm tin <span className="mx-1 text-[#A50064]">✦</span>{" "}
+              <strong className="text-[#3B82F6]">Ting:</strong> Tiền về tự khớp
               đúng đơn, đủ số
             </span>
           </div>

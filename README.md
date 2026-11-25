@@ -1,100 +1,112 @@
-# Tin Ting — MoMo TechDay 2026
+<p align="center">
+  <img src="./docs/hero-banner.svg" alt="Tin Ting — MoMo TechDay 2026" width="100%" />
+</p>
 
-> **Tin:** Vừa là **tin nhắn / comment** đặt món, vừa là **niềm tin** (hồ sơ uy tín thật, không sợ lừa cọc hay lộ thông tin).
->
-> **Ting:** Tiếng **"ting ting"** tiền về tự khớp đúng đơn, đủ số — **1 Lõi AI – 2 Cổng vào**.
-
----
-
-## 1. Triết lý sản phẩm & Thiết kế (MoMo TechDay 2026)
-
-**Tin Ting** biến những dòng comment/giọng nói đặt đồ ăn hỗn loạn tại chung cư, KTX và quầy quán thành **đơn hàng chuẩn hóa có mã**, gắn **VietQR động**, tự động khớp tiền real-time qua Webhook và bảo vệ người mua – người bán 2 chiều.
-
-### Bảng màu Neon Glassmorphism (MoMo TechDay 2026)
-| Thành phần UI | Mã màu (Hex / Gradient) | Ứng dụng trong Tin Ting |
-| --- | --- | --- |
-| **Nền Hero tối** | `#4D042D` → `#7A0047` → `#A50064` → `#E1147B` | Header `.bg-techday-hero` kết hợp vệt sáng `#93C5FD` + pattern đồng tâm mờ |
-| **Tiêu đề Gradient** | `#FFFFFF` → `#F9A8D4` → `#5CA9FB` | Logo chữ **Tin Ting** (`.text-techday-gradient`) |
-| **Nút CTA trên Hero** | Nền `#FFFFFF` / Chữ `#7A0047` | Tab đang chọn & nút nổi bật độ tương phản cao |
-| **AI Tech Accent** | `#3B82F6` / `#5CA9FB` | Nút AI, badge trạng thái AI đang phân tích |
-| **Khu vực làm việc** | `#F8FAFC` / `#FFFFFF` | Nền sáng sạch tối ưu đọc bảng đơn & thẻ món |
-| **Semantic Colors** | `#10B981` (Khớp đủ) • `#F59E0B` (AI nghi ngờ) • `#EF4444` (Thiếu / Gian lận) | Trạng thái đơn, cảnh báo tráo QR & lừa cọc |
+<p align="center">
+  <img src="https://img.shields.io/badge/MoMo_TechDay-2026-A50064?style=for-the-badge&logoColor=white" alt="MoMo TechDay 2026" />
+  <img src="https://img.shields.io/badge/Next.js-15_App_Router-1A0512?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/Gemini_2.0-Flash_AI-3B82F6?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini AI" />
+  <img src="https://img.shields.io/badge/Supabase-Realtime_DB-10B981?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/PII_Masking-100%25_Recall-059669?style=for-the-badge" alt="100% PII Recall" />
+</p>
 
 ---
 
-## 2. Kiến trúc hệ thống (Modular & DRY)
+## ✦ Ý nghĩa thương hiệu **Tin Ting**
 
-```text
-├── src/
-│   ├── components/ui/        # UI dùng chung: Button, Card, StatusBadge, QRCard, TrustBadge
-│   ├── lib/
-│   │   ├── privacy.ts        # Client-Side PII Masking (che SĐT & số phòng trước khi gọi AI)
-│   │   ├── core-engine.ts    # Lõi chung: tạo mã (#S2-09, #B03), VietQR động, khớp tiền, TTS ẩn tên
-│   │   ├── supabase.ts       # Supabase client + Realtime subscription (có fallback Demo)
-│   │   └── server-store.ts   # Lưu trữ hợp nhất Supabase / In-Memory cho chế độ Demo
-│   ├── features/
-│   │   ├── condo-gate/       # Cổng 1: Bóc comment text/ảnh, tổng món cần nấu, nhắc nợ, Bão Webhook
-│   │   ├── buyer-view/       # Giao diện Người mua: Hồ sơ uy tín, Thẻ giao hàng tự hủy, Mini-Escrow
-│   │   └── counter-gate/     # Cổng 2: Nói đơn (Voice AI), Loa TTS tiếng Việt, Timer 3p chống tráo QR
-│   └── app/api/
-│       ├── parse-order/      # Gemini 2.0 Flash Multimodal + fallback parser tiếng Việt
-│       ├── webhook/payment/  # Webhook bảo mật x-api-key (tương thích SePay / Casso / MoMo)
-│       ├── orders/           # Quản lý đơn & tự hủy ephemeral_delivery_info
-│       └── datasets/         # API nạp nhanh kho dữ liệu 10 / 30 / 50 / 100 đơn
-├── supabase/schema.sql       # 4 bảng chuẩn hóa + Trigger tự hủy thông tin giao hàng + Realtime
-├── scripts/
-│   ├── generate-dataset.mjs  # Bộ sinh dữ liệu tiếng Việt nhiễu (560+ bản ghi synthetic, 0 PII thật)
-│   └── benchmark-khop.mjs    # Script đo PII Recall, tốc độ bóc đơn & độ chính xác Webhook
-└── data/                     # Kho dữ liệu kiểm thử sinh sẵn (560 bản ghi)
+- **Tin:** Vừa là **tin nhắn / comment** đặt món hỗn loạn trong nhóm cư dân & KTX, vừa là **niềm tin** (hồ sơ uy tín thật từ các đơn đã khớp, không sợ lừa cọc hay lộ SĐT/số phòng).
+- **Ting:** Tiếng **"ting ting"** tiền về tự động khớp đúng mã đơn, đủ số tiền, báo loa tức thì và cảnh báo ngay nếu chuyển thiếu hoặc bị tráo QR.
+
+---
+
+## ✦ Kiến trúc **"1 Lõi AI – 2 Cổng vào"**
+
+```mermaid
+flowchart LR
+  subgraph G1["Cổng 1: Chung cư / KTX"]
+    C1["Comment Zalo / Ảnh chụp"] --> PII["Privacy Shield\nClient-Side PII Masking"]
+  end
+
+  subgraph G2["Cổng 2: Quầy quán"]
+    C2["Nói đơn Voice AI\n(Web Speech vi-VN)"]
+  end
+
+  PII --> AI["1 Lõi AI\nGemini 2.0 Flash + Core Engine"]
+  C2 --> AI
+
+  AI --> ORD["Đơn có mã (#S2-09, #B03)\n+ VietQR Động Napas"]
+  ORD --> BUYER["Trang Người mua\nHồ sơ uy tín • Thẻ tự hủy • Mini-Escrow"]
+  ORD --> WH["Webhook Bảo mật (x-api-key)\nSePay / Casso / MoMo"]
+  WH --> RT["Realtime Khớp tiền\nCount-Up • Match Pop • Loa TTS Ẩn tên"]
 ```
 
 ---
 
-## 3. Privacy-by-Design & Bảo mật
+## ✦ Hệ thống giao diện & 5 Hiệu ứng chuẩn MoMo TechDay 2026
 
-1. **Client-Side PII Masking (`src/lib/privacy.ts`):** Trước khi gửi comment lên Gemini API, Regex phía trình duyệt tự động che SĐT 10 số và số phòng/căn hộ thành `[PHONE_MASKED_*]` / `[ROOM_MASKED_*]`, giữ lại mã sảnh (`S1–S5`, `A1–C1`) và hiển thị khiên **`Đã ẩn danh dữ liệu`**.
-2. **Thẻ giao hàng tự hủy (`ephemeral_delivery_info`):** Số phòng & SĐT người mua chỉ hiển thị cho người giao trong 2 giờ và **tự động xóa trắng** bằng PostgreSQL Trigger ngay khi đơn chuyển trạng thái `DELIVERED`.
-3. **Audio Privacy (Cổng 2):** Loa TTS tiếng Việt chỉ đọc số bàn/mã đơn và số tiền (VD: *"Bàn 3 đủ 95 nghìn"* hoặc *"Cảnh báo! Bàn 3 thiếu 80 nghìn!"*) — **tuyệt đối không đọc tên khách hàng**.
-4. **Webhook Security (`/api/webhook/payment`):** Bắt buộc xác thực header `x-api-key` (hoặc `Authorization: Apikey` / `secure-token`). Không bao giờ tin ảnh chụp bill; trạng thái `PAID` chỉ do Backend cập nhật.
+Thiết kế kết hợp **Neon Glassmorphism** trên Hero Header và **nền sáng tối giản (`#F8FAFC` / `#FFFFFF`)** cho bảng đơn để người bán đọc trong 1 giây không bị mỏi mắt:
 
----
-
-## 4. Hướng dẫn Demo 60 giây cho Ban Giám Khảo (3 Tab)
-
-| Tab | Kịch bản 1-Click Demo | Điểm nhấn |
+| Nhóm hiệu ứng | Áp dụng trong **Tin Ting** | CSS / Component |
 | --- | --- | --- |
-| **1. Chung cư / KTX** | Bấm **`Dán mẫu 10 comment cơm tấm`** hoặc chọn kho **`30 KTX ĐHQG` / `50 Cao điểm` / `100 Stress-Test`** | Xem khiên PII ẩn danh tức thì, **Tổng món cần nấu**, món AI nghi ngờ (`confidence < 0.8`) tô nền vàng chạm sửa nhanh, nút **`Giả lập "Mèo Ú" CK (NGUYEN THI HOA)`** và **`Bão Webhook`**. |
-| **2. Người mua & Niềm tin** | Chuyển giữa **`Link Người bán uy tín`** và **`Link Gom sầu riêng cọc 100% — Người bán mới`** | Trải nghiệm **Hồ sơ uy tín xanh** + **Thẻ giao hàng tự hủy** vs **Cảnh báo đỏ** + bật **Giữ tiền an toàn (Mini-Escrow)**. |
-| **3. Quầy quán Voice AI** | Bấm Mic nói tiếng Việt hoặc bấm **`Nói mẫu: "Bàn 3, hai tô tái, một trà đá"`** | Test 3 nút loa TTS thật: **Trả đủ 95k** (xanh), **Chuyển thiếu 15k** (hú còi + nháy đỏ), **Giả lập tráo QR quá 3 phút** (banner đỏ báo chủ quán). |
+| **1. Floating & Bobbing** | 2 phím 3D `:` và `)` kính mờ viền neon hồng `#FF2A85` / xanh `#5CA9FB` lơ lửng trên Hero | `.animate-float`, `.glass-card` |
+| **2. Twinkling Sparkles (`✦`)** | Ngôi sao 4 cánh lấp lánh lệch pha quanh khối 3D và khi AI đang bóc comment | `.animate-twinkle`, `.animate-shimmer` |
+| **3. Concentric Ripple + Dot Grid** | Các khung bo góc đồng tâm mờ (`rgba(255,255,255,0.12)`) + lưới chấm góc trên trái | `.bg-techday-hero`, `.bg-dot-grid` |
+| **4. Feathered Glow Ribbon** | Dải sáng tan mờ 2 đầu cho thông điệp *"Tin: Tin nhắn & Niềm tin ✦ Ting: Tiền về tự khớp"* | `.badge-techday-glow` |
+| **5. 3 Khoảnh khắc Đắt giá** | **Count-Up** doanh thu đã khớp + **Match Pop** xanh lá (`scale 1.03→1`) + **Shake & Red Pulse** khi chuyển thiếu/tráo QR | [CountUpNumber.tsx](src/components/ui/CountUpNumber.tsx), `.animate-match-pop`, `.animate-shake` |
 
 ---
 
-## 5. Kết quả Benchmark tự động (560 bản ghi)
+## ✦ Hướng dẫn chấm thi 60 giây (3 Tab — 1-Click Demo)
 
-Chạy kiểm thử trực tiếp trên local (`npm run data:benchmark`):
-- **PII Masking Recall (300 comment nhiễu):** Che thành công **169/169 SĐT (100.0%)** và **186/186 số phòng (100.0%)**.
-- **Condo Parse Stress-Test:** Bóc **100 đơn trong 740ms** (~**135.2 đơn/giây**), tự gắn cờ vàng các đơn mơ hồ.
-- **Counter Voice Parse:** Bóc **25/25 đơn giọng nói trong 198ms**.
-- **Webhook Security & Storm:** Từ chối webhook giả mạo **`HTTP 401 (PASS)`** và khớp chính xác 4 trạng thái (`EXACT`, `SHORTFALL`, `OVERPAYMENT`, `UNMATCHED`).
+| Tab | Bấm 1-Click Demo | Trải nghiệm ngay |
+| --- | --- | --- |
+| **1. Chung cư / KTX** | `Dán mẫu 10 comment cơm tấm` hoặc kho `30 KTX ĐHQG` / `50 Cao điểm` / `100 Stress-Test` | Khiên `Đã ẩn danh dữ liệu` che SĐT & số phòng → **Tổng món cần nấu** nhảy số Count-Up → Món `confidence < 0.8` tô vàng chạm sửa → Bấm **`Giả lập "Mèo Ú" CK (NGUYEN THI HOA)`** hoặc **`Bão Webhook (10 đơn)`** xem thẻ bật xanh real-time. |
+| **2. Người mua & Niềm tin** | Chuyển giữa `Link Người bán uy tín` ↔ `Link Gom sầu riêng cọc 100%` | Xem **Hồ sơ uy tín xanh** (126 đơn thật) + **Thẻ giao hàng tự hủy** sau giao vs **Cảnh báo đỏ** (0 đơn) + bật **Giữ tiền an toàn (Mini-Escrow)**. |
+| **3. Quầy quán Voice AI** | Bấm Mic nói tiếng Việt hoặc `Nói mẫu: "Bàn 3, hai tô tái, một trà đá"` | Test 3 nút loa TTS tiếng Việt thật (tuyệt đối không đọc tên khách): **Trả đủ 95k** (xanh) • **Thiếu 15k** (rung thẻ + hú còi + nháy đỏ) • **Tráo QR quá 3 phút** (banner báo chủ quán). |
 
 ---
 
-## 6. Cài đặt & Chạy Local
+## ✦ Privacy-by-Design & Kết quả Benchmark (560 bản ghi)
+
+- **Client-Side PII Masking (`src/lib/privacy.ts`):** Che **169/169 SĐT (100.0%)** và **186/186 số phòng (100.0%)** thành `[PHONE_MASKED]` / `[ROOM_MASKED]` ngay trên trình duyệt trước khi gửi Gemini API.
+- **Ephemeral Delivery Pass (`supabase/schema.sql`):** Trigger PostgreSQL tự xóa trắng phòng & SĐT khi đơn chuyển `DELIVERED`.
+- **Audio Privacy:** Loa TTS chỉ đọc số bàn/mã đơn + số tiền, không bao giờ đọc tên khách hàng.
+- **Webhook Security:** Kiểm tra bắt buộc `x-api-key` — từ chối webhook giả mạo **`HTTP 401 (PASS)`**.
+
+<details>
+<summary><b>Xem kết quả chạy Live Benchmark (560 bản ghi synthetic)</b></summary>
+
+```text
+=== Tin Ting (MoMo TechDay 2026) Live Benchmark (http://localhost:3000) ===
+[1/4] PII Masking Recall (300 comments):
+      • Phone numbers masked: 169/169 (100.0%)
+      • Room numbers masked : 186/186 (100.0%)
+[2/4] Condo Parse Stress-Test: 100 orders parsed in 740ms (135.2 orders/sec, 11 flagged low-confidence)
+[3/4] Counter Voice Parse: 25/25 voice orders parsed in 198ms
+[4/4] Webhook Security & Reconciliation Storm (20 txs in 80ms):
+      • Unauthorized webhook rejected: HTTP 401 (PASS)
+      • Match breakdown: EXACT, SHORTFALL, OVERPAYMENT, UNMATCHED verified
+```
+
+</details>
+
+---
+
+## ✦ Cài đặt & Chạy Local
 
 ```bash
 # 1. Cài đặt dependencies
 npm install
 
-# 2. (Tùy chọn) Tạo .env.local từ .env.example nếu muốn gắn GEMINI_API_KEY & Supabase
+# 2. (Tùy chọn) Gắn GEMINI_API_KEY & Supabase (App vẫn chạy mượt 100% ở chế độ Demo không cần key)
 cp .env.example .env.local
 
-# 3. Khởi chạy server phát triển (chạy mượt ngay cả khi chưa gắn API key nhờ chế độ Demo)
+# 3. Khởi chạy Web App
 npm run dev
 
-# 4. (Tùy chọn) Sinh thêm dữ liệu test & chạy benchmark
+# 4. (Tùy chọn) Sinh thêm dữ liệu test & chạy benchmark tự động
 npm run data:generate
 npm run data:benchmark
 ```
 
 Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin Ting**.
-
