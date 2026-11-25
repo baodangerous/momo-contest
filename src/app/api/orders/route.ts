@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  listOrders,
+  listTransactions,
+  markOrderDeliveredAndPurge,
+  saveEphemeralDelivery,
+  upsertOrders,
+} from "@/lib/server-store";
+import type { GateType, Order } from "@/types/khop";
+
+export async function GET(request: NextRequest) {
+  const gateParam = request.nextUrl.searchParams.get("gate") as GateType | null;
+  const orders = await listOrders(gateParam ?? undefined);
+  const transactions = listTransactions();
+  return NextResponse.json({ orders, transactions });
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+
+    if (body.action === "save_delivery") {
+      const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      const saved = await saveEphemeralDelivery(body.orderId, {
+        orderId: body.orderId,
+        roomNumber: String(body.roomNumber ?? ""),
+        phoneNumber: String(body.phoneNumber ?? ""),
+        deliveryNote: String(body.deliveryNote ?? ""),
+        expiresAt,
+        isPurged: false,
+      });
+      return NextResponse.json({ ok: true, ephemeralDelivery: saved });
+    }
+
+    if (body.action === "mark_delivered") {
+      const updated = await markOrderDeliveredAndPurge(body.orderId);
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    const incoming: Order[] = Array.isArray(body.orders)
+      ? body.orders
+      : body.order
+        ? [body.order]
+        : [];
+
+    if (incoming.length === 0) {
+      return NextResponse.json({ error: "No orders provided" }, { status: 400 });
+    }
+
+    const saved = await upsertOrders(incoming);
+    return NextResponse.json({ ok: true, orders: saved });
+  } catch (err) {
+    return NextResponse.json(
+      { error: "Invalid request payload", details: String(err) },
+      { status: 400 }
+    );
+  }
+}
+

@@ -1,0 +1,1002 @@
+[
+  {
+    "id": "ds-ktx_an_vat-1",
+    "alias": "Cô Ba",
+    "building": "Sảnh B4",
+    "comment": "Cô Ba: B4 B4-2013 lấy 1 tra sua không ớt gọi 0919 230 565",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-2",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh A1",
+    "comment": "Ngọc Mai: A1 P.0216 lấy 2 bánh tráng trộn ko hành gọi 0981 700 476",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-3",
+    "alias": "Huy Cận",
+    "building": "Sảnh A2",
+    "comment": "Huy Cận: A2 lấy 1 bun dau ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-4",
+    "alias": "Trung Kiên",
+    "building": "Sảnh B4",
+    "comment": "Trung Kiên: B4 phòng 2404 lấy 1 btt ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-5",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh B4",
+    "comment": "Tuấn Anh: B4 P.1307 lấy 1 bún đậu đầy đủ + 1 nem chua rán để riêng nước chấm gọi 0904638894",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-6",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh A2",
+    "comment": "Diệu Nhi: A2 P.1003 lấy 1 bun dau + 1 nem chua rán giao gấp gọi 0989909810",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-7",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh B3",
+    "comment": "Quốc Bảo: B3 lấy 1 ts trân châu không ớt gọi 0917.455.382",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-8",
+    "alias": "Chị Hằng",
+    "building": "Sảnh B3",
+    "comment": "Chị Hằng: B3 P.2315 lấy 1 tra sua ít mỡ gọi 0388.316.055",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-9",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh A1",
+    "comment": "Thanh Trúc: A1 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-10",
+    "alias": "Bố Gấu",
+    "building": "Sảnh B3",
+    "comment": "Bố Gấu: B3 lấy 2 bánh tráng trộn + 1 thêm nem không ớt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-ktx_an_vat-11",
+    "alias": "Phương Trinh",
+    "building": "Sảnh C1",
+    "comment": "Phương Trinh: C1 P.1912 lấy 2 bánh tráng trộn + 1 thêm nem nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-ktx_an_vat-12",
+    "alias": "Chị Hằng",
+    "building": "Sảnh A2",
+    "comment": "Chị Hằng: A2 phòng 1601 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-ktx_an_vat-13",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh A1",
+    "comment": "Mẹ Bắp: A1 căn 1414 lấy 1 bánh tráng trộn + 1 ly trà đào ít cơm gọi 0984.980.876",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-14",
+    "alias": "Trung Kiên",
+    "building": "Sảnh C1",
+    "comment": "Trung Kiên: C1 lấy 2 mi tron + 1 ly trà đào giao gấp gọi 0937255262",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-ktx_an_vat-15",
+    "alias": "Hà Linh",
+    "building": "Sảnh A1",
+    "comment": "Hà Linh: A1 lấy 1 mi tron không hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-16",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh A2",
+    "comment": "Hoàng Nam: A2 A2-0201 lấy 2 trà sữa trân châu + 1 nem chua rán không hành gọi 0385.670.921",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 75000
+  },
+  {
+    "id": "ds-ktx_an_vat-17",
+    "alias": "Anh Đức",
+    "building": "Sảnh B4",
+    "comment": "Anh Đức: B4 phòng 2401 lấy 1 bánh tráng trộn ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-18",
+    "alias": "Phòng Góc",
+    "building": "Sảnh B4",
+    "comment": "Phòng Góc: B4 phòng 1702 lấy 1 trà sữa trân châu giao gấp gọi 0902 996 155",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-19",
+    "alias": "Bé Na",
+    "building": "Sảnh B4",
+    "comment": "Bé Na: B4 căn 1713 lấy 2 mì trộn tóp mỡ ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-20",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh B3",
+    "comment": "Mẹ Bắp: B3 lấy 1 mi tron + 1 ly trà đào ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-ktx_an_vat-21",
+    "alias": "Chị Hằng",
+    "building": "Sảnh C1",
+    "comment": "Chị Hằng: C1 lấy 3 ts trân châu + 1 thêm nem không hành gọi 0867674345",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-ktx_an_vat-22",
+    "alias": "Văn Tùng",
+    "building": "Sảnh C1",
+    "comment": "Văn Tùng: C1 P.1709 lấy 1 bún đậu đầy đủ + 1 thêm nem giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-23",
+    "alias": "Anh Đức",
+    "building": "Sảnh B4",
+    "comment": "Anh Đức: B4 cho lấy 1 suất thêm gì ngon ngon sdt 0389292016",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-24",
+    "alias": "Khánh An",
+    "building": "Sảnh A1",
+    "comment": "Khánh An: A1 A1-1218 cho như cũ nha shop (không rõ có trứng ko) sdt 0917261632",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-25",
+    "alias": "Thảo Vy",
+    "building": "Sảnh B4",
+    "comment": "Thảo Vy: B4 lấy 2 mì trộn tóp mỡ không ớt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-26",
+    "alias": "Phòng Góc",
+    "building": "Sảnh A2",
+    "comment": "Phòng Góc: A2 lấy 2 ts trân châu + 1 thêm nem nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 75000
+  },
+  {
+    "id": "ds-ktx_an_vat-27",
+    "alias": "Cô Ba",
+    "building": "Sảnh B4",
+    "comment": "Cô Ba: B4 B4-2309 lấy 2 btt không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-28",
+    "alias": "Cô Ba",
+    "building": "Sảnh A2",
+    "comment": "Cô Ba: A2 lấy 2 mì trộn tóp mỡ ít mỡ gọi 0988 831 191",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-29",
+    "alias": "Yến Nhi",
+    "building": "Sảnh A2",
+    "comment": "Yến Nhi: A2 căn 0210 cho lấy 1 suất thêm gì ngon ngon sdt 0381 739 391",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-30",
+    "alias": "Hải Đăng",
+    "building": "Sảnh C1",
+    "comment": "Hải Đăng: C1 P.1417 lấy 1 mì trộn tóp mỡ ko hành gọi 0918.698.254",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-31",
+    "alias": "Cư dân S2",
+    "building": "Sảnh B4",
+    "comment": "Cư dân S2: B4 phòng 0706 lấy 1 bun dau + 1 ly trà đào không ớt gọi 0704661469",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-ktx_an_vat-32",
+    "alias": "Khánh An",
+    "building": "Sảnh A2",
+    "comment": "Khánh An: A2 P.2203 cho lấy 1 suất thêm gì ngon ngon sdt 0388235775",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-33",
+    "alias": "Phương Trinh",
+    "building": "Sảnh A2",
+    "comment": "Phương Trinh: A2 phòng 2504 lấy 1 bánh tráng trộn để riêng nước chấm gọi 0913.714.682",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-34",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh B3",
+    "comment": "Thanh Trúc: B3 phòng 1214 lấy 1 bun dau + 1 ly trà đào ko hành gọi 0704696489",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-ktx_an_vat-35",
+    "alias": "Văn Tùng",
+    "building": "Sảnh A1",
+    "comment": "Văn Tùng: A1 phòng 0205 lấy 1 bun dau + 1 thêm nem",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-36",
+    "alias": "Lan Anh",
+    "building": "Sảnh C1",
+    "comment": "Lan Anh: C1 P.1304 lấy 2 ts trân châu ít cơm gọi 0383 257 591",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-37",
+    "alias": "Cô Ba",
+    "building": "Sảnh B3",
+    "comment": "Cô Ba: B3 căn 1718 lấy 1 bún đậu tá lả để riêng nước chấm gọi 0914.815.504",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-38",
+    "alias": "Anh Đức",
+    "building": "Sảnh C1",
+    "comment": "Anh Đức: C1 lấy 1 bún đậu tá lả không ớt gọi 0986 837 737",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-39",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh A2",
+    "comment": "Tuyết Mai: A2 lấy 2 mi tron + 1 ly trà đào gọi 0939 833 315",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-ktx_an_vat-40",
+    "alias": "Chú Tư",
+    "building": "Sảnh C1",
+    "comment": "Chú Tư: C1 lấy 1 btt ít cơm gọi 0986728983",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-41",
+    "alias": "Bố Gấu",
+    "building": "Sảnh A1",
+    "comment": "Bố Gấu: A1 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-ktx_an_vat-42",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh B4",
+    "comment": "Mẹ Bắp: B4 P.0203 lấy 2 bun dau + 1 thêm nem không ớt gọi 0385 214 473",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-ktx_an_vat-43",
+    "alias": "Anh Đức",
+    "building": "Sảnh C1",
+    "comment": "Anh Đức: C1 lấy 1 bún đậu tá lả + 1 ly trà đào không hành gọi 0388 647 961",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-ktx_an_vat-44",
+    "alias": "Minh Khôi",
+    "building": "Sảnh A2",
+    "comment": "Minh Khôi: A2 P.0312 lấy 1 mì trộn tóp mỡ để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-45",
+    "alias": "Kim Ngân",
+    "building": "Sảnh B4",
+    "comment": "Kim Ngân: B4 lấy 1 ts trân châu không ớt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-46",
+    "alias": "Thảo Vy",
+    "building": "Sảnh A2",
+    "comment": "Thảo Vy: A2 phòng 1507 lấy 1 tra sua + 1 thêm nem không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-47",
+    "alias": "Yến Nhi",
+    "building": "Sảnh B4",
+    "comment": "Yến Nhi: B4 lấy 1 mi tron không hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-48",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh A2",
+    "comment": "Ngọc Mai: A2 P.0505 lấy 1 mì trộn tóp mỡ + 1 nem chua rán không ớt gọi 0983535024",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-49",
+    "alias": "Kim Ngân",
+    "building": "Sảnh C1",
+    "comment": "Kim Ngân: C1 phòng 1913 lấy 2 mi tron ít mỡ gọi 0389396068",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-50",
+    "alias": "Kim Ngân",
+    "building": "Sảnh C1",
+    "comment": "Kim Ngân: C1 phòng 1409 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-51",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh C1",
+    "comment": "Phúc Thịnh: C1 P.2217 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-ktx_an_vat-52",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh C1",
+    "comment": "Quốc Bảo: C1 lấy 1 bún đậu đầy đủ không ớt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-53",
+    "alias": "Thảo Vy",
+    "building": "Sảnh C1",
+    "comment": "Thảo Vy: C1 P.1407 lấy 2 mì trộn tóp mỡ không ớt gọi 0906.939.369",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-54",
+    "alias": "Thảo Vy",
+    "building": "Sảnh A2",
+    "comment": "Thảo Vy: A2 phòng 1110 cho lấy 1 suất thêm gì ngon ngon sdt 0914050991",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-55",
+    "alias": "Phương Trinh",
+    "building": "Sảnh B4",
+    "comment": "Phương Trinh: B4 lấy 2 ts trân châu",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-56",
+    "alias": "Gia Huy",
+    "building": "Sảnh B3",
+    "comment": "Gia Huy: B3 lấy 1 tra sua + 1 ly trà đào ít mỡ gọi 0934 326 365",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-57",
+    "alias": "Kim Ngân",
+    "building": "Sảnh C1",
+    "comment": "Kim Ngân: C1 C1-0716 lấy 1 trà sữa trân châu giao gấp gọi 0386374908",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-58",
+    "alias": "Cô Ba",
+    "building": "Sảnh A1",
+    "comment": "Cô Ba: A1 lấy 1 bánh tráng trộn gọi 0917274690",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-59",
+    "alias": "Phòng Góc",
+    "building": "Sảnh B3",
+    "comment": "Phòng Góc: B3 B3-1903 lấy 1 tra sua",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-60",
+    "alias": "Văn Tùng",
+    "building": "Sảnh C1",
+    "comment": "Văn Tùng: C1 P.0714 lấy 1 ts trân châu ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-61",
+    "alias": "Nhật Minh",
+    "building": "Sảnh A2",
+    "comment": "Nhật Minh: A2 P.1606 lấy 1 mì trộn tóp mỡ ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-62",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh C1",
+    "comment": "Mẹ Bắp: C1 lấy 2 ts trân châu không ớt gọi 0912.050.558",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-63",
+    "alias": "Phòng Góc",
+    "building": "Sảnh B4",
+    "comment": "Phòng Góc: B4 phòng 0805 lấy 1 btt + 1 thêm nem ko hành gọi 0904.602.654",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-ktx_an_vat-64",
+    "alias": "Bố Gấu",
+    "building": "Sảnh A1",
+    "comment": "Bố Gấu: A1 phòng 0314 lấy 1 bún đậu tá lả không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-65",
+    "alias": "Lan Anh",
+    "building": "Sảnh B3",
+    "comment": "Lan Anh: B3 B3-2309 lấy 1 mi tron ít mỡ gọi 0382.522.007",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-66",
+    "alias": "Mèo Ú",
+    "building": "Sảnh C1",
+    "comment": "Mèo Ú: C1 P.0312 lấy 1 trà sữa trân châu + 1 ly trà đào nhiều nước mắm gọi 0705168089",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-67",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh A2",
+    "comment": "Phúc Thịnh: A2 lấy 1 mì trộn tóp mỡ để riêng nước chấm gọi 0937058395",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-68",
+    "alias": "Nhật Minh",
+    "building": "Sảnh C1",
+    "comment": "Nhật Minh: C1 P.0602 lấy 2 bánh tráng trộn + 1 ly trà đào ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-69",
+    "alias": "Phương Trinh",
+    "building": "Sảnh A2",
+    "comment": "Phương Trinh: A2 P.0507 lấy 1 mi tron không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-70",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh B4",
+    "comment": "Thanh Trúc: B4 phòng 1703 lấy 1 bánh tráng trộn ít cơm gọi 0708.239.352",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-71",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh B3",
+    "comment": "Quốc Bảo: B3 cho lấy 1 suất thêm gì ngon ngon sdt 0913277198",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-72",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh B4",
+    "comment": "Diệu Nhi: B4 căn 1918 lấy 1 mì trộn tóp mỡ + 1 thêm nem ít mỡ gọi 0909423011",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-73",
+    "alias": "Cô Ba",
+    "building": "Sảnh B3",
+    "comment": "Cô Ba: B3 lấy 1 mi tron không ớt gọi 0989.879.192",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 35000
+  },
+  {
+    "id": "ds-ktx_an_vat-74",
+    "alias": "Thảo Vy",
+    "building": "Sảnh A1",
+    "comment": "Thảo Vy: A1 phòng 0202 cho 1 phần giống hôm qua nhé? sdt 0917.257.217",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-75",
+    "alias": "Hải Đăng",
+    "building": "Sảnh A2",
+    "comment": "Hải Đăng: A2 cho lấy 1 suất thêm gì ngon ngon sdt 0906462728",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-ktx_an_vat-76",
+    "alias": "Bố Gấu",
+    "building": "Sảnh B4",
+    "comment": "Bố Gấu: B4 căn 1002 lấy 1 btt + 1 ly trà đào ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-77",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh B3",
+    "comment": "Tuyết Mai: B3 căn 0818 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-78",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh A2",
+    "comment": "Hoàng Nam: A2 phòng 1603 lấy 2 mi tron không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-ktx_an_vat-79",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh B3",
+    "comment": "Thanh Trúc: B3 lấy 1 bánh tráng trộn + 1 ly trà đào ít cơm gọi 0868 025 098",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-80",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh B3",
+    "comment": "Phúc Thịnh: B3 P.2317 lấy 1 tra sua nhiều nước mắm gọi 0384.139.862",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-81",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh A2",
+    "comment": "Tuấn Anh: A2 lấy 3 mì trộn tóp mỡ ko hành gọi 0984.379.373",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-ktx_an_vat-82",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh C1",
+    "comment": "Diệu Nhi: C1 P.0418 lấy 1 btt giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-83",
+    "alias": "Chị Hằng",
+    "building": "Sảnh B3",
+    "comment": "Chị Hằng: B3 P.2406 lấy 1 bánh tráng trộn + 1 ly trà đào không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-84",
+    "alias": "Trung Kiên",
+    "building": "Sảnh A2",
+    "comment": "Trung Kiên: A2 lấy 1 ts trân châu ko hành gọi 0917 937 807",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-85",
+    "alias": "Bé Na",
+    "building": "Sảnh A2",
+    "comment": "Bé Na: A2 P.1607 lấy 2 bun dau gọi 0388.844.357",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-ktx_an_vat-86",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh B4",
+    "comment": "Quốc Bảo: B4 phòng 0504 lấy 3 trà sữa trân châu + 1 thêm nem ko hành gọi 0864 963 354",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-ktx_an_vat-87",
+    "alias": "Kim Ngân",
+    "building": "Sảnh A1",
+    "comment": "Kim Ngân: A1 lấy 1 ts trân châu ít cơm gọi 0916 951 175",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-88",
+    "alias": "Cư dân S2",
+    "building": "Sảnh A1",
+    "comment": "Cư dân S2: A1 căn 2410 lấy 1 tra sua",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-89",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh B3",
+    "comment": "Thanh Trúc: B3 P.1617 lấy 1 bánh tráng trộn giao gấp gọi 0916353860",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-90",
+    "alias": "Kim Ngân",
+    "building": "Sảnh B4",
+    "comment": "Kim Ngân: B4 căn 2204 lấy 1 bun dau ít mỡ gọi 0386.945.274",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-91",
+    "alias": "Phòng Góc",
+    "building": "Sảnh A2",
+    "comment": "Phòng Góc: A2 A2-1214 lấy 1 bánh tráng trộn + 1 trà đào ko hành gọi 0709100897",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-92",
+    "alias": "Gia Huy",
+    "building": "Sảnh B4",
+    "comment": "Gia Huy: B4 phòng 2418 lấy 1 btt ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 25000
+  },
+  {
+    "id": "ds-ktx_an_vat-93",
+    "alias": "Chú Tư",
+    "building": "Sảnh A2",
+    "comment": "Chú Tư: A2 phòng 1408 lấy 2 bún đậu tá lả giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-ktx_an_vat-94",
+    "alias": "Anh Đức",
+    "building": "Sảnh C1",
+    "comment": "Anh Đức: C1 lấy 1 mi tron + 1 trà đào ít mỡ gọi 0989528620",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-ktx_an_vat-95",
+    "alias": "Phương Trinh",
+    "building": "Sảnh A2",
+    "comment": "Phương Trinh: A2 A2-0403 lấy 1 bún đậu tá lả nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-96",
+    "alias": "Văn Tùng",
+    "building": "Sảnh B4",
+    "comment": "Văn Tùng: B4 căn 1414 lấy 1 bún đậu đầy đủ + 1 trà đào không ớt gọi 0939806742",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-ktx_an_vat-97",
+    "alias": "Bố Gấu",
+    "building": "Sảnh A2",
+    "comment": "Bố Gấu: A2 cho như cũ nha shop (không rõ có trứng ko) sdt 0705.248.940",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-ktx_an_vat-98",
+    "alias": "Kim Ngân",
+    "building": "Sảnh B3",
+    "comment": "Kim Ngân: B3 phòng 1618 lấy 1 trà sữa trân châu để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 30000
+  },
+  {
+    "id": "ds-ktx_an_vat-99",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh A2",
+    "comment": "Ngọc Mai: A2 căn 1202 lấy 1 bún đậu đầy đủ + 1 thêm nem",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-ktx_an_vat-100",
+    "alias": "Bé Na",
+    "building": "Sảnh B3",
+    "comment": "Bé Na: B3 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 70000
+  }
+]

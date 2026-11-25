@@ -1,0 +1,3002 @@
+[
+  {
+    "id": "ds-com_tam-1",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S2",
+    "comment": "Thảo Vy: S2 lấy 1 cơm sườn bì ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-2",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh S3",
+    "comment": "Mẹ Bắp: S3 P.1605 lấy 2 cơm sườn chả ít mỡ gọi 0863550022",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-3",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S5",
+    "comment": "Ngọc Mai: S5 lấy 2 sườn đặc biệt + 1 ốp la để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 120000
+  },
+  {
+    "id": "ds-com_tam-4",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S3",
+    "comment": "Phòng Góc: S3 S3-1007 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-5",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S2",
+    "comment": "Diệu Nhi: S2 lấy 1 cơm sườn chả + 1 ly trà tắc giao gấp",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-6",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S3",
+    "comment": "Thảo Vy: S3 căn 2108 lấy 1 sườn bì ít cơm gọi 0702 286 075",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-7",
+    "alias": "Chú Tư",
+    "building": "Sảnh S1",
+    "comment": "Chú Tư: S1 lấy 1 sườn chả + 1 ly trà tắc ít mỡ",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-8",
+    "alias": "Bé Na",
+    "building": "Sảnh S4",
+    "comment": "Bé Na: S4 lấy 1 sườn chả + 1 1 canh chua ít cơm gọi 0918.562.341",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-9",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S2",
+    "comment": "Kim Ngân: S2 P.2411 lấy 1 sườn bì + 1 trà tắc ko hành gọi 0938 216 087",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-10",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S3",
+    "comment": "Phúc Thịnh: S3 lấy 3 cơm sườn bì + 1 canh chua gọi 0905 116 024",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 135000
+  },
+  {
+    "id": "ds-com_tam-11",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S5",
+    "comment": "Bố Gấu: S5 lấy 1 đặc biệt + 1 ly trà tắc giao gấp",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-12",
+    "alias": "Cô Ba",
+    "building": "Sảnh S5",
+    "comment": "Cô Ba: S5 phòng 0509 lấy 1 cơm sườn chả để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-13",
+    "alias": "Nhật Minh",
+    "building": "Sảnh S3",
+    "comment": "Nhật Minh: S3 phòng 0302 lấy 1 sbc + 1 op la nhiều nước mắm gọi 0868485138",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-14",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S3",
+    "comment": "Ngọc Mai: S3 lấy 1 suon bi + 1 ly trà tắc không hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-15",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S2",
+    "comment": "Mèo Ú: S2 P.2218 lấy 1 suon bi không ớt gọi 0388710863",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-16",
+    "alias": "Huy Cận",
+    "building": "Sảnh S3",
+    "comment": "Huy Cận: S3 phòng 0403 lấy 1 sườn bì + 1 canh chua để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-17",
+    "alias": "Huy Cận",
+    "building": "Sảnh S5",
+    "comment": "Huy Cận: S5 P.2211 lấy 2 phần đặc biệt không ớt gọi 0916 931 509",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-18",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S2",
+    "comment": "Hải Đăng: S2 lấy 1 sườn bì chả ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-19",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S2",
+    "comment": "Thảo Vy: S2 căn 1106 lấy 1 sườn bì gọi 0918931228",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-20",
+    "alias": "Gia Huy",
+    "building": "Sảnh S1",
+    "comment": "Gia Huy: S1 phòng 0613 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-21",
+    "alias": "Khánh An",
+    "building": "Sảnh S4",
+    "comment": "Khánh An: S4 lấy 1 cơm sườn chả nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-22",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S5",
+    "comment": "Trung Kiên: S5 lấy 2 sườn bì chả nhiều nước mắm gọi 0912 892 751",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-23",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S2",
+    "comment": "Kim Ngân: S2 cho lấy 1 suất thêm gì ngon ngon sdt 0903999107",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-24",
+    "alias": "Huy Cận",
+    "building": "Sảnh S2",
+    "comment": "Huy Cận: S2 S2-0517 lấy 2 cơm sườn bì không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-25",
+    "alias": "Cô Ba",
+    "building": "Sảnh S3",
+    "comment": "Cô Ba: S3 phòng 1016 lấy 1 suon bi + 1 ly trà tắc không hành gọi 0385685405",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-26",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S5",
+    "comment": "Tuyết Mai: S5 lấy 1 cơm sườn bì + 1 ly trà tắc ít cơm gọi 0382.675.294",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-27",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S5",
+    "comment": "Yến Nhi: S5 cho lấy 1 suất thêm gì ngon ngon sdt 0903.810.174",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-28",
+    "alias": "Hà Linh",
+    "building": "Sảnh S1",
+    "comment": "Hà Linh: S1 P.1712 lấy 2 sườn chả không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-29",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh S4",
+    "comment": "Quốc Bảo: S4 lấy 1 sbc ít mỡ gọi 0861 311 074",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-30",
+    "alias": "Gia Huy",
+    "building": "Sảnh S2",
+    "comment": "Gia Huy: S2 S2-1409 lấy 1 phần đặc biệt + 1 1 canh chua gọi 0901.838.022",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-31",
+    "alias": "Văn Tùng",
+    "building": "Sảnh S5",
+    "comment": "Văn Tùng: S5 căn 2411 lấy 1 sườn bì chả + 1 ốp la giao gấp gọi 0932 265 783",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-32",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S2",
+    "comment": "Thảo Vy: S2 lấy 1 cơm sườn bì + 1 ốp la giao gấp",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-33",
+    "alias": "Bé Na",
+    "building": "Sảnh S1",
+    "comment": "Bé Na: S1 P.0916 lấy 1 sườn bì chả + 1 canh chua giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-34",
+    "alias": "Khánh An",
+    "building": "Sảnh S2",
+    "comment": "Khánh An: S2 phòng 2012 lấy 1 sườn chả + 1 ly trà tắc gọi 0915.265.886",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-35",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S4",
+    "comment": "Phương Trinh: S4 lấy 1 phần đặc biệt không hành gọi 0388581749",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-36",
+    "alias": "Hà Linh",
+    "building": "Sảnh S4",
+    "comment": "Hà Linh: S4 P.0602 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-37",
+    "alias": "Khánh An",
+    "building": "Sảnh S2",
+    "comment": "Khánh An: S2 P.1611 lấy 1 sbc + 1 1 canh chua để riêng nước chấm gọi 0387.077.761",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-38",
+    "alias": "Chú Tư",
+    "building": "Sảnh S2",
+    "comment": "Chú Tư: S2 lấy 2 suon bi ko hành gọi 0918 079 691",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-39",
+    "alias": "Văn Tùng",
+    "building": "Sảnh S2",
+    "comment": "Văn Tùng: S2 P.0201 lấy 3 phần đặc biệt không ớt gọi 0912.134.084",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 165000
+  },
+  {
+    "id": "ds-com_tam-40",
+    "alias": "Khánh An",
+    "building": "Sảnh S4",
+    "comment": "Khánh An: S4 phòng 0306 lấy 1 suon bi cha + 1 1 canh chua để riêng nước chấm gọi 0385.510.443",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-41",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S1",
+    "comment": "Cư dân S2: S1 lấy 1 sbc",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-42",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S2",
+    "comment": "Ngọc Mai: S2 lấy 1 cơm sườn bì + 1 1 canh chua gọi 0985.461.715",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-43",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S4",
+    "comment": "Hoàng Nam: S4 phòng 0903 lấy 1 sườn bì gọi 0984.637.642",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-44",
+    "alias": "Gia Huy",
+    "building": "Sảnh S3",
+    "comment": "Gia Huy: S3 P.0615 lấy 1 cơm sườn chả không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-45",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S2",
+    "comment": "Kim Ngân: S2 S2-0716 cho 1 phần giống hôm qua nhé? sdt 0902.498.886",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-46",
+    "alias": "Cô Ba",
+    "building": "Sảnh S2",
+    "comment": "Cô Ba: S2 lấy 2 suon bi + 1 ly trà tắc để riêng nước chấm gọi 0387934094",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-47",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S4",
+    "comment": "Hải Đăng: S4 lấy 1 đặc biệt ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-48",
+    "alias": "Gia Huy",
+    "building": "Sảnh S4",
+    "comment": "Gia Huy: S4 căn 0506 lấy 1 sườn đặc biệt không ớt gọi 0934119639",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-49",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S1",
+    "comment": "Tuyết Mai: S1 S1-0712 lấy 1 sbc + 1 trà tắc không hành gọi 0988.140.782",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-50",
+    "alias": "Lan Anh",
+    "building": "Sảnh S4",
+    "comment": "Lan Anh: S4 lấy 2 sườn chả giao gấp gọi 0931 698 821",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-51",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S2",
+    "comment": "Thanh Trúc: S2 S2-0309 lấy 2 sườn bì gọi 0981 321 012",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-52",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S1",
+    "comment": "Minh Khôi: S1 P.1703 lấy 1 suon bi + 1 op la nhiều nước mắm gọi 0381.605.599",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-53",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S4",
+    "comment": "Minh Khôi: S4 căn 1203 lấy 1 sườn chả + 1 1 canh chua gọi 0862 422 694",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-54",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S2",
+    "comment": "Mèo Ú: S2 căn 1107 lấy 1 sườn đặc biệt không hành gọi 0939.563.798",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-55",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S2",
+    "comment": "Phòng Góc: S2 lấy 1 cơm sườn chả + 1 trà tắc ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-56",
+    "alias": "Cô Ba",
+    "building": "Sảnh S4",
+    "comment": "Cô Ba: S4 S4-0906 lấy 1 sbc + 1 ly trà tắc không hành gọi 0984.870.789",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-57",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S2",
+    "comment": "Hoàng Nam: S2 P.1914 lấy 1 phần đặc biệt + 1 canh chua gọi 0385 856 710",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-58",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh S3",
+    "comment": "Mẹ Bắp: S3 lấy 1 suon bi cha ko hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-59",
+    "alias": "Lan Anh",
+    "building": "Sảnh S1",
+    "comment": "Lan Anh: S1 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-60",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S2",
+    "comment": "Yến Nhi: S2 P.0204 lấy 3 phần đặc biệt ít mỡ gọi 0937 688 109",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 165000
+  },
+  {
+    "id": "ds-com_tam-61",
+    "alias": "Cô Ba",
+    "building": "Sảnh S1",
+    "comment": "Cô Ba: S1 lấy 1 phần đặc biệt + 1 op la không hành gọi 0384 449 104",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-com_tam-62",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S4",
+    "comment": "Phương Trinh: S4 P.1204 lấy 1 sườn bì không hành gọi 0905 688 311",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-63",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S1",
+    "comment": "Trung Kiên: S1 phòng 1318 lấy 2 đặc biệt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-64",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S4",
+    "comment": "Kim Ngân: S4 lấy 1 phần đặc biệt + 1 ly trà tắc không hành gọi 0706 477 574",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-65",
+    "alias": "Chú Tư",
+    "building": "Sảnh S1",
+    "comment": "Chú Tư: S1 lấy 1 sườn bì chả giao gấp gọi 0903646850",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-66",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S5",
+    "comment": "Thanh Trúc: S5 lấy 2 suon bi + 1 1 canh chua không hành gọi 0916733411",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-67",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S2",
+    "comment": "Thảo Vy: S2 lấy 1 đặc biệt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-68",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S5",
+    "comment": "Thảo Vy: S5 P.2001 lấy 1 suon bi cha + 1 canh chua ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-69",
+    "alias": "Huy Cận",
+    "building": "Sảnh S1",
+    "comment": "Huy Cận: S1 lấy 1 sbc + 1 ly trà tắc để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-70",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S5",
+    "comment": "Ngọc Mai: S5 lấy 2 cơm sườn chả + 1 trà tắc giao gấp",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-71",
+    "alias": "Chị Hằng",
+    "building": "Sảnh S4",
+    "comment": "Chị Hằng: S4 lấy 2 phần đặc biệt + 1 canh chua để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 125000
+  },
+  {
+    "id": "ds-com_tam-72",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S2",
+    "comment": "Hải Đăng: S2 phòng 1514 lấy 2 sườn chả + 1 1 canh chua ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-73",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S3",
+    "comment": "Thanh Trúc: S3 P.0917 lấy 1 đặc biệt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-74",
+    "alias": "Bé Na",
+    "building": "Sảnh S2",
+    "comment": "Bé Na: S2 lấy 1 đặc biệt + 1 trà tắc giao gấp gọi 0987.659.137",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-75",
+    "alias": "Gia Huy",
+    "building": "Sảnh S5",
+    "comment": "Gia Huy: S5 lấy 1 sườn chả + 1 op la để riêng nước chấm gọi 0867 157 136",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-76",
+    "alias": "Khánh An",
+    "building": "Sảnh S5",
+    "comment": "Khánh An: S5 S5-0403 lấy 1 sườn bì + 1 op la ít mỡ gọi 0386214928",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-77",
+    "alias": "Khánh An",
+    "building": "Sảnh S3",
+    "comment": "Khánh An: S3 phòng 1409 lấy 1 sườn chả + 1 1 canh chua không hành gọi 0867034967",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-78",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S5",
+    "comment": "Tuấn Anh: S5 P.1307 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-79",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S5",
+    "comment": "Cư dân S2: S5 phòng 1415 lấy 1 sườn đặc biệt ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-80",
+    "alias": "Chú Tư",
+    "building": "Sảnh S5",
+    "comment": "Chú Tư: S5 S5-2206 lấy 1 sườn chả không hành gọi 0985858762",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-81",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S5",
+    "comment": "Hoàng Nam: S5 phòng 0704 lấy 2 suon bi + 1 ly trà tắc giao gấp gọi 0707.744.227",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-82",
+    "alias": "Khánh An",
+    "building": "Sảnh S3",
+    "comment": "Khánh An: S3 căn 0517 lấy 3 cơm sườn chả + 1 1 canh chua ít cơm gọi 0982 816 194",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 150000
+  },
+  {
+    "id": "ds-com_tam-83",
+    "alias": "Khánh An",
+    "building": "Sảnh S4",
+    "comment": "Khánh An: S4 căn 2003 lấy 2 sườn chả không ớt gọi 0703.250.344",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-84",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S3",
+    "comment": "Mèo Ú: S3 lấy 1 sườn bì + 1 trà tắc nhiều nước mắm gọi 0931.537.883",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-85",
+    "alias": "Gia Huy",
+    "building": "Sảnh S3",
+    "comment": "Gia Huy: S3 S3-1705 lấy 1 sườn bì chả để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-86",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S5",
+    "comment": "Phúc Thịnh: S5 S5-2301 lấy 1 cơm sườn chả gọi 0381.572.703",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-87",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S1",
+    "comment": "Bố Gấu: S1 phòng 0601 lấy 1 cơm sườn bì + 1 ốp la giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-88",
+    "alias": "Chị Hằng",
+    "building": "Sảnh S1",
+    "comment": "Chị Hằng: S1 cho 1 phần giống hôm qua nhé? sdt 0936138129",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-89",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S2",
+    "comment": "Mèo Ú: S2 P.2108 lấy 1 phần đặc biệt + 1 1 canh chua ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-90",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S1",
+    "comment": "Hải Đăng: S1 căn 0905 lấy 1 phần đặc biệt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-91",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S5",
+    "comment": "Phương Trinh: S5 P.1114 lấy 1 cơm sườn chả + 1 canh chua ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-92",
+    "alias": "Lan Anh",
+    "building": "Sảnh S4",
+    "comment": "Lan Anh: S4 lấy 1 suon bi giao gấp",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-93",
+    "alias": "Cô Ba",
+    "building": "Sảnh S4",
+    "comment": "Cô Ba: S4 phòng 1801 cho như cũ nha shop (không rõ có trứng ko) sdt 0709612865",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-94",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S1",
+    "comment": "Cư dân S2: S1 phòng 0607 cho như cũ nha shop (không rõ có trứng ko) sdt 0702 578 132",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 125000
+  },
+  {
+    "id": "ds-com_tam-95",
+    "alias": "Lan Anh",
+    "building": "Sảnh S2",
+    "comment": "Lan Anh: S2 phòng 0517 lấy 1 phần đặc biệt + 1 1 canh chua để riêng nước chấm gọi 0862622411",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-96",
+    "alias": "Bé Na",
+    "building": "Sảnh S5",
+    "comment": "Bé Na: S5 phòng 0315 lấy 1 đặc biệt ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-97",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S3",
+    "comment": "Kim Ngân: S3 P.0412 lấy 2 sườn chả + 1 trứng ốp la nhiều nước mắm gọi 0936 804 218",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 100000
+  },
+  {
+    "id": "ds-com_tam-98",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S2",
+    "comment": "Phương Trinh: S2 phòng 0606 lấy 1 sbc + 1 op la",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-99",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh S4",
+    "comment": "Mẹ Bắp: S4 phòng 2514 lấy 1 sbc nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-100",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S4",
+    "comment": "Diệu Nhi: S4 lấy 1 suon bi cha + 1 canh chua ko hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-101",
+    "alias": "Anh Đức",
+    "building": "Sảnh S5",
+    "comment": "Anh Đức: S5 lấy 1 suon bi giao gấp gọi 0983.948.927",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-102",
+    "alias": "Gia Huy",
+    "building": "Sảnh S1",
+    "comment": "Gia Huy: S1 lấy 2 sbc ko hành gọi 0918086418",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-103",
+    "alias": "Nhật Minh",
+    "building": "Sảnh S4",
+    "comment": "Nhật Minh: S4 S4-0411 lấy 2 sườn bì chả không ớt gọi 0908 781 577",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-104",
+    "alias": "Cô Ba",
+    "building": "Sảnh S1",
+    "comment": "Cô Ba: S1 P.1408 lấy 1 suon bi cha + 1 ly trà tắc không ớt gọi 0987150302",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-105",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S1",
+    "comment": "Tuyết Mai: S1 S1-0517 lấy 1 cơm sườn bì không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-106",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S5",
+    "comment": "Cư dân S2: S5 S5-0514 lấy 1 sườn bì chả + 1 op la ko hành gọi 0383.964.206",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-107",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S4",
+    "comment": "Trung Kiên: S4 lấy 1 cơm sườn bì + 1 ốp la không hành gọi 0862.789.271",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-108",
+    "alias": "Anh Đức",
+    "building": "Sảnh S2",
+    "comment": "Anh Đức: S2 lấy 1 cơm sườn bì nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-109",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S2",
+    "comment": "Cư dân S2: S2 lấy 2 phần đặc biệt nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-110",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S1",
+    "comment": "Thanh Trúc: S1 P.0517 lấy 1 sườn bì giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-111",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S1",
+    "comment": "Ngọc Mai: S1 phòng 1311 lấy 1 suon bi + 1 ốp la không ớt gọi 0984 385 842",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-112",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S5",
+    "comment": "Hoàng Nam: S5 S5-2302 lấy 1 sườn chả để riêng nước chấm gọi 0867 972 757",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-113",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S3",
+    "comment": "Tuấn Anh: S3 phòng 0413 lấy 1 sườn đặc biệt để riêng nước chấm gọi 0919.470.530",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-114",
+    "alias": "Chú Tư",
+    "building": "Sảnh S2",
+    "comment": "Chú Tư: S2 phòng 0703 lấy 2 cơm sườn chả + 1 ly trà tắc nhiều nước mắm gọi 0709.107.944",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-115",
+    "alias": "Chú Tư",
+    "building": "Sảnh S3",
+    "comment": "Chú Tư: S3 P.2310 cho lấy 1 suất thêm gì ngon ngon sdt 0863.797.619",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-116",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S1",
+    "comment": "Kim Ngân: S1 P.1514 lấy 1 sườn bì + 1 ly trà tắc nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-117",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S2",
+    "comment": "Phòng Góc: S2 phòng 0607 cho 1 phần giống hôm qua nhé? sdt 0985569463",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-118",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S5",
+    "comment": "Bố Gấu: S5 căn 2503 lấy 1 sườn bì không ớt gọi 0983.124.269",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-119",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S1",
+    "comment": "Mèo Ú: S1 căn 1517 lấy 1 sườn chả + 1 1 canh chua nhiều nước mắm gọi 0988.249.007",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-120",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S5",
+    "comment": "Yến Nhi: S5 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-121",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S2",
+    "comment": "Trung Kiên: S2 P.2311 lấy 1 sườn chả để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-122",
+    "alias": "Chú Tư",
+    "building": "Sảnh S3",
+    "comment": "Chú Tư: S3 S3-1917 lấy 1 sườn bì + 1 op la không hành gọi 0932478678",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 50000
+  },
+  {
+    "id": "ds-com_tam-123",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S5",
+    "comment": "Ngọc Mai: S5 lấy 2 phần đặc biệt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-124",
+    "alias": "Huy Cận",
+    "building": "Sảnh S5",
+    "comment": "Huy Cận: S5 P.2311 lấy 2 sườn chả không ớt gọi 0932916123",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-125",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S4",
+    "comment": "Phòng Góc: S4 cho lấy 1 suất thêm gì ngon ngon sdt 0988099347",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-126",
+    "alias": "Nhật Minh",
+    "building": "Sảnh S2",
+    "comment": "Nhật Minh: S2 P.1705 lấy 1 sườn bì chả + 1 trà tắc giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-127",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S1",
+    "comment": "Thanh Trúc: S1 P.1915 lấy 1 cơm sườn bì + 1 ly trà tắc ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-128",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S1",
+    "comment": "Yến Nhi: S1 P.1010 lấy 1 sườn chả không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-129",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S4",
+    "comment": "Thanh Trúc: S4 S4-0212 lấy 1 sườn chả nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-130",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S5",
+    "comment": "Bố Gấu: S5 P.1816 lấy 2 suon bi cha + 1 trà tắc nhiều nước mắm gọi 0931.851.940",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-131",
+    "alias": "Cô Ba",
+    "building": "Sảnh S5",
+    "comment": "Cô Ba: S5 lấy 1 suon bi để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-132",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S2",
+    "comment": "Ngọc Mai: S2 P.0215 cho lấy 1 suất thêm gì ngon ngon sdt 0983.898.367",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-133",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S5",
+    "comment": "Thanh Trúc: S5 lấy 1 sườn đặc biệt + 1 1 canh chua ít cơm gọi 0389816713",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-134",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh S3",
+    "comment": "Quốc Bảo: S3 căn 1804 lấy 2 suon bi ko hành gọi 0983.403.365",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-135",
+    "alias": "Cô Ba",
+    "building": "Sảnh S4",
+    "comment": "Cô Ba: S4 P.0309 lấy 1 đặc biệt + 1 canh chua giao gấp gọi 0706 728 429",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-136",
+    "alias": "Anh Đức",
+    "building": "Sảnh S2",
+    "comment": "Anh Đức: S2 căn 0806 lấy 1 suon bi cha",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-137",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S1",
+    "comment": "Phòng Góc: S1 lấy 1 sườn bì",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-138",
+    "alias": "Nhật Minh",
+    "building": "Sảnh S1",
+    "comment": "Nhật Minh: S1 S1-0711 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-139",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S3",
+    "comment": "Thanh Trúc: S3 P.2313 lấy 1 sườn bì không hành gọi 0988 962 679",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-140",
+    "alias": "Chú Tư",
+    "building": "Sảnh S2",
+    "comment": "Chú Tư: S2 lấy 1 phần đặc biệt + 1 canh chua",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-141",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S2",
+    "comment": "Tuấn Anh: S2 căn 0717 lấy 1 sườn bì ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-142",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S5",
+    "comment": "Trung Kiên: S5 phòng 0711 lấy 1 phần đặc biệt không hành gọi 0862877143",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-143",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S5",
+    "comment": "Phòng Góc: S5 lấy 1 phần đặc biệt ko hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-144",
+    "alias": "Huy Cận",
+    "building": "Sảnh S4",
+    "comment": "Huy Cận: S4 phòng 2518 cho lấy 1 suất thêm gì ngon ngon sdt 0381 621 156",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-145",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S5",
+    "comment": "Kim Ngân: S5 cho 1 phần giống hôm qua nhé? sdt 0387.522.499",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-146",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh S5",
+    "comment": "Quốc Bảo: S5 lấy 2 đặc biệt + 1 canh chua ít cơm gọi 0386246072",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 125000
+  },
+  {
+    "id": "ds-com_tam-147",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S4",
+    "comment": "Kim Ngân: S4 P.2303 lấy 2 suon bi cha + 1 ốp la gọi 0983.435.055",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 100000
+  },
+  {
+    "id": "ds-com_tam-148",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S2",
+    "comment": "Thảo Vy: S2 P.0804 lấy 2 sườn chả ít mỡ gọi 0937.496.030",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-149",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S3",
+    "comment": "Minh Khôi: S3 S3-1218 lấy 2 phần đặc biệt + 1 trứng ốp la để riêng nước chấm gọi 0383 992 497",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 120000
+  },
+  {
+    "id": "ds-com_tam-150",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S5",
+    "comment": "Phương Trinh: S5 P.0307 lấy 2 cơm sườn chả không hành gọi 0703.025.436",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-151",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S4",
+    "comment": "Thanh Trúc: S4 phòng 1401 lấy 1 sườn bì giao gấp gọi 0383 395 462",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-152",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S1",
+    "comment": "Minh Khôi: S1 P.1617 lấy 2 suon bi + 1 1 canh chua không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-153",
+    "alias": "Gia Huy",
+    "building": "Sảnh S2",
+    "comment": "Gia Huy: S2 lấy 1 cơm sườn chả không hành gọi 0982 864 188",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-154",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S1",
+    "comment": "Phúc Thịnh: S1 lấy 2 cơm sườn chả giao gấp gọi 0862.585.705",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-155",
+    "alias": "Chú Tư",
+    "building": "Sảnh S2",
+    "comment": "Chú Tư: S2 P.1718 lấy 2 sườn chả + 1 ốp la ít mỡ gọi 0382 100 509",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 100000
+  },
+  {
+    "id": "ds-com_tam-156",
+    "alias": "Lan Anh",
+    "building": "Sảnh S2",
+    "comment": "Lan Anh: S2 phòng 2416 lấy 1 sbc giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-157",
+    "alias": "Khánh An",
+    "building": "Sảnh S4",
+    "comment": "Khánh An: S4 phòng 0518 lấy 1 sườn bì không hành gọi 0919.832.983",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-158",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S5",
+    "comment": "Hải Đăng: S5 lấy 2 sườn đặc biệt + 1 trà tắc ko hành gọi 0381 281 130",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 125000
+  },
+  {
+    "id": "ds-com_tam-159",
+    "alias": "Hà Linh",
+    "building": "Sảnh S1",
+    "comment": "Hà Linh: S1 lấy 1 sườn bì không hành gọi 0901.465.938",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-160",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S5",
+    "comment": "Thảo Vy: S5 P.1518 lấy 2 sườn chả gọi 0903.712.843",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-161",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S4",
+    "comment": "Minh Khôi: S4 phòng 0215 lấy 1 cơm sườn chả + 1 trà tắc để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-162",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S1",
+    "comment": "Hoàng Nam: S1 P.1504 lấy 1 sườn bì chả + 1 canh chua không ớt gọi 0701579974",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-163",
+    "alias": "Khánh An",
+    "building": "Sảnh S1",
+    "comment": "Khánh An: S1 S1-1217 lấy 1 cơm sườn bì ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-164",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S4",
+    "comment": "Phương Trinh: S4 lấy 1 sườn bì ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-165",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh S4",
+    "comment": "Quốc Bảo: S4 căn 1216 lấy 3 sườn bì chả không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 135000
+  },
+  {
+    "id": "ds-com_tam-166",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S3",
+    "comment": "Diệu Nhi: S3 lấy 1 sườn bì chả + 1 canh chua nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-167",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S1",
+    "comment": "Cư dân S2: S1 S1-1703 lấy 1 sbc không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-168",
+    "alias": "Chú Tư",
+    "building": "Sảnh S1",
+    "comment": "Chú Tư: S1 P.0610 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-169",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S3",
+    "comment": "Tuấn Anh: S3 căn 1517 lấy 2 sbc + 1 op la gọi 0939.532.585",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 100000
+  },
+  {
+    "id": "ds-com_tam-170",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S3",
+    "comment": "Phương Trinh: S3 cho như cũ nha shop (không rõ có trứng ko) sdt 0911870045",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-171",
+    "alias": "Cô Ba",
+    "building": "Sảnh S5",
+    "comment": "Cô Ba: S5 phòng 0412 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-172",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S3",
+    "comment": "Phúc Thịnh: S3 lấy 1 phần đặc biệt + 1 trà tắc ít mỡ",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-173",
+    "alias": "Huy Cận",
+    "building": "Sảnh S3",
+    "comment": "Huy Cận: S3 lấy 1 sườn chả + 1 canh chua không ớt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-174",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S3",
+    "comment": "Thanh Trúc: S3 phòng 1910 lấy 2 phần đặc biệt giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-175",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S4",
+    "comment": "Tuấn Anh: S4 cho như cũ nha shop (không rõ có trứng ko) sdt 0981.946.480",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-176",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S5",
+    "comment": "Diệu Nhi: S5 cho như cũ nha shop (không rõ có trứng ko) sdt 0706.031.370",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-177",
+    "alias": "Huy Cận",
+    "building": "Sảnh S1",
+    "comment": "Huy Cận: S1 lấy 2 sbc + 1 1 canh chua giao gấp gọi 0987.771.298",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-178",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S2",
+    "comment": "Yến Nhi: S2 P.2509 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-179",
+    "alias": "Lan Anh",
+    "building": "Sảnh S5",
+    "comment": "Lan Anh: S5 P.2417 lấy 1 đặc biệt ít cơm gọi 0982.250.729",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-180",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S1",
+    "comment": "Bố Gấu: S1 lấy 1 sườn chả ít mỡ",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-181",
+    "alias": "Hà Linh",
+    "building": "Sảnh S3",
+    "comment": "Hà Linh: S3 P.1718 lấy 1 sbc ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-182",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S1",
+    "comment": "Diệu Nhi: S1 cho 1 phần giống hôm qua nhé? sdt 0937504475",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-183",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S3",
+    "comment": "Minh Khôi: S3 căn 1505 lấy 2 cơm sườn bì giao gấp gọi 0704 864 899",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-184",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S1",
+    "comment": "Ngọc Mai: S1 căn 0817 lấy 1 suon bi cha + 1 trà tắc ít mỡ gọi 0911 139 225",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-185",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S3",
+    "comment": "Tuấn Anh: S3 phòng 0314 lấy 1 phần đặc biệt + 1 1 canh chua ko hành gọi 0701476841",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-186",
+    "alias": "Gia Huy",
+    "building": "Sảnh S2",
+    "comment": "Gia Huy: S2 lấy 2 sườn chả + 1 op la ko hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 100000
+  },
+  {
+    "id": "ds-com_tam-187",
+    "alias": "Khánh An",
+    "building": "Sảnh S1",
+    "comment": "Khánh An: S1 căn 2308 lấy 1 sườn chả",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-188",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S2",
+    "comment": "Trung Kiên: S2 P.1607 lấy 2 phần đặc biệt để riêng nước chấm gọi 0984133182",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-189",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S5",
+    "comment": "Trung Kiên: S5 lấy 1 sườn bì chả ko hành gọi 0706 715 166",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-190",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S4",
+    "comment": "Tuấn Anh: S4 căn 1507 lấy 2 cơm sườn chả giao gấp gọi 0705.631.774",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-191",
+    "alias": "Hà Linh",
+    "building": "Sảnh S2",
+    "comment": "Hà Linh: S2 phòng 1501 lấy 2 sườn đặc biệt + 1 op la không hành gọi 0918.491.428",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 120000
+  },
+  {
+    "id": "ds-com_tam-192",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S2",
+    "comment": "Tuấn Anh: S2 lấy 2 phần đặc biệt ít cơm gọi 0986.858.264",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-193",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S3",
+    "comment": "Kim Ngân: S3 lấy 1 sườn chả không ớt gọi 0981.997.171",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-194",
+    "alias": "Khánh An",
+    "building": "Sảnh S2",
+    "comment": "Khánh An: S2 lấy 1 sườn chả + 1 op la để riêng nước chấm gọi 0902 671 780",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-195",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S2",
+    "comment": "Bố Gấu: S2 phòng 2514 lấy 1 sườn chả không ớt gọi 0913397530",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-196",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S5",
+    "comment": "Tuyết Mai: S5 phòng 0317 lấy 2 cơm sườn chả + 1 1 canh chua gọi 0911728822",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-197",
+    "alias": "Hà Linh",
+    "building": "Sảnh S4",
+    "comment": "Hà Linh: S4 P.1216 lấy 1 sườn bì chả + 1 trứng ốp la không ớt gọi 0865 566 795",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-198",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S2",
+    "comment": "Thảo Vy: S2 lấy 1 cơm sườn chả + 1 trà tắc giao gấp gọi 0904.206.697",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-199",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S2",
+    "comment": "Mèo Ú: S2 lấy 1 cơm sườn chả giao gấp gọi 0907.363.533",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-200",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S3",
+    "comment": "Minh Khôi: S3 P.2306 cho lấy 1 suất thêm gì ngon ngon sdt 0863477483",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-201",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S1",
+    "comment": "Thanh Trúc: S1 phòng 0314 lấy 1 cơm sườn bì + 1 trà tắc giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-202",
+    "alias": "Hà Linh",
+    "building": "Sảnh S4",
+    "comment": "Hà Linh: S4 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-203",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S3",
+    "comment": "Bố Gấu: S3 phòng 1006 cho như cũ nha shop (không rõ có trứng ko) sdt 0909152728",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-204",
+    "alias": "Chị Hằng",
+    "building": "Sảnh S4",
+    "comment": "Chị Hằng: S4 lấy 2 suon bi cha ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-205",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S4",
+    "comment": "Yến Nhi: S4 S4-0503 lấy 2 sbc + 1 ly trà tắc ít cơm gọi 0913130243",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-206",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S4",
+    "comment": "Kim Ngân: S4 căn 1410 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-207",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S5",
+    "comment": "Bố Gấu: S5 P.1902 lấy 1 suon bi cha không ớt",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-208",
+    "alias": "Gia Huy",
+    "building": "Sảnh S4",
+    "comment": "Gia Huy: S4 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-209",
+    "alias": "Gia Huy",
+    "building": "Sảnh S2",
+    "comment": "Gia Huy: S2 lấy 1 sbc + 1 trà tắc ko hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-210",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S2",
+    "comment": "Yến Nhi: S2 căn 2504 lấy 1 sbc nhiều nước mắm gọi 0917 670 315",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-211",
+    "alias": "Gia Huy",
+    "building": "Sảnh S2",
+    "comment": "Gia Huy: S2 cho 1 phần giống hôm qua nhé? sdt 0983 935 764",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-212",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S4",
+    "comment": "Phòng Góc: S4 lấy 2 suon bi + 1 1 canh chua giao gấp",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-213",
+    "alias": "Huy Cận",
+    "building": "Sảnh S4",
+    "comment": "Huy Cận: S4 căn 2506 lấy 2 cơm sườn bì giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-214",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S2",
+    "comment": "Bố Gấu: S2 căn 1018 lấy 1 sbc + 1 1 canh chua nhiều nước mắm gọi 0934.737.266",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-215",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S2",
+    "comment": "Yến Nhi: S2 P.1510 lấy 2 cơm sườn bì ít mỡ gọi 0982731995",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-216",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S1",
+    "comment": "Trung Kiên: S1 phòng 0309 cho lấy 1 suất thêm gì ngon ngon sdt 0985820199",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-217",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S1",
+    "comment": "Thảo Vy: S1 căn 1905 lấy 1 suon bi gọi 0865 406 231",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-218",
+    "alias": "Khánh An",
+    "building": "Sảnh S5",
+    "comment": "Khánh An: S5 phòng 1613 lấy 1 suon bi cha giao gấp gọi 0906843539",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-219",
+    "alias": "Thanh Trúc",
+    "building": "Sảnh S2",
+    "comment": "Thanh Trúc: S2 lấy 1 suon bi cha + 1 canh chua",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-220",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S4",
+    "comment": "Diệu Nhi: S4 căn 2210 lấy 1 sườn chả ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-221",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S2",
+    "comment": "Tuyết Mai: S2 lấy 1 suon bi",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-222",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S4",
+    "comment": "Mèo Ú: S4 phòng 1714 lấy 2 cơm sườn bì + 1 op la không hành gọi 0704 698 413",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-223",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S2",
+    "comment": "Diệu Nhi: S2 phòng 2004 lấy 1 cơm sườn chả + 1 ly trà tắc không hành gọi 0985 369 155",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-224",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S5",
+    "comment": "Yến Nhi: S5 căn 2318 cho như cũ nha shop (không rõ có trứng ko) sdt 0867 865 819",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-225",
+    "alias": "Khánh An",
+    "building": "Sảnh S1",
+    "comment": "Khánh An: S1 P.0213 lấy 1 cơm sườn bì nhiều nước mắm gọi 0903.162.215",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-226",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S2",
+    "comment": "Hoàng Nam: S2 lấy 1 sườn bì chả + 1 canh chua nhiều nước mắm gọi 0911186488",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-227",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S1",
+    "comment": "Bố Gấu: S1 phòng 2110 lấy 1 cơm sườn chả ít mỡ gọi 0939.467.517",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-228",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh S3",
+    "comment": "Quốc Bảo: S3 căn 1717 lấy 1 sườn chả + 1 ốp la ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-229",
+    "alias": "Cô Ba",
+    "building": "Sảnh S1",
+    "comment": "Cô Ba: S1 lấy 2 cơm sườn chả không hành gọi 0708 032 455",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-230",
+    "alias": "Cô Ba",
+    "building": "Sảnh S2",
+    "comment": "Cô Ba: S2 P.1013 lấy 1 cơm sườn chả + 1 ốp la",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-231",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S2",
+    "comment": "Trung Kiên: S2 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-232",
+    "alias": "Bố Gấu",
+    "building": "Sảnh S2",
+    "comment": "Bố Gấu: S2 lấy 2 đặc biệt nhiều nước mắm gọi 0703 662 214",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-233",
+    "alias": "Khánh An",
+    "building": "Sảnh S3",
+    "comment": "Khánh An: S3 lấy 1 suon bi ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-234",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S1",
+    "comment": "Yến Nhi: S1 lấy 1 đặc biệt nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-235",
+    "alias": "Hà Linh",
+    "building": "Sảnh S2",
+    "comment": "Hà Linh: S2 lấy 1 sườn bì không hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-236",
+    "alias": "Kim Ngân",
+    "building": "Sảnh S3",
+    "comment": "Kim Ngân: S3 lấy 1 sườn bì chả gọi 0706.473.821",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-237",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S4",
+    "comment": "Hải Đăng: S4 phòng 2511 lấy 1 cơm sườn chả + 1 op la ít mỡ gọi 0937.850.343",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-238",
+    "alias": "Anh Đức",
+    "building": "Sảnh S5",
+    "comment": "Anh Đức: S5 lấy 1 sườn chả + 1 canh chua giao gấp gọi 0936.008.364",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-239",
+    "alias": "Cô Ba",
+    "building": "Sảnh S4",
+    "comment": "Cô Ba: S4 P.1406 lấy 1 cơm sườn bì ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-240",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S1",
+    "comment": "Phúc Thịnh: S1 P.2412 lấy 1 suon bi cha nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-241",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S4",
+    "comment": "Hoàng Nam: S4 P.1901 cho lấy 1 suất thêm gì ngon ngon sdt 0906.571.026",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-242",
+    "alias": "Anh Đức",
+    "building": "Sảnh S5",
+    "comment": "Anh Đức: S5 P.1604 lấy 2 phần đặc biệt + 1 1 canh chua ít mỡ",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 125000
+  },
+  {
+    "id": "ds-com_tam-243",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S5",
+    "comment": "Tuấn Anh: S5 lấy 1 sườn đặc biệt ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-244",
+    "alias": "Gia Huy",
+    "building": "Sảnh S5",
+    "comment": "Gia Huy: S5 P.1001 lấy 1 sườn bì chả + 1 canh chua giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-245",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S5",
+    "comment": "Cư dân S2: S5 S5-1218 lấy 2 phần đặc biệt ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-246",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S3",
+    "comment": "Phòng Góc: S3 lấy 1 cơm sườn bì không hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-247",
+    "alias": "Khánh An",
+    "building": "Sảnh S5",
+    "comment": "Khánh An: S5 căn 1518 lấy 2 sườn chả + 1 1 canh chua không hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-248",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S3",
+    "comment": "Phương Trinh: S3 phòng 2001 lấy 1 suon bi ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-249",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S5",
+    "comment": "Tuấn Anh: S5 phòng 0504 cho 1 phần giống hôm qua nhé? sdt 0863.892.219",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-250",
+    "alias": "Bé Na",
+    "building": "Sảnh S3",
+    "comment": "Bé Na: S3 P.0817 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-251",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S1",
+    "comment": "Cư dân S2: S1 căn 1507 lấy 1 cơm sườn bì nhiều nước mắm gọi 0902.339.830",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-252",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S5",
+    "comment": "Phòng Góc: S5 cho 1 phần giống hôm qua nhé?",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-253",
+    "alias": "Chú Tư",
+    "building": "Sảnh S5",
+    "comment": "Chú Tư: S5 căn 2303 lấy 1 phần đặc biệt + 1 ốp la để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 65000
+  },
+  {
+    "id": "ds-com_tam-254",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S4",
+    "comment": "Hoàng Nam: S4 lấy 1 suon bi + 1 ly trà tắc",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-255",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S1",
+    "comment": "Diệu Nhi: S1 phòng 2111 lấy 1 cơm sườn chả + 1 ly trà tắc ko hành gọi 0904.321.417",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-256",
+    "alias": "Anh Đức",
+    "building": "Sảnh S5",
+    "comment": "Anh Đức: S5 phòng 2408 lấy 2 sườn chả + 1 trà tắc gọi 0987996367",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-257",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S5",
+    "comment": "Tuyết Mai: S5 lấy 1 sườn chả để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-258",
+    "alias": "Lan Anh",
+    "building": "Sảnh S3",
+    "comment": "Lan Anh: S3 P.0417 lấy 1 cơm sườn chả để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-259",
+    "alias": "Cô Ba",
+    "building": "Sảnh S2",
+    "comment": "Cô Ba: S2 căn 0611 lấy 1 sườn đặc biệt giao gấp gọi 0907.623.548",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-260",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S1",
+    "comment": "Minh Khôi: S1 lấy 1 cơm sườn chả không ớt",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-261",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S1",
+    "comment": "Ngọc Mai: S1 P.2213 lấy 1 cơm sườn chả + 1 canh chua để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-262",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S5",
+    "comment": "Minh Khôi: S5 P.2402 cho lấy 1 suất thêm gì ngon ngon sdt 0911.595.493",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-263",
+    "alias": "Cô Ba",
+    "building": "Sảnh S5",
+    "comment": "Cô Ba: S5 P.2004 lấy 1 cơm sườn chả + 1 trà tắc nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-264",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S1",
+    "comment": "Minh Khôi: S1 P.1104 lấy 1 cơm sườn chả + 1 ly trà tắc giao gấp gọi 0934998290",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-265",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S5",
+    "comment": "Tuyết Mai: S5 lấy 2 sườn đặc biệt ít cơm gọi 0862.196.502",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 110000
+  },
+  {
+    "id": "ds-com_tam-266",
+    "alias": "Bé Na",
+    "building": "Sảnh S3",
+    "comment": "Bé Na: S3 phòng 2016 cho 1 phần giống hôm qua nhé? sdt 0939.308.996",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-267",
+    "alias": "Mèo Ú",
+    "building": "Sảnh S5",
+    "comment": "Mèo Ú: S5 lấy 1 sườn chả + 1 canh chua nhiều nước mắm gọi 0982 104 964",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-268",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S4",
+    "comment": "Phúc Thịnh: S4 P.1716 lấy 1 sườn chả + 1 ly trà tắc để riêng nước chấm gọi 0383 368 898",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-269",
+    "alias": "Phúc Thịnh",
+    "building": "Sảnh S3",
+    "comment": "Phúc Thịnh: S3 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 120000
+  },
+  {
+    "id": "ds-com_tam-270",
+    "alias": "Lan Anh",
+    "building": "Sảnh S1",
+    "comment": "Lan Anh: S1 phòng 1501 lấy 1 sườn bì chả + 1 trà tắc ko hành gọi 0918.382.176",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-271",
+    "alias": "Anh Đức",
+    "building": "Sảnh S2",
+    "comment": "Anh Đức: S2 lấy 2 sườn bì + 1 trà tắc gọi 0934 557 671",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 95000
+  },
+  {
+    "id": "ds-com_tam-272",
+    "alias": "Phương Trinh",
+    "building": "Sảnh S5",
+    "comment": "Phương Trinh: S5 phòng 2414 lấy 3 cơm sườn bì không ớt gọi 0934.902.015",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 120000
+  },
+  {
+    "id": "ds-com_tam-273",
+    "alias": "Quốc Bảo",
+    "building": "Sảnh S1",
+    "comment": "Quốc Bảo: S1 lấy 1 cơm sườn bì ko hành",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-274",
+    "alias": "Gia Huy",
+    "building": "Sảnh S5",
+    "comment": "Gia Huy: S5 lấy 2 sườn chả ít cơm",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 90000
+  },
+  {
+    "id": "ds-com_tam-275",
+    "alias": "Minh Khôi",
+    "building": "Sảnh S5",
+    "comment": "Minh Khôi: S5 căn 2015 lấy 2 suon bi cha + 1 1 canh chua để riêng nước chấm gọi 0385 528 125",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 105000
+  },
+  {
+    "id": "ds-com_tam-276",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S2",
+    "comment": "Cư dân S2: S2 phòng 0209 lấy 1 cơm sườn bì + 1 canh chua không hành gọi 0934734571",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-277",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh S2",
+    "comment": "Mẹ Bắp: S2 phòng 0217 lấy 1 suon bi cha ít cơm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-278",
+    "alias": "Hà Linh",
+    "building": "Sảnh S5",
+    "comment": "Hà Linh: S5 lấy 1 sườn bì chả ít mỡ",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-279",
+    "alias": "Yến Nhi",
+    "building": "Sảnh S5",
+    "comment": "Yến Nhi: S5 phòng 2309 lấy 1 phần đặc biệt + 1 trà tắc gọi 0939542602",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-280",
+    "alias": "Chị Hằng",
+    "building": "Sảnh S5",
+    "comment": "Chị Hằng: S5 P.2206 lấy 1 đặc biệt giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-281",
+    "alias": "Cô Ba",
+    "building": "Sảnh S2",
+    "comment": "Cô Ba: S2 căn 1112 lấy 1 cơm sườn bì ko hành gọi 0982.284.988",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  },
+  {
+    "id": "ds-com_tam-282",
+    "alias": "Huy Cận",
+    "building": "Sảnh S1",
+    "comment": "Huy Cận: S1 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-283",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S3",
+    "comment": "Hoàng Nam: S3 phòng 2116 lấy 1 sườn chả + 1 ốp la ko hành",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-284",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S1",
+    "comment": "Tuấn Anh: S1 P.1702 lấy 2 suon bi để riêng nước chấm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-285",
+    "alias": "Nhật Minh",
+    "building": "Sảnh S4",
+    "comment": "Nhật Minh: S4 P.1915 cho lấy 1 suất thêm gì ngon ngon sdt 0863215797",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 120000
+  },
+  {
+    "id": "ds-com_tam-286",
+    "alias": "Thảo Vy",
+    "building": "Sảnh S5",
+    "comment": "Thảo Vy: S5 cho lấy 1 suất thêm gì ngon ngon sdt 0911924709",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-287",
+    "alias": "Hoàng Nam",
+    "building": "Sảnh S2",
+    "comment": "Hoàng Nam: S2 lấy 1 cơm sườn chả + 1 ly trà tắc ko hành gọi 0706047242",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 60000
+  },
+  {
+    "id": "ds-com_tam-288",
+    "alias": "Văn Tùng",
+    "building": "Sảnh S1",
+    "comment": "Văn Tùng: S1 P.2204 lấy 1 sbc giao gấp gọi 0386.259.819",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-289",
+    "alias": "Anh Đức",
+    "building": "Sảnh S4",
+    "comment": "Anh Đức: S4 căn 0318 lấy 1 sườn chả giao gấp gọi 0702 144 808",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-290",
+    "alias": "Ngọc Mai",
+    "building": "Sảnh S2",
+    "comment": "Ngọc Mai: S2 phòng 2115 cho như cũ nha shop (không rõ có trứng ko)",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-291",
+    "alias": "Phòng Góc",
+    "building": "Sảnh S1",
+    "comment": "Phòng Góc: S1 căn 0313 lấy 2 cơm sườn bì không hành gọi 0861517227",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-292",
+    "alias": "Trung Kiên",
+    "building": "Sảnh S3",
+    "comment": "Trung Kiên: S3 căn 0712 lấy 1 sườn đặc biệt + 1 canh chua giao gấp",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 70000
+  },
+  {
+    "id": "ds-com_tam-293",
+    "alias": "Tuyết Mai",
+    "building": "Sảnh S1",
+    "comment": "Tuyết Mai: S1 phòng 1806 lấy 1 sbc gọi 0938 006 416",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-294",
+    "alias": "Mẹ Bắp",
+    "building": "Sảnh S5",
+    "comment": "Mẹ Bắp: S5 lấy 1 suon bi cha + 1 ốp la ít mỡ gọi 0864.297.730",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-295",
+    "alias": "Tuấn Anh",
+    "building": "Sảnh S5",
+    "comment": "Tuấn Anh: S5 lấy 1 suon bi cha ít mỡ",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-296",
+    "alias": "Hải Đăng",
+    "building": "Sảnh S2",
+    "comment": "Hải Đăng: S2 cho lấy 1 suất thêm gì ngon ngon",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": true,
+    "expectedAmount": 55000
+  },
+  {
+    "id": "ds-com_tam-297",
+    "alias": "Diệu Nhi",
+    "building": "Sảnh S1",
+    "comment": "Diệu Nhi: S1 P.2513 lấy 1 sườn chả nhiều nước mắm",
+    "hasPhone": false,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 45000
+  },
+  {
+    "id": "ds-com_tam-298",
+    "alias": "Cư dân S2",
+    "building": "Sảnh S2",
+    "comment": "Cư dân S2: S2 lấy 2 phần đặc biệt + 1 ly trà tắc",
+    "hasPhone": false,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 125000
+  },
+  {
+    "id": "ds-com_tam-299",
+    "alias": "Huy Cận",
+    "building": "Sảnh S5",
+    "comment": "Huy Cận: S5 P.1406 lấy 2 cơm sườn bì giao gấp gọi 0869.249.970",
+    "hasPhone": true,
+    "hasRoom": true,
+    "expectedAmbiguous": false,
+    "expectedAmount": 80000
+  },
+  {
+    "id": "ds-com_tam-300",
+    "alias": "Bé Na",
+    "building": "Sảnh S5",
+    "comment": "Bé Na: S5 lấy 1 cơm sườn bì không hành gọi 0916752526",
+    "hasPhone": true,
+    "hasRoom": false,
+    "expectedAmbiguous": false,
+    "expectedAmount": 40000
+  }
+]
