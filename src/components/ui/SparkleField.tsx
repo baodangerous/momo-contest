@@ -14,9 +14,15 @@ function seededRandom(seed: number) {
   return x - Math.floor(x);
 }
 
+const DRIFT_CLASSES = [
+  "animate-sparkle-a",
+  "animate-sparkle-b",
+  "animate-sparkle-c",
+] as const;
+
 export function SparkleField({
-  count = 24,
-  seed = 42,
+  count = 28,
+  seed = 2026,
   className = "",
 }: SparkleFieldProps) {
   const uid = useId().replace(/:/g, "");
@@ -25,27 +31,30 @@ export function SparkleField({
 
   const stars = useMemo(() => {
     return Array.from({ length: count }, (_, i) => {
-      const r1 = seededRandom(seed + i * 1.1);
-      const r2 = seededRandom(seed + i * 2.3);
-      const r3 = seededRandom(seed + i * 3.7);
-      const r4 = seededRandom(seed + i * 5.1);
+      const r1 = seededRandom(seed + i * 1.13);
+      const r2 = seededRandom(seed + i * 2.37);
+      const r3 = seededRandom(seed + i * 3.71);
+      const r4 = seededRandom(seed + i * 5.19);
 
-      // 20% là sao lớn (Hero), 80% là sao nhỏ (Background)
-      const isHero = r3 > 0.8;
+      // Phân 3 cỡ rõ rệt: 22% sao lớn Hero (26-44px), 33% sao vừa (16-23px), 45% sao nhỏ (9-15px)
+      const isHero = r3 > 0.78;
+      const isMedium = !isHero && r3 > 0.45;
       const size = isHero
-        ? Math.floor(24 + r4 * 24)
-        : Math.floor(8 + r4 * 12);
+        ? Math.floor(26 + r4 * 18)
+        : isMedium
+          ? Math.floor(16 + r4 * 7)
+          : Math.floor(9 + r4 * 6);
 
       return {
         id: i,
-        top: `${(r1 * 92 + 4).toFixed(1)}%`,
-        left: `${(r2 * 92 + 4).toFixed(1)}%`,
+        top: `${(r1 * 88 + 5).toFixed(1)}%`,
+        left: `${(r2 * 92 + 3).toFixed(1)}%`,
         size,
         isHero,
-        isCyan: r4 > 0.5, // Pha màu xanh AI hoặc hồng MoMo
-        duration: `${(2 + r3 * 3).toFixed(1)}s`,
-        delay: `${(r1 * 3.5).toFixed(1)}s`,
-        opacity: isHero ? 0.95 : Number((0.35 + r2 * 0.5).toFixed(2)),
+        isCyan: r4 > 0.48,
+        driftClass: DRIFT_CLASSES[i % DRIFT_CLASSES.length],
+        duration: `${(2.2 + r3 * 2.8).toFixed(1)}s`,
+        delay: `${(-r1 * 3.2).toFixed(1)}s`, // Negative delay so stars are already mid-motion on load
       };
     });
   }, [count, seed]);
@@ -55,7 +64,6 @@ export function SparkleField({
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       aria-hidden="true"
     >
-      {/* Gradient dùng chung cho tầng sao điểm nhấn (Hero) */}
       <svg width="0" height="0" className="absolute">
         <defs>
           <linearGradient id={pinkGradId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -77,23 +85,21 @@ export function SparkleField({
           viewBox="0 0 24 24"
           width={star.size}
           height={star.size}
-          className="absolute animate-sparkle"
+          className={`absolute ${star.driftClass}`}
           style={{
             top: star.top,
             left: star.left,
-            opacity: star.opacity,
             animationDuration: star.duration,
             animationDelay: star.delay,
             filter: star.isHero
               ? `drop-shadow(0 0 8px ${
                   star.isCyan
-                    ? "rgba(56,189,248,0.8)"
-                    : "rgba(244,114,182,0.8)"
+                    ? "rgba(56,189,248,0.85)"
+                    : "rgba(244,114,182,0.85)"
                 })`
-              : "none",
+              : "drop-shadow(0 0 3px rgba(255,255,255,0.45))",
           }}
         >
-          {/* Ngôi sao 4 cánh cong (Astroid) */}
           <path
             d="M12 0 C12 7.5 16.5 12 24 12 C16.5 12 12 16.5 12 24 C12 16.5 7.5 12 0 12 C7.5 12 12 7.5 12 0 Z"
             fill={
@@ -107,4 +113,3 @@ export function SparkleField({
     </div>
   );
 }
-

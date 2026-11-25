@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Building2, Radio, ShieldCheck, Store } from "lucide-react";
+import { KeycapPair } from "@/components/ui/KeycapPair";
 import { SparkleField } from "@/components/ui/SparkleField";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
@@ -156,23 +157,9 @@ export default function TinTingAppPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              {/* Floating 3D Neon Glassmorphism Keycaps ":" and ")" + Twinkling Sparkles */}
-              <div
-                aria-hidden
-                className="relative hidden md:flex items-center gap-1.5 pr-2"
-              >
-                <span className="animate-twinkle text-xs text-[#F9A8D4] -mt-5">
-                  ✦
-                </span>
-                <div className="glass-card animate-float flex h-10 w-10 items-center justify-center rounded-xl text-base font-black text-white ring-1 ring-[#FF2A85]/65">
-                  :
-                </div>
-                <div className="glass-card animate-float-delayed flex h-10 w-10 items-center justify-center rounded-xl text-base font-black text-white ring-1 ring-[#5CA9FB]/75">
-                  )
-                </div>
-                <span className="animate-twinkle-delayed text-sm text-[#5CA9FB] mt-5">
-                  ✦
-                </span>
+              {/* 3D Acrylic Keycaps ":" (-22deg) and ")" (+11deg) */}
+              <div className="hidden sm:block">
+                <KeycapPair compact />
               </div>
 
               <div className="glass-techday inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/95">

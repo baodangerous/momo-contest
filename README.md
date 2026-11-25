@@ -58,7 +58,7 @@ Thiết kế kết hợp **Neon Glassmorphism** trên Hero Header và **nền s�
 
 | Nhóm hiệu ứng | Áp dụng trong **Tin Ting** | CSS / Component |
 | --- | --- | --- |
-| **1. Floating & Bobbing** | 2 phím 3D `:` và `)` kính mờ viền neon hồng `#FF2A85` / xanh `#5CA9FB` lơ lửng trên Hero | `.animate-float`, `.glass-card` |
+| **1. 3D Acrylic Keycaps (`:` & `)`)** | 2 phím cơ 3D thủy tinh ghép 2 lớp (Outer Bevel phản quang Cyan `#22D3EE` + Inner Keycap bóng kính), nghiêng `-22°` / `+11°`, lơ lửng lệch pha và bấm lún thật | [KeycapPair.tsx](src/components/ui/KeycapPair.tsx), `.animate-float-slow` |
 | **2. Astroid SparkleField (2 tầng sao)** | Cụm sao 4 cánh cong (`Astroid SVG`) phân 2 tầng chiều sâu (nền + điểm nhấn gradient hồng/xanh phát sáng), nhấp nháy lệch pha dùng Seeded Random tránh lỗi Hydration | [SparkleField.tsx](src/components/ui/SparkleField.tsx), `.animate-sparkle` |
 | **3. Concentric Ripple + Dot Grid** | Các khung bo góc đồng tâm mờ (`rgba(255,255,255,0.12)`) + lưới chấm góc trên trái | `.bg-techday-hero`, `.bg-dot-grid` |
 | **4. Feathered Glow Ribbon** | Dải sáng tan mờ 2 đầu cho thông điệp *"Tin: Tin nhắn & Niềm tin ✦ Ting: Tiền về tự khớp"* | `.badge-techday-glow` |
@@ -120,6 +120,12 @@ npm run data:benchmark
 ```
 
 Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin Ting**.
+
+---
+
+<p align="center">
+  <img src="./docs/footer-banner.svg" alt="Tin Ting Footer — Team Frozen III" width="100%" />
+</p>
 
 ---
 
