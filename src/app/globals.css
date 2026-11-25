@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Core Brand — MoMo TechDay 2026 */
+  /* Core Brand — Tin Ting */
   --momo-dark: #4d042d;
   --momo-deep: #7a0047;
   --momo-primary: #a50064;
@@ -34,7 +34,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Nền Hero chuẩn MoMo TechDay 2026 (Neon Glassmorphism) */
+/* Nền Hero Neon Glassmorphism */
 .bg-techday-hero {
   background:
     radial-gradient(

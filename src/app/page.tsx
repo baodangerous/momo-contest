@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Building2, Radio, ShieldCheck, Sparkles, Store } from "lucide-react";
+import { Building2, Radio, ShieldCheck, Store } from "lucide-react";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type { Order } from "@/types/khop";
@@ -115,7 +115,7 @@ export default function TinTingAppPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
-      {/* MoMo TechDay 2026 Neon Glassmorphism Hero Header */}
+      {/* Neon Glassmorphism Hero Header */}
       <header className="bg-techday-hero relative overflow-hidden text-white shadow-md">
         {/* Dot Grid (góc trên trái) */}
         <div
@@ -145,18 +145,9 @@ export default function TinTingAppPage() {
                 TT
               </div>
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-extrabold tracking-tight text-techday-gradient">
-                    Tin Ting
-                  </h1>
-                  <span className="glass-techday inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white/95">
-                    <Sparkles className="h-3 w-3 text-[#5CA9FB] animate-twinkle" />
-                    MoMo TechDay 2026
-                  </span>
-                </div>
-                <p className="text-xs text-white/85">
-                  1 Lõi AI – 2 Cổng vào • Chặn lừa đảo 2 chiều
-                </p>
+                <h1 className="text-2xl font-extrabold tracking-tight text-techday-gradient">
+                  Tin Ting
+                </h1>
               </div>
             </div>
 

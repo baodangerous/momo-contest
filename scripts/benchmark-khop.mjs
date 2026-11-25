@@ -37,7 +37,7 @@ async function main() {
     fs.readFileSync(path.join(dataDir, "counter-voice-corpus.json"), "utf8")
   );
 
-  console.log(`\n=== Tin Ting (MoMo TechDay 2026) Live Benchmark (${BASE_URL}) ===`);
+  console.log(`\n=== Tin Ting Live Benchmark (${BASE_URL}) ===`);
 
   // 1. PII Masking Recall Benchmark
   let expectedPhones = 0;

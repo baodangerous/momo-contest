@@ -6,7 +6,7 @@ import type {
 } from "@/types/khop";
 
 /**
- * Core Engine ("1 Lõi AI – 2 Cổng vào")
+ * Tin Ting Core Engine
  * Shared business logic for order code generation, dynamic VietQR,
  * payment reconciliation (exact / shortfall / overpayment), kitchen summary,
  * and privacy-safe TTS audio alerts.

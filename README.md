@@ -1,14 +1,24 @@
 <p align="center">
-  <img src="./docs/hero-banner.svg" alt="Tin Ting — MoMo TechDay 2026" width="100%" />
+  <img src="./docs/hero-banner.svg" alt="Tin Ting" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/MoMo_TechDay-2026-A50064?style=for-the-badge&logoColor=white" alt="MoMo TechDay 2026" />
+  <img src="https://img.shields.io/badge/Tin_Ting-AI_Order_Sync-A50064?style=for-the-badge&logoColor=white" alt="Tin Ting" />
+  <img src="https://img.shields.io/badge/Team-Frozen_III-3B82F6?style=for-the-badge&logoColor=white" alt="Team Frozen III" />
   <img src="https://img.shields.io/badge/Next.js-15_App_Router-1A0512?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
-  <img src="https://img.shields.io/badge/Gemini_2.0-Flash_AI-3B82F6?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini AI" />
+  <img src="https://img.shields.io/badge/Gemini_2.0-Flash_AI-5CA9FB?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini AI" />
   <img src="https://img.shields.io/badge/Supabase-Realtime_DB-10B981?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
   <img src="https://img.shields.io/badge/PII_Masking-100%25_Recall-059669?style=for-the-badge" alt="100% PII Recall" />
 </p>
+
+---
+
+## ✦ Đội phát triển — **Frozen III**
+
+| Vai trò | Họ và tên | Email |
+| --- | --- | --- |
+| **Trưởng nhóm** | Nguyễn Lê Bảo Đăng | [nguyenlebaodang.work@gmail.com](mailto:nguyenlebaodang.work@gmail.com) |
+| **Thành viên** | Lê Diễm Quỳnh Như | [lediemquynhnhu.work@gmail.com](mailto:lediemquynhnhu.work@gmail.com) |
 
 ---
 
@@ -19,7 +29,7 @@
 
 ---
 
-## ✦ Kiến trúc **"1 Lõi AI – 2 Cổng vào"**
+## ✦ Kiến trúc hệ thống **Tin Ting**
 
 ```mermaid
 flowchart LR
@@ -31,7 +41,7 @@ flowchart LR
     C2["Nói đơn Voice AI\n(Web Speech vi-VN)"]
   end
 
-  PII --> AI["1 Lõi AI\nGemini 2.0 Flash + Core Engine"]
+  PII --> AI["Tin Ting AI Core\nGemini 2.0 Flash + Core Engine"]
   C2 --> AI
 
   AI --> ORD["Đơn có mã (#S2-09, #B03)\n+ VietQR Động Napas"]
@@ -42,7 +52,7 @@ flowchart LR
 
 ---
 
-## ✦ Hệ thống giao diện & 5 Hiệu ứng chuẩn MoMo TechDay 2026
+## ✦ Hệ thống giao diện & 5 Hiệu ứng Neon Glassmorphism
 
 Thiết kế kết hợp **Neon Glassmorphism** trên Hero Header và **nền sáng tối giản (`#F8FAFC` / `#FFFFFF`)** cho bảng đơn để người bán đọc trong 1 giây không bị mỏi mắt:
 
@@ -77,7 +87,7 @@ Thiết kế kết hợp **Neon Glassmorphism** trên Hero Header và **nền s�
 <summary><b>Xem kết quả chạy Live Benchmark (560 bản ghi synthetic)</b></summary>
 
 ```text
-=== Tin Ting (MoMo TechDay 2026) Live Benchmark (http://localhost:3000) ===
+=== Tin Ting Live Benchmark (http://localhost:3000) ===
 [1/4] PII Masking Recall (300 comments):
       • Phone numbers masked: 169/169 (100.0%)
       • Room numbers masked : 186/186 (100.0%)

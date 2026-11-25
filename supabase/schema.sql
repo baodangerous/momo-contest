@@ -1,5 +1,5 @@
 -- ============================================================================
--- Tin Ting (MoMo TechDay 2026 — "1 Lõi AI - 2 Cổng vào")
+-- Tin Ting — Supabase PostgreSQL Schema
 -- Tin: Tin nhắn/comment đặt món + Niềm tin hồ sơ uy tín thật
 -- Ting: Tiếng "ting ting" tiền về tự khớp đúng đơn, đủ số
 -- 4 Core Tables: sellers, orders, transactions, ephemeral_delivery_info
