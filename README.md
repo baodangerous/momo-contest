@@ -120,3 +120,9 @@ npm run data:benchmark
 ```
 
 Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin Ting**.
+
+---
+
+<p align="center">
+  <img src="./docs/footer-banner.svg" alt="Tin Ting Footer — Team Frozen III" width="100%" />
+</p>

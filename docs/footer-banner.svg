@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 170" width="100%" height="170" role="img" aria-label="Tin Ting Footer Banner — Team Frozen III">
+  <defs>
+    <linearGradient id="footerBg" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E1147B"/>
+      <stop offset="35%" stop-color="#A50064"/>
+      <stop offset="72%" stop-color="#7A0047"/>
+      <stop offset="100%" stop-color="#4D042D"/>
+    </linearGradient>
+    <radialGradient id="footerCyanGlow" cx="14%" cy="18%" r="44%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#F02E8A" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#4D042D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fTitleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="10%" stop-color="#5CA9FB"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="90%" stop-color="#F9A8D4"/>
+    </linearGradient>
+    <linearGradient id="fStarPink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="fStarCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <filter id="fGlowCyan" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#38BDF8" flood-opacity="0.85"/>
+    </filter>
+    <filter id="fGlowPink" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#F472B6" flood-opacity="0.85"/>
+    </filter>
+    <pattern id="fDotGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#FFFFFF" fill-opacity="0.2"/>
+    </pattern>
+    <path id="fAstroid" d="M12 0 C12 7.5 16.5 12 24 12 C16.5 12 12 16.5 12 24 C12 16.5 7.5 12 0 12 C7.5 12 12 7.5 12 0 Z"/>
+    <style>
+      .fs1 { animation: fsp 2.3s ease-in-out 0.3s infinite; transform-box: fill-box; transform-origin: center; }
+      .fs2 { animation: fsp 3.0s ease-in-out 1.2s infinite; transform-box: fill-box; transform-origin: center; }
+      .fs3 { animation: fsp 3.7s ease-in-out 0.6s infinite; transform-box: fill-box; transform-origin: center; }
+      .fs4 { animation: fsp 2.6s ease-in-out 1.8s infinite; transform-box: fill-box; transform-origin: center; }
+      .fs5 { animation: fsp 4.2s ease-in-out 0.9s infinite; transform-box: fill-box; transform-origin: center; }
+      .fs6 { animation: fsp 2.9s ease-in-out 2.2s infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes fsp {
+        0%, 100% { opacity: 0.28; transform: scale(0.72) rotate(-6deg); }
+        50% { opacity: 1; transform: scale(1.18) rotate(6deg); }
+      }
+    </style>
+  </defs>
+
+  <rect width="1200" height="170" rx="22" fill="url(#footerBg)"/>
+  <rect width="1200" height="170" rx="22" fill="url(#footerCyanGlow)"/>
+  <rect x="760" y="0" width="440" height="170" rx="22" fill="url(#fDotGrid)" opacity="0.65"/>
+
+  <!-- Concentric Ripple Lines (Left Mirror) -->
+  <rect x="-80" y="-40" width="260" height="260" rx="54" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" transform="rotate(-14 50 90)"/>
+  <rect x="-45" y="-5" width="190" height="190" rx="40" fill="none" stroke="#5CA9FB" stroke-opacity="0.3" stroke-width="1.5" transform="rotate(-14 50 90)"/>
+
+  <!-- Footer Star Constellation (Seed B — Completely Different Random Layout, 15 Background Stars) -->
+  <g fill="#FFFFFF">
+    <use href="#fAstroid" transform="translate(52 124) scale(0.48)" opacity="0.6" class="fs3"/>
+    <use href="#fAstroid" transform="translate(148 26) scale(0.52)" opacity="0.65" class="fs1"/>
+    <use href="#fAstroid" transform="translate(232 132) scale(0.4)" opacity="0.48" class="fs5"/>
+    <use href="#fAstroid" transform="translate(310 42) scale(0.45)" opacity="0.55" class="fs2"/>
+    <use href="#fAstroid" transform="translate(412 138) scale(0.42)" opacity="0.45" class="fs4"/>
+    <use href="#fAstroid" transform="translate(486 22) scale(0.38)" opacity="0.5" class="fs6"/>
+    <use href="#fAstroid" transform="translate(718 24) scale(0.44)" opacity="0.52" class="fs1"/>
+    <use href="#fAstroid" transform="translate(792 136) scale(0.5)" opacity="0.6" class="fs3"/>
+    <use href="#fAstroid" transform="translate(888 34) scale(0.46)" opacity="0.55" class="fs5"/>
+    <use href="#fAstroid" transform="translate(946 128) scale(0.56)" opacity="0.68" class="fs2"/>
+    <use href="#fAstroid" transform="translate(1036 28) scale(0.42)" opacity="0.5" class="fs4"/>
+    <use href="#fAstroid" transform="translate(1098 118) scale(0.5)" opacity="0.62" class="fs6"/>
+    <use href="#fAstroid" transform="translate(1152 46) scale(0.45)" opacity="0.55" class="fs1"/>
+    <use href="#fAstroid" transform="translate(268 82) scale(0.36)" opacity="0.45" class="fs6"/>
+    <use href="#fAstroid" transform="translate(924 78) scale(0.4)" opacity="0.48" class="fs4"/>
+  </g>
+
+  <!-- Footer Hero Layer: 5 Glowing Gradient Astroid Stars -->
+  <use href="#fAstroid" transform="translate(88 46) scale(1.45)" fill="url(#fStarCyan)" filter="url(#fGlowCyan)" class="fs2"/>
+  <use href="#fAstroid" transform="translate(184 92) scale(1.1)" fill="url(#fStarPink)" filter="url(#fGlowPink)" class="fs4"/>
+  <use href="#fAstroid" transform="translate(988 58) scale(1.5)" fill="url(#fStarPink)" filter="url(#fGlowPink)" class="fs1"/>
+  <use href="#fAstroid" transform="translate(1076 38) scale(1.15)" fill="url(#fStarCyan)" filter="url(#fGlowCyan)" class="fs5"/>
+  <use href="#fAstroid" transform="translate(842 96) scale(0.95)" fill="url(#fStarCyan)" filter="url(#fGlowCyan)" class="fs3"/>
+
+  <!-- Centered Footer Copy -->
+  <text x="600" y="72" text-anchor="middle" fill="url(#fTitleGrad)" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5">Tin Ting  ✦  Team Frozen III</text>
+  <text x="600" y="106" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14" font-weight="600">Nguyễn Lê Bảo Đăng  •  Lê Diễm Quỳnh Như</text>
+  <text x="600" y="132" text-anchor="middle" fill="#F9A8D4" fill-opacity="0.9" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12" font-weight="600">Tin nhắn thành Niềm tin  •  Tiền về tự Ting</text>
+</svg>
