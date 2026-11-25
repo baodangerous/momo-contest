@@ -22,14 +22,33 @@
       <stop offset="84%" stop-color="#FFFFFF" stop-opacity="0.94"/>
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="starPink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="starCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <filter id="glowCyan" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#38BDF8" flood-opacity="0.85"/>
+    </filter>
+    <filter id="glowPink" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#F472B6" flood-opacity="0.85"/>
+    </filter>
     <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.22"/>
     </pattern>
+    <!-- Reusable Astroid 4-point star (24x24) -->
+    <path id="astroid" d="M12 0 C12 7.5 16.5 12 24 12 C16.5 12 12 16.5 12 24 C12 16.5 7.5 12 0 12 C7.5 12 12 7.5 12 0 Z"/>
     <style>
       .float1 { animation: floatA 4s ease-in-out infinite; }
       .float2 { animation: floatB 4.6s ease-in-out infinite; }
-      .twinkle1 { animation: tw 2.4s ease-in-out infinite; transform-origin: center; }
-      .twinkle2 { animation: tw 2.9s ease-in-out 1s infinite; transform-origin: center; }
+      .sp1 { animation: sp 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .sp2 { animation: sp 3.1s ease-in-out 0.8s infinite; transform-box: fill-box; transform-origin: center; }
+      .sp3 { animation: sp 3.8s ease-in-out 1.5s infinite; transform-box: fill-box; transform-origin: center; }
       @keyframes floatA {
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(-9px); }
@@ -38,9 +57,9 @@
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(8px); }
       }
-      @keyframes tw {
-        0%, 100% { opacity: 0.3; }
-        50% { opacity: 1; }
+      @keyframes sp {
+        0%, 100% { opacity: 0.35; transform: scale(0.78) rotate(0deg); }
+        50% { opacity: 1; transform: scale(1.14) rotate(8deg); }
       }
     </style>
   </defs>
@@ -55,6 +74,18 @@
   <rect x="865" y="-15" width="290" height="290" rx="58" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5" transform="rotate(12 1010 130)"/>
   <rect x="910" y="30" width="200" height="200" rx="40" fill="none" stroke="#5CA9FB" stroke-opacity="0.35" stroke-width="1.5" transform="rotate(12 1010 130)"/>
 
+  <!-- Background Layer: Small Astroid Stars -->
+  <g fill="#FFFFFF">
+    <use href="#astroid" transform="translate(42 36) scale(0.5)" opacity="0.55" class="sp2"/>
+    <use href="#astroid" transform="translate(460 44) scale(0.45)" opacity="0.45" class="sp3"/>
+    <use href="#astroid" transform="translate(690 52) scale(0.6)" opacity="0.65" class="sp1"/>
+    <use href="#astroid" transform="translate(795 96) scale(0.55)" opacity="0.7" class="sp2"/>
+    <use href="#astroid" transform="translate(830 245) scale(0.5)" opacity="0.55" class="sp3"/>
+    <use href="#astroid" transform="translate(590 268) scale(0.45)" opacity="0.5" class="sp1"/>
+    <use href="#astroid" transform="translate(1135 58) scale(0.55)" opacity="0.6" class="sp2"/>
+    <use href="#astroid" transform="translate(1148 250) scale(0.5)" opacity="0.55" class="sp3"/>
+  </g>
+
   <!-- Main Gradient Title -->
   <text x="64" y="138" fill="url(#titleGrad)" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="78" font-weight="800" letter-spacing="-1.5">Tin Ting</text>
 
@@ -64,17 +95,18 @@
 
   <!-- Floating 3D Keycaps ":" and ")" -->
   <g class="float1">
-    <rect x="912" y="96" width="84" height="84" rx="22" fill="#FFFFFF" fill-opacity="0.14" stroke="#FF2A85" stroke-opacity="0.8" stroke-width="2"/>
-    <text x="954" y="152" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800">:</text>
+    <rect x="900" y="114" width="84" height="84" rx="22" fill="#FFFFFF" fill-opacity="0.14" stroke="#FF2A85" stroke-opacity="0.85" stroke-width="2"/>
+    <text x="942" y="170" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800">:</text>
   </g>
   <g class="float2">
-    <rect x="1014" y="120" width="84" height="84" rx="22" fill="#FFFFFF" fill-opacity="0.14" stroke="#5CA9FB" stroke-opacity="0.85" stroke-width="2"/>
-    <text x="1056" y="176" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800">)</text>
+    <rect x="1018" y="96" width="84" height="84" rx="22" fill="#FFFFFF" fill-opacity="0.14" stroke="#5CA9FB" stroke-opacity="0.9" stroke-width="2"/>
+    <text x="1060" y="152" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800">)</text>
   </g>
 
-  <!-- Twinkling Sparkles -->
-  <text class="twinkle1" x="880" y="94" fill="#F9A8D4" font-size="24" font-family="system-ui">✦</text>
-  <text class="twinkle2" x="1116" y="114" fill="#5CA9FB" font-size="28" font-family="system-ui">✦</text>
-  <text class="twinkle1" x="1002" y="246" fill="#FFFFFF" font-size="18" font-family="system-ui">✦</text>
+  <!-- Hero Accent Layer: Glowing Gradient Astroid Stars -->
+  <use href="#astroid" transform="translate(978 112) scale(1.75)" fill="url(#starCyan)" filter="url(#glowCyan)" class="sp1"/>
+  <use href="#astroid" transform="translate(996 68) scale(1.1)" fill="url(#starCyan)" filter="url(#glowCyan)" class="sp2"/>
+  <use href="#astroid" transform="translate(1092 60) scale(1.25)" fill="url(#starPink)" filter="url(#glowPink)" class="sp3"/>
+  <use href="#astroid" transform="translate(888 184) scale(1.15)" fill="url(#starPink)" filter="url(#glowPink)" class="sp2"/>
+  <use href="#astroid" transform="translate(952 214) scale(0.9)" fill="url(#starPink)" filter="url(#glowPink)" class="sp1"/>
 </svg>
-

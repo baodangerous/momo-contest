@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Building2, Radio, ShieldCheck, Store } from "lucide-react";
+import { SparkleField } from "@/components/ui/SparkleField";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type { Order } from "@/types/khop";
@@ -117,6 +118,9 @@ export default function TinTingAppPage() {
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
       {/* Neon Glassmorphism Hero Header */}
       <header className="bg-techday-hero relative overflow-hidden text-white shadow-md">
+        {/* 2-Layer Astroid SparkleField (Seeded Random — Hydration Safe) */}
+        <SparkleField count={28} seed={2026} />
+
         {/* Dot Grid (góc trên trái) */}
         <div
           aria-hidden

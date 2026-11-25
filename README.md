@@ -59,7 +59,7 @@ Thiết kế kết hợp **Neon Glassmorphism** trên Hero Header và **nền s�
 | Nhóm hiệu ứng | Áp dụng trong **Tin Ting** | CSS / Component |
 | --- | --- | --- |
 | **1. Floating & Bobbing** | 2 phím 3D `:` và `)` kính mờ viền neon hồng `#FF2A85` / xanh `#5CA9FB` lơ lửng trên Hero | `.animate-float`, `.glass-card` |
-| **2. Twinkling Sparkles (`✦`)** | Ngôi sao 4 cánh lấp lánh lệch pha quanh khối 3D và khi AI đang bóc comment | `.animate-twinkle`, `.animate-shimmer` |
+| **2. Astroid SparkleField (2 tầng sao)** | Cụm sao 4 cánh cong (`Astroid SVG`) phân 2 tầng chiều sâu (nền + điểm nhấn gradient hồng/xanh phát sáng), nhấp nháy lệch pha dùng Seeded Random tránh lỗi Hydration | [SparkleField.tsx](src/components/ui/SparkleField.tsx), `.animate-sparkle` |
 | **3. Concentric Ripple + Dot Grid** | Các khung bo góc đồng tâm mờ (`rgba(255,255,255,0.12)`) + lưới chấm góc trên trái | `.bg-techday-hero`, `.bg-dot-grid` |
 | **4. Feathered Glow Ribbon** | Dải sáng tan mờ 2 đầu cho thông điệp *"Tin: Tin nhắn & Niềm tin ✦ Ting: Tiền về tự khớp"* | `.badge-techday-glow` |
 | **5. 3 Khoảnh khắc Đắt giá** | **Count-Up** doanh thu đã khớp + **Match Pop** xanh lá (`scale 1.03→1`) + **Shake & Red Pulse** khi chuyển thiếu/tráo QR | [CountUpNumber.tsx](src/components/ui/CountUpNumber.tsx), `.animate-match-pop`, `.animate-shake` |
