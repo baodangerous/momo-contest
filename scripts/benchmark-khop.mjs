@@ -17,7 +17,7 @@ const WEBHOOK_KEY =
 
 const VN_PHONE_REGEX = /(?<!\d)(0[35789])([\s.-]?\d){8}(?!\d)/g;
 const SENSITIVE_ROOM_REGEX =
-  /\b(?:(?:phòng|phong|căn|can|p\.?)\s*\d{3,4}[A-Za-z]?|[A-Z]\d?[.-]\d{3,4})\b/gi;
+  /\b(?:(?:tầng|tang|lầu|lau)\s*\d{1,2}\s*[-,]?\s*(?:phòng|phong|căn|can|p\.?)\s*\d{2,4}[A-Za-z]?|(?:phòng|phong|căn\s*hộ|can\s*ho|căn|can|p\.)\s*\d{2,4}(?:\.\d{1,2})?[A-Za-z]?|\bP\d{3,4}[A-Za-z]?|[A-Z]{1,2}\d?(?:\.\d{2})?[.-]\d{3,4}[A-Za-z]?|(?:hẻm|hem|số\s*nhà|so\s*nha)\s*\d+[A-Za-z]?(?:\/\d+[A-Za-z]?)*)\b/gi;
 
 function maskPII(raw) {
   let phones = 0;

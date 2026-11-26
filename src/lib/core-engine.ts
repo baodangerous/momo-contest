@@ -12,6 +12,34 @@ import type {
  * and privacy-safe TTS audio alerts.
  */
 
+export function deriveZonePrefix(dropOffPoint: string): string {
+  const raw = dropOffPoint.trim();
+  const upper = raw.toUpperCase();
+  const lower = raw.toLowerCase();
+
+  // Explicit building/block code like S2, A1, E2, BA4, B3, T1
+  const codeMatch = upper.match(/\b([A-Z]{1,2}\d{1,2})\b/);
+  if (codeMatch) return codeMatch[1];
+
+  // Gates & fences (Rào cổng, Cổng chính, Cổng sau, Cổng phụ, Cổng 2...)
+  const gateNum = lower.match(/(?:cổng|cong|rào|rao)\s*(\d{1,2})/);
+  if (gateNum) return `C${gateNum[1]}`;
+  if (lower.includes("cổng sau") || lower.includes("rào sau")) return "CS";
+  if (lower.includes("cổng chính") || lower.includes("rào chính")) return "CC";
+  if (lower.includes("cổng phụ") || lower.includes("hàng rào") || lower.includes("rào cổng")) return "RC";
+
+  // Khu A/B/C, Block A/B/C, Tháp A/B/C
+  const khuMatch = upper.match(/(?:KHU|BLOCK|THÁP|THAP|TÒA|TOA)\s*([A-Z])/);
+  if (khuMatch) return `K${khuMatch[1]}`;
+
+  // Reception / Security / Parking
+  if (lower.includes("lễ tân") || lower.includes("le tan")) return "LT";
+  if (lower.includes("bảo vệ") || lower.includes("bao ve")) return "BV";
+  if (lower.includes("bãi xe") || lower.includes("hầm xe")) return "BX";
+
+  return "DN";
+}
+
 export function generateOrderCode(
   gate: GateType,
   zoneOrTable: string,
@@ -24,26 +52,27 @@ export function generateOrderCode(
     return `#B${tableNum}`;
   }
 
-  const buildingMatch = zoneOrTable.toUpperCase().match(/[A-Z]\d+/);
-  const prefix = buildingMatch ? buildingMatch[0] : "S1";
+  const prefix = deriveZonePrefix(zoneOrTable);
   return `#${prefix}-${seqStr}`;
 }
 
 /**
- * Extracts normalized order code (e.g. "#S2-09" or "#B03") from bank transfer memo.
- * Handles messy user memos like "NGUYEN THI HOA CK S2 09", "MOMO S209", "ban 3 B03".
+ * Extracts normalized order code (e.g. "#S2-09", "#RC-03", "#BA4-02", "#B03") from bank transfer memo.
+ * Handles messy user memos like "NGUYEN THI HOA CK S2 09", "MOMO RC03", "ban 3 B03".
  */
 export function extractOrderCodeFromMemo(memo: string): string | null {
   const upper = memo.toUpperCase();
 
-  // Pattern 1: Condo code like #S2-09, S2-09, S2 09, S209
-  const condoMatch = upper.match(/#?([A-Z]\d)[-\s]?(\d{2})\b/);
-  if (condoMatch) {
-    return `#${condoMatch[1]}-${condoMatch[2]}`;
+  // Pattern 1: Zone-based code like #S2-09, RC-03, KB04, BA4-02, LT-01, C2-05
+  const zoneMatch = upper.match(
+    /(?:#|\b)(?!CK|TT|VN|MB|VCB|TCB|MOMO|TINTING)([A-Z]{1,2}\d?|[A-Z]\d{1,2})[-\s]?(\d{2})\b/
+  );
+  if (zoneMatch) {
+    return `#${zoneMatch[1]}-${zoneMatch[2]}`;
   }
 
   // Pattern 2: Counter code like #B03, B03, B3
-  const counterMatch = upper.match(/#?B0?(\d{1,2})\b/);
+  const counterMatch = upper.match(/(?:#|\b)B0?(\d{1,2})\b/);
   if (counterMatch) {
     return `#B${counterMatch[1].padStart(2, "0")}`;
   }

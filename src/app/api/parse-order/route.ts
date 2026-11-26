@@ -102,7 +102,47 @@ function fallbackParseOrders(gateType: GateType, rawText: string): Order[] {
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const seqByBuilding = new Map<string, number>();
+function extractDropOffPoint(text: string): string {
+  const lower = text.toLowerCase();
+
+  // 1. Fence / Gate drop-off (KTX / Khu trọ / Chung cư)
+  if (lower.includes("rào cổng sau") || lower.includes("cổng sau")) {
+    const khu = text.match(/khu\s*([A-Za-z0-9]+)/i);
+    return khu ? `Cổng sau Khu ${khu[1].toUpperCase()}` : "Cổng sau";
+  }
+  if (lower.includes("cổng chính")) {
+    const khu = text.match(/khu\s*([A-Za-z0-9]+)/i);
+    return khu ? `Cổng chính Khu ${khu[1].toUpperCase()}` : "Cổng chính";
+  }
+  if (lower.includes("hàng rào") || lower.includes("rào cổng")) {
+    const num = lower.match(/(?:cổng|rào)\s*(\d+)/);
+    if (num) return `Rào cổng ${num[1]}`;
+    const khu = text.match(/khu\s*([A-Za-z0-9]+)/i);
+    return khu ? `Hàng rào Khu ${khu[1].toUpperCase()}` : "Rào cổng";
+  }
+  if (lower.includes("cổng phụ")) return "Cổng phụ";
+  if (lower.includes("cổng bảo vệ") || lower.includes("bảo vệ")) return "Cổng bảo vệ";
+  if (lower.includes("lễ tân")) return "Lễ tân trệt";
+
+  // 2. Named buildings / towers / blocks / dorm houses (Nhà E2, Tòa BA4, Block C, Tháp B, Sảnh S2)
+  const namedTower = text.match(
+    /\b(sảnh|tòa|toa|nhà|nha|block|tháp|thap|khu)\s+([A-Za-z]{1,2}\d{0,2})\b/i
+  );
+  if (namedTower) {
+    const label = namedTower[1].charAt(0).toUpperCase() + namedTower[1].slice(1).toLowerCase();
+    return `${label} ${namedTower[2].toUpperCase()}`;
+  }
+
+  // 3. Standalone building code like S1, S2, BA4, E2, A1, B3
+  const codeOnly = text.toUpperCase().match(/\b([SABCET]\d{1,2}|BA\d)\b/);
+  if (codeOnly) {
+    return codeOnly[1].startsWith("S") ? `Sảnh ${codeOnly[1]}` : `Tòa ${codeOnly[1]}`;
+  }
+
+  return "Điểm giao chung";
+}
+
+  const seqByZone = new Map<string, number>();
 
   return lines.map((line, index) => {
     const [aliasPart, restPart] = line.includes(":")
@@ -110,12 +150,10 @@ function fallbackParseOrders(gateType: GateType, rawText: string): Order[] {
       : [`Khách ${index + 1}`, line];
 
     const lower = restPart.toLowerCase();
-    const buildingMatch = restPart.toUpperCase().match(/\b([SABC]\d)\b/);
-    const bCode = buildingMatch ? buildingMatch[1] : "S2";
-    const building = `Sảnh ${bCode}`;
-    const nextSeq = (seqByBuilding.get(bCode) ?? (bCode === "S2" ? 8 : 0)) + 1;
-    seqByBuilding.set(bCode, nextSeq);
-    const orderCode = generateOrderCode("CONDO", building, nextSeq);
+    const dropOff = extractDropOffPoint(restPart);
+    const nextSeq = (seqByZone.get(dropOff) ?? (dropOff === "Sảnh S2" ? 8 : 0)) + 1;
+    seqByZone.set(dropOff, nextSeq);
+    const orderCode = generateOrderCode("CONDO", dropOff, nextSeq);
 
     const items: OrderItem[] = [];
     const hasNoOnion = lower.includes("không hành") || lower.includes("ko hành");
@@ -237,7 +275,7 @@ function fallbackParseOrders(gateType: GateType, rawText: string): Order[] {
       gateType: "CONDO",
       orderCode,
       customerAlias: aliasPart,
-      buildingOrTable: building,
+      buildingOrTable: dropOff,
       items,
       totalAmount,
       paidAmount: 0,
@@ -257,10 +295,12 @@ export async function POST(request: NextRequest) {
     const maskedText: string = String(body.maskedText ?? "").trim();
     const imageBase64: string | undefined = body.imageBase64;
     const imageMimeType: string | undefined = body.imageMimeType;
+    const audioBase64: string | undefined = body.audioBase64;
+    const audioMimeType: string | undefined = body.audioMimeType;
 
-    if (!maskedText && !imageBase64) {
+    if (!maskedText && !imageBase64 && !audioBase64) {
       return NextResponse.json(
-        { error: "Vui lòng nhập nội dung comment, giọng nói hoặc tải ảnh." },
+        { error: "Vui lòng nhập nội dung comment, âm thanh, file hoặc tải ảnh." },
         { status: 400 }
       );
     }
@@ -284,8 +324,8 @@ export async function POST(request: NextRequest) {
 Trả về JSON array các đơn hàng theo schema:
 [{"customerAlias":"Bàn 3","buildingOrTable":"Bàn 3","items":[{"name":"Phở tái","qty":2,"unitPrice":45000,"note":"","confidence":0.95}]}]
 Đầu vào: ${maskedText}`
-            : `Bạn là AI bóc đơn Cơm Tấm Chung Cư (Sườn bì 40000, Sườn bì chả 45000, Sườn chả 45000, Sườn đặc biệt 55000, Trứng ốp la 10000, Canh chua 15000, Trà tắc 15000).
-Lưu ý: các token [PHONE_MASKED_*] và [ROOM_MASKED_*] là dữ liệu đã ẩn danh, giữ nguyên hoặc bỏ qua, chỉ gom theo Sảnh S1 / Sảnh S2.
+            : `Bạn là AI bóc đơn đồ ăn Chung cư / KTX / Khu trọ (Sườn bì 40000, Sườn bì chả 45000, Sườn chả 45000, Sườn đặc biệt 55000, Trứng ốp la 10000, Canh chua 15000, Trà tắc 15000, Bún đậu 45000, Trà sữa 30000).
+Lưu ý: các token [PHONE_MASKED_*] và [UNIT_MASKED_*] là thông tin riêng tư (SĐT, số phòng, tầng/lầu, hẻm) đã được ẩn danh — bỏ qua chúng, CHỈ giữ điểm nhận công khai (VD: "Sảnh S2", "Rào cổng sau Khu B", "Cổng chính Khu A", "Tòa BA4", "Block C", "Lễ tân trệt", "Cổng bảo vệ").
 Nếu món nào mơ hồ (VD: "như cũ", "không rõ"), đặt confidence < 0.75.
 Trả về JSON array:
 [{"customerAlias":"Mèo Ú","buildingOrTable":"Sảnh S2","items":[{"name":"Sườn bì chả","qty":1,"unitPrice":45000,"note":"Không hành","confidence":0.95}]}]
@@ -295,6 +335,11 @@ Trả về JSON array:
         if (imageBase64 && imageMimeType) {
           parts.push({
             inlineData: { data: imageBase64, mimeType: imageMimeType },
+          });
+        }
+        if (audioBase64 && audioMimeType) {
+          parts.push({
+            inlineData: { data: audioBase64, mimeType: audioMimeType },
           });
         }
 
@@ -351,7 +396,22 @@ Trả về JSON array:
       }
     }
 
-    const orders = parsedOrders ?? fallbackParseOrders(gateType, maskedText || "Ảnh chụp comment đơn cơm tấm S2");
+    const visionDemoText = `Mèo Ú: Sảnh S2 cho 1 sườn bì chả + 1 trứng ốp la không hành
+Minh Khôi: Rào cổng sau Khu B lấy 2 sườn bì ít cơm
+Hà Linh: Cổng chính Khu A 1 bún đậu đầy đủ + 1 trà đào
+Tuấn Anh: Block C 1 phần đặc biệt như cũ (không rõ trứng)`;
+
+    const audioDemoText = `Khách ghi âm 1: Rào cổng sau Khu B cho 2 sườn bì không hành + 1 trà tắc
+Khách ghi âm 2: Sảnh S2 1 sườn bì chả + 1 trứng ốp la giao giúp em
+Khách ghi âm 3: Cổng bảo vệ 1 bún đậu đầy đủ + 1 nem chua rán`;
+
+    const orders =
+      parsedOrders ??
+      fallbackParseOrders(
+        gateType,
+        maskedText ||
+          (imageBase64 ? visionDemoText : audioBase64 ? audioDemoText : "")
+      );
     await upsertOrders(orders);
 
     return NextResponse.json({

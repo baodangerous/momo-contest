@@ -11,13 +11,22 @@ interface EphemeralDeliveryPassProps {
   orderCode: string;
 }
 
+const DROP_OFF_SUGGESTIONS = [
+  "Sảnh tòa nhà",
+  "Rào cổng KTX",
+  "Cổng bảo vệ",
+  "Lễ tân trệt",
+  "Tận cửa phòng",
+];
+
 export function EphemeralDeliveryPass({
   orderId,
   orderCode,
 }: EphemeralDeliveryPassProps) {
-  const [room, setRoom] = useState("S2 - P.1204");
+  const [dropOffPoint, setDropOffPoint] = useState("Rào cổng sau Khu B");
+  const [unitDetail, setUnitDetail] = useState("Tầng 4 - P.405 (hoặc Căn 1204)");
   const [phone, setPhone] = useState("0912345678");
-  const [note, setNote] = useState("Treo tay nắm cửa giúp mình");
+  const [note, setNote] = useState("Tới rào cổng gọi mình xuống lấy ngay");
   const [status, setStatus] = useState<"EDIT" | "LOCKED" | "PURGED">("EDIT");
   const [saving, setSaving] = useState(false);
 
@@ -31,7 +40,7 @@ export function EphemeralDeliveryPass({
         body: JSON.stringify({
           action: "save_delivery",
           orderId,
-          roomNumber: room,
+          roomNumber: `${dropOffPoint} • ${unitDetail}`,
           phoneNumber: phone,
           deliveryNote: note,
         }),
@@ -67,11 +76,11 @@ export function EphemeralDeliveryPass({
             <EyeOff className="h-4 w-4" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-[#111827]">
-              Thẻ giao hàng ẩn danh
+            <h4 className="text-sm font-bold text-[#1A0512]">
+              Thẻ giao hàng ẩn danh (Linh hoạt mọi chỗ ở)
             </h4>
             <p className="text-[11px] text-[#6B7280]">
-              Tự hủy sau khi giao • Không lộ trên nhóm chat
+              Rào cổng, sảnh, tầng/phòng &amp; SĐT tự hủy sau khi giao
             </p>
           </div>
         </div>
@@ -84,36 +93,36 @@ export function EphemeralDeliveryPass({
         <div className="rounded-xl bg-slate-100 p-3.5 text-center space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
             <Flame className="h-4 w-4 text-[#A50064]" />
-            Đơn {orderCode} đã giao — Dữ liệu phòng & SĐT đã tự hủy!
+            Đơn {orderCode} đã giao — Địa chỉ chi tiết &amp; SĐT đã tự hủy!
           </div>
           <p className="text-[11px] text-[#6B7280]">
             Bảng <code className="font-mono">ephemeral_delivery_info</code> đã
-            xóa trắng phòng & SĐT.
+            xóa trắng tầng/phòng, ghi chú rào cổng &amp; SĐT.
           </p>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setStatus("EDIT")}
-          >
+          <Button variant="ghost" size="sm" onClick={() => setStatus("EDIT")}>
             Thử lại
           </Button>
         </div>
       ) : status === "LOCKED" ? (
         <div className="space-y-3">
           <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-1 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[#6B7280]">Phòng (chỉ shipper thấy):</span>
-              <span className="font-bold text-[#111827]">
-                {maskForDisplay(room, "room")} (Đã mã hóa)
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6B7280]">Điểm nhận (Rào / Sảnh):</span>
+              <span className="font-bold text-[#1A0512]">{dropOffPoint}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6B7280]">Tầng / Phòng (ẩn danh):</span>
+              <span className="font-bold text-[#1A0512]">
+                {maskForDisplay(unitDetail, "room")} (Đã mã hóa)
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#6B7280]">SĐT ẩn danh:</span>
-              <span className="font-bold text-[#111827]">
+              <span className="font-bold text-[#1A0512]">
                 {maskForDisplay(phone, "phone")}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#6B7280]">Tự hủy sau:</span>
               <span className="font-semibold text-[#10B981]">
                 Khi xác nhận Đã giao (tối đa 2h)
@@ -128,18 +137,43 @@ export function EphemeralDeliveryPass({
             icon={<CheckCircle2 className="h-4 w-4" />}
             onClick={handleMarkDelivered}
           >
-            Mô phỏng Đã nhận hàng → Tự hủy SĐT & số phòng
+            Mô phỏng Đã nhận hàng → Tự hủy địa chỉ &amp; SĐT
           </Button>
         </div>
       ) : (
         <form onSubmit={handleSave} className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
+          {/* Quick drop-off chips for diverse residences */}
+          <div className="flex flex-wrap gap-1">
+            {DROP_OFF_SUGGESTIONS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setDropOffPoint(chip)}
+                className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold border transition cursor-pointer ${
+                  dropOffPoint === chip
+                    ? "bg-[#A50064] text-white border-[#A50064]"
+                    : "bg-slate-50 text-[#6B7280] border-slate-200 hover:text-[#1A0512]"
+                }`}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+
+          <input
+            value={dropOffPoint}
+            onChange={(e) => setDropOffPoint(e.target.value)}
+            placeholder="Điểm nhận (VD: Rào cổng sau Khu B, Sảnh S2, Cổng bảo vệ...)"
+            className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium outline-none focus:border-[#A50064] focus:bg-white"
+            required
+          />
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input
-              value={room}
-              onChange={(e) => setRoom(e.target.value)}
-              placeholder="Số phòng (VD: S2-1204)"
+              value={unitDetail}
+              onChange={(e) => setUnitDetail(e.target.value)}
+              placeholder="Tầng / Lầu / Số phòng / Hẻm (tùy chỗ ở)"
               className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium outline-none focus:border-[#A50064] focus:bg-white"
-              required
             />
             <input
               value={phone}
@@ -149,12 +183,14 @@ export function EphemeralDeliveryPass({
               required
             />
           </div>
+
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Ghi chú giao hàng..."
+            placeholder="Ghi chú giao nhận (VD: Treo rào cổng 2, gửi lễ tân, gọi khi tới)..."
             className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium outline-none focus:border-[#A50064] focus:bg-white"
           />
+
           <Button
             type="submit"
             variant="primary"
@@ -174,4 +210,3 @@ export function EphemeralDeliveryPass({
     </Card>
   );
 }
-

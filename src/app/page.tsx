@@ -1,17 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Building2, Radio, ShieldCheck, Store } from "lucide-react";
+import { Building2, Radio, ShieldCheck, Store, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { SparkleField } from "@/components/ui/SparkleField";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
+import { maskPIIBeforeAI } from "@/lib/privacy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type { Order } from "@/types/khop";
 import { BuyerView } from "@/features/buyer-view/BuyerView";
+import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
 import { CondoGateView } from "@/features/condo-gate/CondoGateView";
 import { CounterGateView } from "@/features/counter-gate/CounterGateView";
 
-type TabId = "CONDO" | "BUYER" | "COUNTER";
+type TabId = "CONDO" | "COMMUNITY" | "BUYER" | "COUNTER";
 
 const TABS: Array<{
   id: TabId;
@@ -21,19 +23,25 @@ const TABS: Array<{
 }> = [
   {
     id: "CONDO",
-    label: "1. Chung cư / KTX",
-    shortLabel: "Chung cư",
+    label: "1. Bếp & Bóc đơn AI",
+    shortLabel: "Bếp AI",
     icon: <Building2 className="h-4 w-4" />,
   },
   {
+    id: "COMMUNITY",
+    label: "2. Cộng đồng Đặt món",
+    shortLabel: "Cộng đồng",
+    icon: <Users className="h-4 w-4" />,
+  },
+  {
     id: "BUYER",
-    label: "2. Người mua & Niềm tin",
+    label: "3. Người mua & Niềm tin",
     shortLabel: "Người mua",
     icon: <ShieldCheck className="h-4 w-4" />,
   },
   {
     id: "COUNTER",
-    label: "3. Quầy quán Voice AI",
+    label: "4. Quầy quán Voice AI",
     shortLabel: "Quầy quán",
     icon: <Store className="h-4 w-4" />,
   },
@@ -115,20 +123,31 @@ export default function TinTingAppPage() {
     setActiveTab("BUYER");
   };
 
+  const handleSendCommunityCommentsToKitchen = async (rawComments: string) => {
+    const { maskedText } = maskPIIBeforeAI(rawComments);
+    const res = await fetch("/api/parse-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ gateType: "CONDO", maskedText }),
+    });
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.orders)) {
+      handleOrdersParsed(data.orders);
+      setActiveTab("CONDO");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
       {/* Neon Glassmorphism Hero Header */}
       <header className="bg-techday-hero relative overflow-hidden text-white shadow-md">
-        {/* 2-Layer Astroid SparkleField (Seeded Random — Hydration Safe) */}
         <SparkleField count={28} seed={2026} />
 
-        {/* Dot Grid (góc trên trái) */}
         <div
           aria-hidden
           className="bg-dot-grid pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-70 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_75%)]"
         />
 
-        {/* Concentric Ripple Lines (khung bo góc đồng tâm mờ) */}
         <div
           aria-hidden
           className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-[3.5rem] border border-white/12 rotate-12"
@@ -142,22 +161,18 @@ export default function TinTingAppPage() {
           className="pointer-events-none absolute -right-6 -top-6 h-44 w-44 rounded-[1.8rem] border border-[#5CA9FB]/30 rotate-12"
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 pt-4 pb-3.5">
-          {/* Top Brand Row + Floating 3D Keycaps (:) */}
+        <div className="relative mx-auto max-w-7xl px-4 pt-4 pb-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-lg font-black text-[#7A0047] shadow-md ring-2 ring-[#FF2A85]/45">
                 TT
               </div>
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-techday-gradient">
-                  Tin Ting
-                </h1>
-              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-techday-gradient">
+                Tin Ting
+              </h1>
             </div>
 
             <div className="flex items-center gap-3">
-              {/* 3D Acrylic Keycaps ":" (-22deg) and ")" (+11deg) */}
               <div className="hidden sm:block">
                 <KeycapPair compact />
               </div>
@@ -177,7 +192,6 @@ export default function TinTingAppPage() {
             </div>
           </div>
 
-          {/* Feathered Glow Ribbon (Tin ✦ Ting) */}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
             <span className="badge-techday-glow rounded-full px-5 py-1 font-bold shadow-xs">
               <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn &amp;
@@ -187,8 +201,8 @@ export default function TinTingAppPage() {
             </span>
           </div>
 
-          {/* 3-Tab Neon Glassmorphism Navigation */}
-          <nav className="mt-3.5 grid grid-cols-3 gap-2 rounded-2xl bg-black/20 p-1.5 backdrop-blur-md border border-white/15">
+          {/* 4-Tab Neon Glassmorphism Navigation */}
+          <nav className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl bg-black/20 p-1.5 backdrop-blur-md border border-white/15 sm:grid-cols-4">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -203,8 +217,8 @@ export default function TinTingAppPage() {
                   }`}
                 >
                   {tab.icon}
-                  <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="sm:hidden">{tab.shortLabel}</span>
+                  <span className="hidden md:inline">{tab.label}</span>
+                  <span className="md:hidden">{tab.shortLabel}</span>
                 </button>
               );
             })}
@@ -212,14 +226,19 @@ export default function TinTingAppPage() {
         </div>
       </header>
 
-      {/* Light Clean Workspace (#F8FAFC / #FFFFFF) */}
-      <main className="mx-auto max-w-6xl px-4 pt-5">
+      <main className="mx-auto max-w-7xl px-4 pt-5">
         {activeTab === "CONDO" && (
           <CondoGateView
             orders={condoOrders}
             onOrdersParsed={handleOrdersParsed}
             onOrderUpdated={handleOrderUpdated}
             onOpenBuyerLink={handleOpenBuyerLink}
+          />
+        )}
+
+        {activeTab === "COMMUNITY" && (
+          <CommunityFeedView
+            onSendCommentsToKitchen={handleSendCommunityCommentsToKitchen}
           />
         )}
 

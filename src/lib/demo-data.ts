@@ -42,16 +42,16 @@ export const COUNTER_SELLER: SellerProfile = {
   summaryText: "Quầy quán xác thực Tin Ting",
 };
 
-export const SAMPLE_CONDO_COMMENTS = `Mèo Ú: S2 P.1204 cho 1 sườn bì chả + 1 trứng ốp la, không hành nha shop, sdt 0912345678
-Minh Khôi: S1 phòng 0805 lấy 2 sườn bì ít cơm nhé 0987654321
-Bố Gấu: S2 căn 1502 đặt 1 sườn bì không hành + 1 canh chua
-Hà Linh: S1 cho em 1 cơm sườn ốp la giao sảnh S1 nhé
-Tuấn Anh: S2 1 phần đặc biệt như cũ nha chị (không rõ có trứng ko)
-Mẹ Bắp: S1 P.0402 2 sườn bì không hành, sdt 0909888777
-Ngọc Mai: S2 1 sườn bì chả giao sảnh S2
-Hoàng Nam: S1 1 sườn bì + 1 trà tắc
-Thảo Vy: S2 lấy 1 phần cơm sườn thêm bì, gọi 0933112233
-Anh Đức: S1 cho 1 sườn chả ít mỡ giao gấp`;
+export const SAMPLE_CONDO_COMMENTS = `Mèo Ú: Sảnh S2 tầng 12 phòng 1204 cho 1 sườn bì chả + 1 trứng ốp la, không hành nha shop, sdt 0912345678
+Minh Khôi: Cổng chính Khu B phòng 405 lấy 2 sườn bì ít cơm nhé 0987654321
+Bố Gấu: Sảnh S2 căn 1502 đặt 1 sườn bì không hành + 1 canh chua
+Hà Linh: Hàng rào Khu A lầu 4 p.408 cho em 1 cơm sườn ốp la giao rào cổng nhé
+Tuấn Anh: Sảnh S2 1 phần đặc biệt như cũ nha chị (không rõ có trứng ko)
+Mẹ Bắp: Block C tầng 8 p.0802 lấy 2 sườn bì không hành, sdt 0909888777
+Ngọc Mai: Sảnh S2 1 sườn bì chả giao sảnh S2
+Hoàng Nam: Rào cổng sau Khu B 1 sườn bì + 1 trà tắc
+Thảo Vy: Lễ tân trệt lấy 1 phần cơm sườn thêm bì, gọi 0933112233
+Anh Đức: Tòa BA4 phòng 302 cho 1 sườn chả ít mỡ giao gấp`;
 
 export const COUNTER_MENU = [
   { name: "Phở tái", unitPrice: 45000 },

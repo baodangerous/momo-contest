@@ -3,15 +3,20 @@ import type { PrivacyMaskResult } from "@/types/khop";
 /**
  * Privacy-by-Design Module (Client-Side PII Masking)
  * Runs BEFORE sending any user text to Gemini AI.
- * Replaces Vietnamese 10-digit phone numbers and sensitive apartment/room numbers
- * with reversible tokens while preserving building lobby tags (S1, S2, S3).
+ * Masks Vietnamese phone numbers AND sensitive private residence details
+ * (room numbers, apartment units, floor+room, alley house numbers) while
+ * PRESERVING public drop-off zones (Rào cổng, Cổng chính/sau, Sảnh, Khu, Tòa, Block, Lễ tân).
  */
 
 const VN_PHONE_REGEX = /(?<!\d)(0[35789])([\s.-]?\d){8}(?!\d)/g;
 
-// Matches explicit apartment/room patterns: "P1204", "P.1204", "phòng 1204", "căn 08.12", "S2.05-1208", "Tầng 12 phòng 04"
-const SENSITIVE_ROOM_REGEX =
-  /\b(?:(?:phòng|phong|căn|can|p\.?)\s*\d{3,4}[A-Za-z]?|[A-Z]\d?[.-]\d{3,4})\b/gi;
+// Matches diverse Vietnamese private unit / floor+room / alley house patterns:
+// - "P.1204", "P1204", "phòng 405B", "căn 08.12", "căn hộ 1502"
+// - "tầng 12 phòng 04", "lầu 5 p.502", "tầng 18 căn 05"
+// - "S2.05-1208", "BA4-305", "T3-1805", "A12-05"
+// - "hẻm 45/12/3", "số nhà 12B"
+const SENSITIVE_LOCATION_REGEX =
+  /\b(?:(?:tầng|tang|lầu|lau)\s*\d{1,2}\s*[-,]?\s*(?:phòng|phong|căn|can|p\.?)\s*\d{2,4}[A-Za-z]?|(?:phòng|phong|căn\s*hộ|can\s*ho|căn|can|p\.)\s*\d{2,4}(?:\.\d{1,2})?[A-Za-z]?|\bP\d{3,4}[A-Za-z]?|[A-Z]{1,2}\d?(?:\.\d{2})?[.-]\d{3,4}[A-Za-z]?|(?:hẻm|hem|số\s*nhà|so\s*nha)\s*\d+[A-Za-z]?(?:\/\d+[A-Za-z]?)*)\b/gi;
 
 export function maskPIIBeforeAI(rawText: string): PrivacyMaskResult {
   const tokenMap: Record<string, string> = {};
@@ -25,9 +30,9 @@ export function maskPIIBeforeAI(rawText: string): PrivacyMaskResult {
     return token;
   });
 
-  maskedText = maskedText.replace(SENSITIVE_ROOM_REGEX, (match) => {
+  maskedText = maskedText.replace(SENSITIVE_LOCATION_REGEX, (match) => {
     roomCount += 1;
-    const token = `[ROOM_MASKED_${roomCount}]`;
+    const token = `[UNIT_MASKED_${roomCount}]`;
     tokenMap[token] = match.trim();
     return token;
   });
@@ -53,7 +58,7 @@ export function unmaskPIIOnClient(
 }
 
 /**
- * Masks sensitive room/phone strings for UI preview (e.g. "0912***678", "P.12**")
+ * Masks sensitive unit/floor/phone strings for UI preview (e.g. "0912***678", "Tầ**5")
  */
 export function maskForDisplay(value: string, type: "phone" | "room"): string {
   if (!value) return "";
@@ -62,7 +67,7 @@ export function maskForDisplay(value: string, type: "phone" | "room"): string {
     if (digits.length < 7) return "***";
     return `${digits.slice(0, 4)}***${digits.slice(-3)}`;
   }
-  if (value.length <= 2) return "**";
-  return `${value.slice(0, 2)}**${value.slice(-1)}`;
+  const trimmed = value.trim();
+  if (trimmed.length <= 3) return "***";
+  return `${trimmed.slice(0, 2)}***${trimmed.slice(-1)}`;
 }
-

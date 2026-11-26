@@ -75,7 +75,7 @@ export function AIBadge({ label = "Tin Ting AI" }: { label?: string }) {
 export function PrivacyShieldBadge({ count }: { count?: number }) {
   return (
     <span
-      title="SĐT và số phòng được ẩn danh tại trình duyệt trước khi gửi lên AI"
+      title="SĐT, số phòng, tầng/lầu và hẻm được ẩn danh tại trình duyệt trước khi gửi lên AI"
       className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-[#10B981] border border-emerald-200"
     >
       <ShieldCheck className="h-3.5 w-3.5" />

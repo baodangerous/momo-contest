@@ -37,8 +37,22 @@ const BANK_SENDERS = [
   "NGUYEN GIA HUY", "HOANG LAN ANH", "TRUONG NHAT MINH", "VU THANH TRUC"
 ];
 
-const BUILDINGS = ["S1", "S2", "S3", "S4", "S5"];
-const KTX_BUILDINGS = ["A1", "A2", "B3", "B4", "C1"];
+const BUILDINGS = [
+  "Sảnh S1",
+  "Sảnh S2",
+  "Block C",
+  "Tháp B",
+  "Lễ tân trệt",
+  "Cổng bảo vệ",
+];
+const KTX_BUILDINGS = [
+  "Cổng chính Khu B",
+  "Rào cổng sau Khu B",
+  "Hàng rào Khu A",
+  "Tòa BA4",
+  "Nhà E2",
+  "Rào cổng 2",
+];
 
 const CONDO_MENUS = [
   {
@@ -107,14 +121,16 @@ function syntheticPhone() {
   return num;
 }
 
-function syntheticRoom(building) {
-  const floor = String(randInt(2, 25)).padStart(2, "0");
+function syntheticRoom() {
+  const floor = randInt(2, 18);
   const unit = String(randInt(1, 18)).padStart(2, "0");
+  const roomNum = `${floor}${unit}`;
   const style = rand();
-  if (style < 0.35) return `P.${floor}${unit}`;
-  if (style < 0.65) return `phòng ${floor}${unit}`;
-  if (style < 0.85) return `căn ${floor}${unit}`;
-  return `${building}-${floor}${unit}`;
+  if (style < 0.25) return `tầng ${floor} phòng ${roomNum}`;
+  if (style < 0.48) return `lầu ${floor} p.${roomNum}`;
+  if (style < 0.68) return `P.${roomNum}`;
+  if (style < 0.85) return `căn ${roomNum}`;
+  return `hẻm ${randInt(12, 95)}/${randInt(2, 24)}`;
 }
 
 function generateCondoDataset(count, mode = "com_tam") {
@@ -136,7 +152,7 @@ function generateCondoDataset(count, mode = "com_tam") {
     const note = pick(NOTES);
 
     const phone = includePhone ? syntheticPhone() : null;
-    const room = includeRoom ? syntheticRoom(building) : null;
+    const room = includeRoom ? syntheticRoom() : null;
 
     let commentBody = "";
     if (isAmbiguous) {
@@ -155,7 +171,7 @@ function generateCondoDataset(count, mode = "com_tam") {
     records.push({
       id: `ds-${mode}-${i + 1}`,
       alias,
-      building: `Sảnh ${building}`,
+      building,
       comment: `${alias}: ${commentBody}`,
       hasPhone: Boolean(phone),
       hasRoom: Boolean(room),
