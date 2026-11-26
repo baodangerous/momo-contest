@@ -93,7 +93,7 @@
   <g transform="translate(842 96) scale(0.95)"><use href="#fAstroid" fill="url(#fStarCyan)" filter="url(#fGlowCyan)" class="fs3"/></g>
 
   <!-- Centered Footer Copy -->
-  <text x="600" y="72" text-anchor="middle" fill="url(#fTitleGrad)" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5">Tin Ting  ✦  Team Frozen III</text>
-  <text x="600" y="106" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14" font-weight="600">Nguyễn Lê Bảo Đăng  •  Lê Diễm Quỳnh Như</text>
-  <text x="600" y="132" text-anchor="middle" fill="#F9A8D4" fill-opacity="0.9" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12" font-weight="600">Tin nhắn thành Niềm tin  •  Tiền về tự Ting</text>
+  <text x="600" y="72" text-anchor="middle" fill="url(#fTitleGrad)" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5">Tin Ting — Team Frozen III</text>
+  <text x="600" y="106" text-anchor="middle" fill="#FFFFFF" fill-opacity="0.92" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14" font-weight="600">Nguyễn Lê Bảo Đăng  &amp;  Lê Diễm Quỳnh Như</text>
+  <text x="600" y="132" text-anchor="middle" fill="#F9A8D4" fill-opacity="0.9" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12" font-weight="600">Tin nhắn thành Niềm tin  |  Tiền về tự Ting</text>
 </svg>

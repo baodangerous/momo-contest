@@ -231,41 +231,39 @@ export default function TinTingAppPage() {
         </div>
       </nav>
 
-      {/* Compact Rounded Neon Glassmorphism Hero Card */}
-      <div className="mx-auto max-w-7xl px-4 pt-4">
-        <div className="bg-techday-hero relative overflow-hidden rounded-[26px] px-6 py-4 text-white shadow-md">
-          <SparkleField count={26} seed={2026} />
-          <div
-            aria-hidden
-            className="bg-dot-grid pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_75%)]"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-[3rem] border border-white/12 rotate-12"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-[2.2rem] border border-[#5CA9FB]/30 rotate-12"
-          />
+      {/* Full-Bleed Neon Glassmorphism Hero Banner */}
+      <section className="bg-techday-hero relative w-full overflow-hidden text-white shadow-md">
+        <SparkleField count={32} seed={2026} />
+        <div
+          aria-hidden
+          className="bg-dot-grid pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_75%)]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-[3.5rem] border border-white/12 rotate-12"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-12 -top-12 h-60 w-60 rounded-[2.5rem] border border-[#5CA9FB]/30 rotate-12"
+        />
 
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-techday-gradient">
-                Tin Ting
-              </h1>
-              <span className="badge-techday-glow inline-block rounded-full px-4 py-1 text-xs font-bold shadow-xs">
-                <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn &amp;
-                Niềm tin <span className="mx-1 text-[#A50064]">✦</span>{" "}
-                <strong className="text-[#3B82F6]">Ting:</strong> Tiền về tự khớp
-              </span>
-            </div>
+        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 sm:py-7">
+          <div className="space-y-2.5">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-techday-gradient">
+              Tin Ting
+            </h1>
+            <span className="badge-techday-glow inline-block rounded-full px-5 py-1.5 text-xs sm:text-sm font-bold shadow-xs">
+              <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn &amp;
+              Niềm tin <span className="mx-1 text-[#A50064]">✦</span>{" "}
+              <strong className="text-[#3B82F6]">Ting:</strong> Tiền về tự khớp
+            </span>
+          </div>
 
-            <div className="hidden sm:block">
-              <KeycapPair compact />
-            </div>
+          <div className="hidden sm:block">
+            <KeycapPair compact />
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Clean Main Workspace */}
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12">
@@ -292,16 +290,33 @@ export default function TinTingAppPage() {
       </main>
 
       {/* Dark Wine Footer Band */}
-      <footer className="mt-auto bg-[#2B0218] text-pink-100/85 border-t border-pink-900/60">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-white">Tin Ting</span>
-            <span className="text-pink-300/70">•</span>
-            <span>Team Frozen III (Nguyễn Lê Bảo Đăng • Lê Diễm Quỳnh Như)</span>
+      <footer className="mt-auto bg-[#2B0218] text-pink-100/80 border-t border-pink-900/60">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#A50064] to-[#E1147B] text-xs font-black text-white shadow-xs">
+              TT
+            </div>
+            <div>
+              <div className="text-sm font-extrabold tracking-tight text-white">
+                Tin Ting
+              </div>
+              <div className="text-[11px] text-pink-200/70">
+                Phát triển bởi Đội Frozen III — Nguyễn Lê Bảo Đăng &amp; Lê Diễm Quỳnh Như
+              </div>
+            </div>
           </div>
-          <span className="text-[11px] text-pink-200/70">
-            Privacy-by-Design • CSP Hardened • Client-Side PII Masking
-          </span>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-pink-200/80">
+            <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
+              Privacy-by-Design
+            </span>
+            <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
+              CSP Hardened
+            </span>
+            <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
+              Client-Side PII Masking
+            </span>
+          </div>
         </div>
       </footer>
     </div>
