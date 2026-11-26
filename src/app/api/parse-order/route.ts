@@ -9,8 +9,16 @@ import {
   MERCHANT_PROFILES,
   type MerchantProfile,
 } from "@/lib/merchant-agent";
-import { upsertOrders } from "@/lib/server-store";
-import type { GateType, MerchantProfileId, Order, OrderItem } from "@/types/khop";
+import { assignUniqueOrderCodes, upsertOrders } from "@/lib/server-store";
+import type {
+  GateType,
+  MerchantProfileId,
+  Order,
+  OrderBatch,
+  OrderBatchKind,
+  OrderItem,
+  SourceBox,
+} from "@/types/khop";
 
 function extractDropOffPoint(text: string): string {
   const lower = text.toLowerCase();
@@ -198,6 +206,15 @@ function fallbackParseOrders(
   });
 }
 
+function parseSourceBox(value: unknown): SourceBox | undefined {
+  if (!Array.isArray(value) || value.length !== 4) return undefined;
+  const nums = value.map(Number);
+  if (nums.some((n) => !Number.isFinite(n))) return undefined;
+  const [ymin, xmin, ymax, xmax] = nums.map((n) => Math.min(1000, Math.max(0, n)));
+  if (ymax <= ymin || xmax <= xmin) return undefined;
+  return [ymin, xmin, ymax, xmax];
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -233,7 +250,9 @@ export async function POST(request: NextRequest) {
           generationConfig: { responseMimeType: "application/json" },
         });
 
-        const prompt = buildAgentGeminiPrompt(activeProfile, maskedText);
+        const prompt = buildAgentGeminiPrompt(activeProfile, maskedText, {
+          hasImage: Boolean(imageBase64),
+        });
 
         const parts: Array<
           string | { inlineData: { data: string; mimeType: string } }
@@ -289,6 +308,8 @@ export async function POST(request: NextRequest) {
                 items.length > 0
                   ? Math.min(...items.map((i) => i.confidence))
                   : 0.9,
+              rawComment: o.rawComment ? String(o.rawComment) : undefined,
+              sourceBox: parseSourceBox(o.sourceBox),
               createdAt: now,
               updatedAt: now,
             };
@@ -309,7 +330,16 @@ Tuấn Anh: Block C 1 phần đặc biệt như cũ (không rõ trứng)`;
 Khách ghi âm 2: Sảnh S2 1 hộp sườn bì chả + 1 trứng ốp la giao giúp em
 Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần nem chua rán`;
 
-    const orders =
+    const batch: OrderBatch | undefined =
+      body.batch && typeof body.batch.id === "string"
+        ? {
+            id: String(body.batch.id),
+            label: String(body.batch.label ?? "Đợt đơn"),
+            kind: (body.batch.kind as OrderBatchKind) ?? "PASTE",
+          }
+        : undefined;
+
+    const draftOrders =
       parsedOrders ??
       fallbackParseOrders(
         gateType,
@@ -317,6 +347,13 @@ Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần 
           (imageBase64 ? visionDemoText : audioBase64 ? audioDemoText : ""),
         activeProfile
       );
+    const orders = await assignUniqueOrderCodes(
+      draftOrders.map((o) =>
+        batch
+          ? { ...o, batchId: batch.id, batchLabel: batch.label, batchKind: batch.kind }
+          : o
+      )
+    );
     await upsertOrders(orders);
 
     return NextResponse.json({

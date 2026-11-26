@@ -6,9 +6,15 @@ export type OrderStatus =
   | "PARTIAL"
   | "OVERPAID"
   | "ESCROW_HELD"
-  | "DELIVERED";
+  | "DELIVERED"
+  | "BOOMED"; // Khách đặt rồi không nhận / không trả
 
 export type MatchStatus = "EXACT" | "SHORTFALL" | "OVERPAYMENT" | "UNMATCHED";
+
+export type PaymentMethod = "BANK_TRANSFER" | "CASH";
+
+/** Vị trí comment trong ảnh chụp: [ymin, xmin, ymax, xmax], chuẩn hóa 0–1000 */
+export type SourceBox = [number, number, number, number];
 
 export type TrustLevel = "TRUSTED" | "NEW" | "WARNING";
 
@@ -64,7 +70,7 @@ export interface Order {
   id: string;
   sellerId: string;
   gateType: GateType;
-  orderCode: string; // e.g. #S2-09, #B03
+  orderCode: string; // e.g. #S2-09, #RC-01
   customerAlias: string;
   buildingOrTable: string; // Điểm nhận, e.g. Sảnh S2, Rào cổng sau Khu B
   items: OrderItem[];
@@ -74,17 +80,50 @@ export interface Order {
   confidenceMin: number;
   escrowEnabled?: boolean;
   lastSenderName?: string;
-  rawComment?: string;
+  rawComment?: string; // Comment gốc của người mua (server chỉ giữ bản đã che PII)
+  sourceBox?: SourceBox; // AI trả về khi đơn được bóc từ ảnh chụp
+  sourceImage?: string; // Ảnh comment gốc (data URL), chỉ giữ trên trình duyệt người bán
+  paymentMethod?: PaymentMethod;
+  cashAmount?: number;
+  cashCollectedAt?: string;
+  boomedAt?: string;
+  batchId?: string; // Đợt đơn: một bài viết Cộng đồng, một lần dán, một file...
+  batchLabel?: string;
+  batchKind?: OrderBatchKind;
+  delivery?: DeliveryContact; // Phòng/SĐT lấy từ comment gốc, chỉ giữ trên trình duyệt người bán
   createdAt: string;
   updatedAt: string;
   ephemeralDelivery?: EphemeralDeliveryInfo;
+}
+
+export type OrderBatchKind = "DEMO" | "POST" | "PASTE" | "FILE" | "SAMPLE";
+
+export interface OrderBatch {
+  id: string;
+  label: string;
+  kind: OrderBatchKind;
+}
+
+export interface DeliveryContact {
+  phone?: string;
+  room?: string;
+}
+
+/** Hồ sơ cảnh báo khách bom hàng, lưu theo tên khách đã chuẩn hóa */
+export interface CustomerFlag {
+  customerKey: string;
+  displayName: string;
+  boomCount: number;
+  lastBoomAt: string;
+  lastOrderCode?: string;
+  note?: string;
 }
 
 export interface PaymentTransaction {
   id: string;
   orderId?: string;
   orderCode?: string;
-  provider: "SEPAY" | "CASSO" | "MOMO" | "DEMO";
+  provider: "SEPAY" | "CASSO" | "MOMO" | "DEMO" | "CASH";
   externalTxId: string;
   amount: number;
   description: string;

@@ -356,8 +356,13 @@ function wordOrDigitToNum(token: string): number {
  */
 export function buildAgentGeminiPrompt(
   profile: MerchantProfile,
-  maskedText: string
+  maskedText: string,
+  options: { hasImage?: boolean } = {}
 ): string {
+  const imageRule = options.hasImage
+    ? `\n5. Đầu vào có ảnh chụp màn hình nhóm chat: với mỗi đơn, trả thêm "sourceBox": [ymin, xmin, ymax, xmax] là khung bao quanh comment của khách đó trong ảnh, chuẩn hóa 0–1000.`
+    : "";
+  const boxField = options.hasImage ? `,"sourceBox":[120,40,210,960]` : "";
   const menuList = profile.menu
     .map((m) => `- ${m.name}: ${m.unitPrice}đ / ${m.defaultUnit}`)
     .join("\n");
@@ -370,8 +375,9 @@ Quy tắc bắt buộc:
 1. Các token [PHONE_MASKED_*] và [UNIT_MASKED_*] là PII đã ẩn danh — bỏ qua, CHỈ giữ điểm nhận công khai (VD: "Sảnh S2", "Rào cổng sau Khu B", "Hàng rào Khu A", "Block C", "Lễ tân trệt", "Cổng bảo vệ").
 2. Nhận diện chính xác số lượng thập phân & đơn vị bán theo từng loại hàng: VD "2.5kg" -> qty: 2.5, unit: "kg"; "nửa ký" -> qty: 0.5, unit: "kg"; "1 chục" -> qty: 10, unit: "quả"; "2 ly size L" -> qty: 2, unit: "ly", note: "Size L" (+5000đ/ly); "2 hũ" -> qty: 2, unit: "hũ".
 3. Nếu câu mơ hồ ("như cũ", "không rõ", "ít bơ"), đặt confidence < 0.75 để chủ bán kiểm tra.
-4. Trả về JSON array:
-[{"customerAlias":"Tên","buildingOrTable":"Điểm nhận","items":[{"name":"Tên món","qty":1.5,"unit":"kg","unitPrice":110000,"note":"","confidence":0.95}]}]
+4. Với mỗi đơn, trả "rawComment" là nguyên văn comment của khách đó (giữ nguyên các token [*_MASKED_*]) để người bán đối chiếu.${imageRule}
+Trả về JSON array:
+[{"customerAlias":"Tên","buildingOrTable":"Điểm nhận","rawComment":"Nguyên văn comment","items":[{"name":"Tên món","qty":1.5,"unit":"kg","unitPrice":110000,"note":"","confidence":0.95}]${boxField}}]
 
 Đầu vào: ${maskedText}`;
 }

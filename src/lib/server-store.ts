@@ -1,6 +1,8 @@
-import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
+import { normalizeCustomerKey } from "@/lib/core-engine";
+import { DEMO_CUSTOMER_FLAGS, INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import type {
+  CustomerFlag,
   EphemeralDeliveryInfo,
   GateType,
   Order,
@@ -10,6 +12,7 @@ import type {
 interface MemoryStore {
   orders: Order[];
   transactions: PaymentTransaction[];
+  customerFlags?: CustomerFlag[];
 }
 
 const globalForStore = globalThis as unknown as {
@@ -23,6 +26,8 @@ function getMemoryStore(): MemoryStore {
       transactions: [],
     };
   }
+  // Store tạo từ phiên bản cũ (HMR) có thể chưa có danh sách cảnh báo
+  globalForStore.__KHOP_STORE__.customerFlags ??= structuredClone(DEMO_CUSTOMER_FLAGS);
   return globalForStore.__KHOP_STORE__;
 }
 
@@ -96,6 +101,32 @@ export async function upsertOrders(newOrders: Order[]): Promise<Order[]> {
   return newOrders;
 }
 
+/**
+ * Mã đơn phải duy nhất trên toàn bộ các đợt bóc đơn: nếu mã đã có, tăng số thứ tự
+ * (#S2-09 → #S2-10 ...) để đơn cũ không bị ghi đè và tiền về vẫn khớp đúng đơn.
+ */
+export async function assignUniqueOrderCodes(newOrders: Order[]): Promise<Order[]> {
+  const newIds = new Set(newOrders.map((o) => o.id));
+  const taken = new Set(
+    (await listOrders())
+      .filter((o) => !newIds.has(o.id))
+      .map((o) => o.orderCode.toUpperCase())
+  );
+  return newOrders.map((order) => {
+    let code = order.orderCode;
+    const match = code.match(/^#(.+)-(\d+)$/);
+    if (match) {
+      let n = Number(match[2]);
+      while (taken.has(code.toUpperCase())) {
+        n += 1;
+        code = `#${match[1]}-${String(n).padStart(2, "0")}`;
+      }
+    }
+    taken.add(code.toUpperCase());
+    return code === order.orderCode ? order : { ...order, orderCode: code };
+  });
+}
+
 export async function findOrderByCode(orderCode: string): Promise<Order | null> {
   const normalized = orderCode.toUpperCase().startsWith("#")
     ? orderCode.toUpperCase()
@@ -103,6 +134,11 @@ export async function findOrderByCode(orderCode: string): Promise<Order | null> 
 
   const orders = await listOrders();
   return orders.find((o) => o.orderCode.toUpperCase() === normalized) ?? null;
+}
+
+export async function findOrderById(orderId: string): Promise<Order | null> {
+  const orders = await listOrders();
+  return orders.find((o) => o.id === orderId || o.orderCode === orderId) ?? null;
 }
 
 export async function recordTransactionAndUpdateOrder(
@@ -177,3 +213,97 @@ export function listTransactions(): PaymentTransaction[] {
   return getMemoryStore().transactions;
 }
 
+
+export function listCustomerFlags(): CustomerFlag[] {
+  return getMemoryStore().customerFlags ?? [];
+}
+
+async function persistCustomerFlag(flag: CustomerFlag): Promise<void> {
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return;
+  await supabase.from("customer_flags").upsert(
+    {
+      customer_key: flag.customerKey,
+      display_name: flag.displayName,
+      boom_count: flag.boomCount,
+      last_boom_at: flag.lastBoomAt,
+      last_order_code: flag.lastOrderCode ?? null,
+      note: flag.note ?? null,
+    },
+    { onConflict: "customer_key" }
+  );
+}
+
+/** Đánh dấu khách bom hàng: đơn chuyển BOOMED, hồ sơ cảnh báo của khách tăng 1 lần. */
+export async function recordBoomedOrder(
+  orderId: string,
+  note?: string
+): Promise<{ order: Order; flag: CustomerFlag } | null> {
+  const store = getMemoryStore();
+  const order = store.orders.find((o) => o.id === orderId || o.orderCode === orderId);
+  if (!order) return null;
+
+  const now = new Date().toISOString();
+  order.status = "BOOMED";
+  order.boomedAt = now;
+  order.updatedAt = now;
+
+  const key = normalizeCustomerKey(order.customerAlias);
+  const flags = store.customerFlags ?? (store.customerFlags = []);
+  const existing = flags.find((f) => f.customerKey === key);
+  const trimmedNote = note?.trim();
+  const flag: CustomerFlag = existing
+    ? {
+        ...existing,
+        displayName: order.customerAlias,
+        boomCount: existing.boomCount + 1,
+        lastBoomAt: now,
+        lastOrderCode: order.orderCode,
+        note: trimmedNote || existing.note,
+      }
+    : {
+        customerKey: key,
+        displayName: order.customerAlias,
+        boomCount: 1,
+        lastBoomAt: now,
+        lastOrderCode: order.orderCode,
+        note: trimmedNote || undefined,
+      };
+  if (existing) flags[flags.indexOf(existing)] = flag;
+  else flags.unshift(flag);
+
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    await supabase
+      .from("orders")
+      .update({ status: order.status, updated_at: now })
+      .eq("order_code", order.orderCode);
+  }
+  await persistCustomerFlag(flag);
+  return { order, flag };
+}
+
+export async function updateCustomerFlagNote(
+  customerKey: string,
+  note: string
+): Promise<CustomerFlag | null> {
+  const flags = getMemoryStore().customerFlags ?? [];
+  const flag = flags.find((f) => f.customerKey === customerKey);
+  if (!flag) return null;
+  flag.note = note.trim() || undefined;
+  await persistCustomerFlag(flag);
+  return flag;
+}
+
+export async function clearCustomerFlag(customerKey: string): Promise<boolean> {
+  const store = getMemoryStore();
+  const before = store.customerFlags?.length ?? 0;
+  store.customerFlags = (store.customerFlags ?? []).filter(
+    (f) => f.customerKey !== customerKey
+  );
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    await supabase.from("customer_flags").delete().eq("customer_key", customerKey);
+  }
+  return store.customerFlags.length < before;
+}

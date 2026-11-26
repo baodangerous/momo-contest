@@ -26,7 +26,7 @@
 
 **Tin Ting** là ứng dụng web AI hỗ trợ **bán hàng theo nhóm, gom đơn tự động và đối soát chuyển khoản tức thì** dành cho **người bán online trong các nhóm chat** (Zalo/Facebook) của chung cư, ký túc xá (KTX) và khu trọ: cơm hộp, trà sữa, trái cây, đồ ăn vặt… cùng người mua trong các nhóm đó.
 
-- **Tin:** Biến mọi **tin nhắn / bình luận / ảnh chụp / file ghi âm** đặt món hỗn loạn thành đơn hàng có mã rõ ràng, đồng thời xây dựng **niềm tin** nhờ hồ sơ uy tín dựa trên giao dịch thật, thẻ giao hàng tự hủy và cơ chế giữ tiền an toàn (Mini-Escrow).
+- **Tin:** Biến mọi **tin nhắn / bình luận / ảnh chụp / file ghi âm** đặt món hỗn loạn thành đơn hàng có mã rõ ràng, đồng thời xây dựng **niềm tin** cho người bán: cảnh báo khách từng bom hàng, đối chiếu comment gốc ngay trên thẻ đơn và tự hủy phòng/SĐT sau khi giao.
 - **Ting:** Tiếng **"ting ting"** mỗi khi tiền chuyển khoản về ngân hàng/ví — hệ thống tự động khớp đúng mã đơn, phát hiện ngay chuyển thiếu hoặc chuyển dư và bật cảnh báo đỏ cho người bán.
 
 ---
@@ -38,7 +38,7 @@ Mỗi ngày có hàng triệu giao dịch mua bán đồ ăn vi mô diễn ra t�
 1. **Đơn hàng hỗn loạn, đa định dạng:** Người mua đặt bằng comment viết tắt (`sbc`, `ko hành`, `như cũ`), chụp ảnh màn hình nhóm chat, gửi file ghi âm hoặc danh sách CSV/Text — chủ bếp phải ghi tay từng đơn, rất dễ nấu thiếu hoặc giao nhầm.
 2. **Cấu trúc chỗ ở không đồng nhất:** Mỗi nơi có cách giao nhận khác nhau (chung cư giao *Sảnh S2 / Tháp B / Lễ tân*, KTX giao *Rào cổng sau Khu B / Hàng rào Khu A / Tòa BA4*, nhà trọ giao *Hẻm / Lầu / Cổng bảo vệ*).
 3. **Ác mộng đối soát tiền về:** Nickname đặt hàng (`Mèo Ú`) khác hoàn toàn tên tài khoản ngân hàng (`NGUYEN THI HOA`), khiến chủ quán phải dò từng ảnh chụp bill — dễ bị giả bill hoặc sót đơn chuyển thiếu.
-4. **Rủi ro lừa đảo 2 chiều:** Người mua dễ bị bùng cọc 100% khi mua gom từ tài khoản lạ; người bán dễ bị gửi ảnh bill chuyển khoản giả.
+4. **Rủi ro cho người bán:** Khách đặt rồi bom hàng (không xuống nhận, không trả tiền) và lặp lại ở lần sau; khách gửi ảnh bill chuyển khoản giả; shipper thu tiền mặt khó đối chiếu.
 5. **Lộ thông tin cá nhân (PII):** Cư dân và sinh viên phải bình luận công khai SĐT, số phòng, tầng/lầu lên nhóm đông người, tiềm ẩn rủi ro mất an toàn và vi phạm nguyên tắc bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP).
 
 ---
@@ -48,7 +48,7 @@ Xây dựng một sản phẩm **Full-Stack Web App** gọn nhẹ, tối giản 
 - **Bóc đơn đa dữ liệu tức thì:** Tiếp nhận đồng thời Tin nhắn, Ảnh chụp màn hình (Vision AI), Âm thanh (Audio AI), File `CSV`, `JSON`, `TXT`; AI Agent tự nhận diện loại hàng và đơn vị bán (hộp, ly, kg, hũ, chục).
 - **Tự khớp tiền real-time & Cảnh báo đỏ nổi bật:** Gắn mã đơn + VietQR động chuẩn Napas, tự đối soát qua Webhook bảo mật (`EXACT` / `SHORTFALL` / `OVERPAYMENT` / `UNMATCHED`) và làm nổi bật ngay các đơn chưa trả hoặc chuyển thiếu bằng cảnh báo đỏ.
 - **Tạo cộng đồng đặt món khép kín:** Cho phép người bán đăng bài gom kèm ảnh món ăn thật, cư dân bình luận đặt trực tiếp và đẩy 1 chạm sang Bếp AI.
-- **Privacy-by-Design & Chống lừa đảo 2 chiều:** Ẩn danh SĐT/phòng/tầng/hẻm ngay trên trình duyệt trước khi gọi AI, tự hủy địa chỉ giao hàng sau khi giao, và bảo vệ cọc bằng Hồ sơ uy tín + Mini-Escrow.
+- **Privacy-by-Design & Chống lừa đảo 2 chiều:** Ẩn danh SĐT/phòng/tầng/hẻm ngay trên trình duyệt trước khi gọi AI, tự hủy phòng/SĐT sau khi giao, và lưu cảnh báo khách bom hàng để người bán thu tiền trước ở lần mua sau.
 
 ---
 
@@ -68,7 +68,8 @@ flowchart LR
 
   AI --> CORE["Core Engine\nMã vùng linh hoạt (#S2-09, #RC-01, #BA4-01)\n+ VietQR Động Napas"]
   CORE --> UI["Dashboard Bento 3 cột\nKPI Count-Up • Cảnh báo Đỏ • Sửa món vàng"]
-  CORE --> BUYER["Trang Người mua\nHồ sơ uy tín • Thẻ tự hủy • Mini-Escrow"]
+  CORE --> CARD["Thẻ đơn\nGửi QR • Nhận tiền mặt • Giao hàng tự hủy • Cảnh báo bom hàng"]
+  UI --> BI["Tab Phân tích\nDoanh thu 14 ngày • Cách trả tiền • Top món • Gợi ý điều chỉnh"]
   CORE --> WH["Webhook Bảo mật (x-api-key)\nSePay / Casso / MoMo"]
   WH --> RT["Khớp tiền Real-time\nSupabase Realtime • Cảnh báo đỏ"]
 ```
@@ -76,9 +77,9 @@ flowchart LR
 #### B. Cách làm theo 3 Phân hệ (3 Tabs trên giao diện)
 | Tab | Mục đích & Tính năng chính | Cách triển khai kỹ thuật |
 | --- | --- | --- |
-| **1. Bếp & Bóc đơn** | Chủ bếp/người gom nạp đơn từ mọi nguồn, xem tổng món cần nấu và theo dõi tiền về. | Bố cục **Bento cân bằng + Lưới đơn 3 cột**, **Dark Magenta KPI Dashboard** (số tiền Count-Up + ô cảnh báo đỏ `Chưa trả / Thiếu`), **Multi-Data Dropzone** (`Ảnh / Audio / CSV / JSON / TXT` + `Ctrl+V`), chip **Chỗ bán** (`Tự nhận diện` / `Cơm (hộp/mẹt)` / `Trà sữa (ly/chai)` / `Trái cây (kg/trái)` / `Ăn vặt (hũ/chục)`), thanh lọc nhanh theo điểm nhận (`Sảnh S2`, `Rào cổng sau Khu B`, `Block C`...), tô vàng món có `confidence < 0.8` để chạm sửa inline, modal **Nhắc nợ khéo** và nút **Bão Webhook**. |
-| **2. Cộng đồng** | Bảng tin đặt đồ ăn nội khu cho cư dân & sinh viên KTX. | Hỗ trợ đăng bài gom món mới kèm **tải ảnh đồ ăn thật** (có sẵn ảnh minh họa SVG sắc nét), hiển thị badge **Uy tín xanh** / **Người bán mới**, khung bình luận đặt món trực tiếp và nút **1 chạm `Bóc X đơn sang Bếp AI`** đẩy thẳng sang Tab 1. |
-| **3. Người mua** | Trang thanh toán Mobile-First giúp người mua kiểm tra độ uy tín và bảo vệ dữ liệu riêng tư. | Hiển thị **Hồ sơ uy tín** (đơn khớp thật vs cảnh báo đỏ 0 đơn), **VietQR động** khóa sẵn số tiền & nội dung `TINTING <MÃ>`, **Thẻ giao hàng tự hủy** linh hoạt mọi chỗ ở (chọn chip *Rào cổng / Sảnh / Bảo vệ / Lễ tân* + tầng/phòng ẩn danh), và **Mini-Escrow** giữ tiền an toàn khi cọc. |
+| **1. Bếp & Bóc đơn** | Chủ bếp/người gom nạp đơn từ mọi nguồn, xem tổng món cần nấu và theo dõi tiền về. | Nút **Thêm đơn** mở popup bóc đơn 3 bước (thành phần phụ, khi người bán muốn tự tạo): một ô nhập nhận comment dán vào, ảnh `Ctrl+V`, kéo thả `Ảnh / Audio / CSV / JSON / TXT`; chọn **Loại hàng** (AI tự nhận diện, cơm, trà sữa, trái cây, ăn vặt); menu **Dữ liệu mẫu** gộp comment mẫu, file mẫu và bộ 30/50/100 đơn. **Đợt đơn**: mỗi bài viết, lần dán hoặc file là một đợt; bóc thêm thì cộng dồn, không mất đợt cũ; mã đơn luôn duy nhất giữa các đợt. **KPI** (đã khớp, `Chưa trả / Thiếu`, tổng món cần nấu, nút **Giả lập tiền về**), lọc theo trạng thái và điểm nhận. **Thẻ đơn**: tên khách, trạng thái và tổng tiền ở đầu thẻ; món tô vàng khi AI chưa chắc; dòng **Giao hàng · Comment gốc** thu gọn (phòng/SĐT mặc định che, comment gốc hoặc ảnh cắt đúng comment); nút chính **Gửi QR** / **Nhận tiền mặt** / **Đã giao xong**; menu `⋯` gồm **Nhắc nợ khéo**, **Giả lập tiền về**, **Khách bom hàng**; **cảnh báo đỏ** khi khách từng bom đặt lại. |
+| **2. Cộng đồng** | Bảng tin đặt đồ ăn nội khu cho cư dân & sinh viên KTX. | Hỗ trợ đăng bài gom món mới kèm **tải ảnh đồ ăn thật** (có sẵn ảnh minh họa SVG sắc nét), hiển thị badge **Uy tín xanh** / **Người bán mới**, khung bình luận đặt món trực tiếp. **Bấm vào bài viết** để mở tất cả đơn của bài đó ở Tab 1; nút **`Bóc thêm N comment mới`** chỉ bóc comment chưa thành đơn và cộng vào đợt của bài; comment đã bóc có dấu ✓. |
+| **3. Phân tích** | Dashboard để người bán theo dõi và điều chỉnh việc kinh doanh. | 6 chỉ số (đã thu, còn phải thu, số đơn, giá trị TB/đơn, TB doanh thu/ngày, tỉ lệ bom hàng), biểu đồ **doanh thu 14 ngày** có tooltip, thanh **Chuyển khoản / Tiền mặt / Chưa thu**, **top món** và **doanh thu theo điểm nhận**, bảng khách đặt nhiều, danh sách **khách cần lưu ý** và **gợi ý điều chỉnh** tính từ số liệu. Hôm nay lấy từ đơn thật; 13 ngày trước là dữ liệu mẫu được ghi rõ trên giao diện. |
 
 #### C. Các kỹ thuật cốt lõi đã cài đặt
 1. **Privacy-by-Design (`src/lib/privacy.ts` & `supabase/schema.sql`):**
@@ -106,17 +107,18 @@ flowchart LR
 │   │   └── api/
 │   │       ├── parse-order/route.ts  # Gemini 2.0 Flash (Text/Image/Audio) + Hybrid fallback parser
 │   │       ├── webhook/payment/      # Webhook bảo mật x-api-key + đối soát 4 trạng thái
-│   │       ├── orders/route.ts       # Quản lý đơn & tự hủy ephemeral_delivery_info
+│   │       ├── orders/route.ts       # Quản lý đơn, thu tiền mặt (collect_cash), đã giao & tự hủy
+│   │       ├── customers/route.ts    # Cảnh báo khách bom hàng (mark_boom, update_note, clear)
 │   │       └── datasets/route.ts     # API nạp nhanh kho dữ liệu 10 / 30 / 50 / 100 đơn
-│   ├── components/ui/                # Button, Card, StatusBadge, QRCard, TrustBadge, CountUpNumber,
+│   ├── components/ui/                # Button, Card, StatusBadge, QRCard, CountUpNumber,
 │   │                                 # SparkleField, KeycapPair, ScrollProgress
 │   ├── features/
-│   │   ├── condo-gate/               # Tab 1: Bếp AI, MultiDataDropzone, KPI Dashboard, Order Grid
+│   │   ├── condo-gate/               # Tab 1: Khung bóc đơn, đợt đơn, KPI, thẻ đơn, QR
 │   │   ├── community-feed/           # Tab 2: Cộng đồng đăng bài kèm ảnh món & bình luận đặt món
-│   │   └── buyer-view/               # Tab 3: Hồ sơ uy tín, Thẻ giao hàng tự hủy, Mini-Escrow
+│   │   └── analytics/                # Tab 3: Dashboard phân tích doanh thu & khách hàng
 │   └── lib/                          # privacy.ts, merchant-agent.ts, core-engine.ts, multidata-parser.ts,
-│                                     # server-store.ts, demo-data.ts, supabase.ts
-├── supabase/schema.sql               # 4 bảng chuẩn hóa + Trigger tự hủy + Supabase Realtime
+│                                     # analytics.ts, image-crop.ts, server-store.ts, demo-data.ts, supabase.ts
+├── supabase/schema.sql               # 5 bảng (thêm customer_flags) + Trigger tự hủy + Supabase Realtime
 ├── scripts/                          # generate-dataset.mjs (460 bản ghi) & benchmark-khop.mjs
 ├── data/                             # Kho dữ liệu synthetic tiếng Việt đa cấu trúc chỗ ở
 ├── public/images/                    # Ảnh món ăn minh họa (food-comtam.svg, food-bundau.svg)
@@ -134,7 +136,7 @@ Hệ thống được kiểm thử tự động bằng bộ **460 bản ghi ti�
 | **PII Masking Recall (300 comment nhiễu)** | **182/182 SĐT (100.0%)** & **193/193 phòng/tầng/hẻm (100.0%)** | Không rò rỉ dữ liệu nhạy cảm lên Cloud AI |
 | **Tốc độ bóc đơn hàng loạt (100 đơn, parser dự phòng)** | **83ms** (**~1.200 đơn/giây**), 15 đơn được gắn cờ cần kiểm tra | Xử lý mượt giờ cao điểm trưa KTX / chung cư |
 | **Bảo mật Webhook giả mạo** | Từ chối **`HTTP 401 (PASS)`** khi sai `x-api-key` | Chặn tuyệt đối giả mạo xác nhận thanh toán |
-| **Đối soát đa kịch bản (Bão Webhook)** | Khớp đủ **4 trạng thái** (`EXACT`, `SHORTFALL`, `OVERPAYMENT`, `UNMATCHED`) | Bắt chính xác chuyển thiếu, thẻ đơn rung đỏ |
+| **Đối soát đa kịch bản (Giả lập tiền về)** | Khớp đủ **4 trạng thái** (`EXACT`, `SHORTFALL`, `OVERPAYMENT`, `UNMATCHED`) | Bắt chính xác chuyển thiếu, thẻ đơn rung đỏ |
 | **Build & kiểm tra kiểu** | `tsc --noEmit` & `next build` pass | Sẵn sàng deploy |
 
 > Số liệu đo ngày 27/11/2026 bằng `npm run data:benchmark` trên máy local, **không gắn `GEMINI_API_KEY`** (bóc đơn bằng parser dự phòng). Khi bật Gemini, thời gian bóc đơn phụ thuộc độ trễ của API.
@@ -142,9 +144,10 @@ Hệ thống được kiểm thử tự động bằng bộ **460 bản ghi ti�
 <details>
 <summary><b>Xem kịch bản Demo 60 giây cho Ban Giám Khảo (3 Tab — 1-Click)</b></summary>
 
-1. **Tab 1 — Bếp & Bóc đơn (20s):** Bấm `10 Cơm tấm` hoặc sang `Đa dữ liệu` thử `Ảnh Zalo mẫu` / `CSV mẫu` / `Audio mẫu` → xem khiên PII che SĐT & phòng/tầng → chạm sửa 1 món màu vàng → bấm **`Bão Webhook`** xem doanh thu nhảy Count-Up và đơn thiếu bật cảnh báo đỏ.
-2. **Tab 2 — Cộng đồng (15s):** Xem bài đăng kèm ảnh món ăn, thử bình luận đặt món hoặc bấm **`Đăng bài gom món mới`** tải ảnh thật → bấm **`Bóc X đơn sang Bếp AI`** để nối thẳng về Tab 1.
-3. **Tab 3 — Người mua (15s):** Bật `Link Người bán uy tín` (tạo & tự hủy Thẻ giao hàng ẩn danh) rồi chuyển sang `Link Gom sầu riêng cọc 100%` (cảnh báo đỏ + bật **Mini-Escrow** giữ tiền & hoàn tiền).
+1. **Tab 1 — Bếp & Bóc đơn (20s):** Bấm **`Thêm đơn`** → mở **`Dữ liệu mẫu`** → chọn `10 đơn cơm tấm` (hoặc `Ảnh chụp nhóm Zalo`) → thấy đợt mới xuất hiện cạnh `Đơn demo ban đầu` → sửa 1 món màu vàng → bấm **`Giả lập tiền về`** xem doanh thu nhảy và đơn thiếu bật cảnh báo đỏ.
+2. **Tab 2 — Cộng đồng (15s):** Bấm **`Bóc 3 comment thành đơn`** ở bài Cơm Tấm → mở đúng đợt của bài ở Tab 1 → quay lại thêm 1 bình luận → **`Bóc thêm 1 comment mới`** → đợt của bài tăng lên 4 đơn.
+3. **Thẻ đơn (15s):** Ở thẻ **Hoàng Nam** xem cảnh báo đỏ "Khách từng bom 2 đơn" → ở một thẻ khác bấm **`Gửi QR`**, rồi **`Nhận tiền mặt`** → **`Đã giao`** để thấy phòng/SĐT tự hủy → bấm biểu tượng **khách bom hàng** và ghi lưu ý.
+4. **Tab 3 — Phân tích (10s):** Rê chuột trên biểu đồ doanh thu 14 ngày, xem tỉ lệ chuyển khoản / tiền mặt / chưa thu và các gợi ý điều chỉnh.
 
 </details>
 

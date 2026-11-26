@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  findOrderById,
   listOrders,
   listTransactions,
   markOrderDeliveredAndPurge,
+  recordTransactionAndUpdateOrder,
   saveEphemeralDelivery,
   upsertOrders,
 } from "@/lib/server-store";
-import type { GateType, Order } from "@/types/khop";
+import type { GateType, Order, PaymentTransaction } from "@/types/khop";
 
 export async function GET(request: NextRequest) {
   const gateParam = request.nextUrl.searchParams.get("gate") as GateType | null;
@@ -30,6 +32,42 @@ export async function POST(request: NextRequest) {
         isPurged: false,
       });
       return NextResponse.json({ ok: true, ephemeralDelivery: saved });
+    }
+
+    if (body.action === "collect_cash") {
+      const existing = await findOrderById(String(body.orderId ?? ""));
+      if (!existing) {
+        return NextResponse.json({ error: "Không tìm thấy đơn" }, { status: 404 });
+      }
+      const remaining = Math.max(0, existing.totalAmount - existing.paidAmount);
+      if (remaining === 0) {
+        return NextResponse.json({ ok: true, order: existing });
+      }
+      const now = new Date().toISOString();
+      const updated: Order = {
+        ...existing,
+        paidAmount: existing.totalAmount,
+        status: "PAID",
+        paymentMethod: "CASH",
+        cashAmount: remaining,
+        cashCollectedAt: now,
+        updatedAt: now,
+      };
+      const transaction: PaymentTransaction = {
+        id: `tx-cash-${Date.now()}`,
+        orderId: existing.id,
+        orderCode: existing.orderCode,
+        provider: "CASH",
+        externalTxId: `CASH-${Date.now()}`,
+        amount: remaining,
+        description: `Thu tiền mặt ${existing.orderCode}`,
+        senderName: "TIEN MAT",
+        matchStatus: "EXACT",
+        diffAmount: 0,
+        createdAt: now,
+      };
+      await recordTransactionAndUpdateOrder(updated, transaction);
+      return NextResponse.json({ ok: true, order: updated, transaction });
     }
 
     if (body.action === "mark_delivered") {

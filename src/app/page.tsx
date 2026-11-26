@@ -1,19 +1,24 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Building2, Radio, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, Building2, Radio, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SparkleField } from "@/components/ui/SparkleField";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
-import { maskPIIBeforeAI } from "@/lib/privacy";
+import {
+  extractDeliveryContact,
+  maskPIIBeforeAI,
+  restoreOriginalComments,
+} from "@/lib/privacy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import type { Order } from "@/types/khop";
-import { BuyerView } from "@/features/buyer-view/BuyerView";
+import type { CustomerFlag, Order, OrderBatch } from "@/types/khop";
+import type { FoodPost } from "@/features/community-feed/types";
+import { AnalyticsView } from "@/features/analytics/AnalyticsView";
 import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
-import { CondoGateView } from "@/features/condo-gate/CondoGateView";
+import { ALL_BATCHES, CondoGateView } from "@/features/condo-gate/CondoGateView";
 
-type TabId = "CONDO" | "COMMUNITY" | "BUYER";
+type TabId = "CONDO" | "COMMUNITY" | "ANALYTICS";
 
 const TABS: Array<{
   id: TabId;
@@ -34,21 +39,30 @@ const TABS: Array<{
     icon: <Users className="h-4 w-4" />,
   },
   {
-    id: "BUYER",
-    label: "Người mua",
-    shortLabel: "Người mua",
-    icon: <ShieldCheck className="h-4 w-4" />,
+    id: "ANALYTICS",
+    label: "Phân tích",
+    shortLabel: "Phân tích",
+    icon: <BarChart3 className="h-4 w-4" />,
   },
 ];
 
+function withDeliveryContacts(orders: Order[]): Order[] {
+  return orders.map((o) =>
+    o.rawComment && o.status !== "DELIVERED"
+      ? { ...o, delivery: extractDeliveryContact(o.rawComment) }
+      : o
+  );
+}
+
 export default function TinTingAppPage() {
   const [activeTab, setActiveTab] = useState<TabId>("CONDO");
+  const [activeBatchId, setActiveBatchId] = useState<string>(ALL_BATCHES);
+  // Comment nào của bài viết đã được bóc thành đơn (để lần sau chỉ bóc comment mới)
+  const [parsedCommentIds, setParsedCommentIds] = useState<Record<string, string[]>>({});
   const [condoOrders, setCondoOrders] = useState<Order[]>(
     INITIAL_DEMO_CONDO_ORDERS
   );
-  const [selectedBuyerOrder, setSelectedBuyerOrder] = useState<Order>(
-    INITIAL_DEMO_CONDO_ORDERS[0]
-  );
+  const [customerFlags, setCustomerFlags] = useState<CustomerFlag[]>([]);
   const [realtimeLive, setRealtimeLive] = useState(false);
 
   useEffect(() => {
@@ -56,8 +70,7 @@ export default function TinTingAppPage() {
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.orders) && data.orders.length > 0) {
-          setCondoOrders(data.orders);
-          setSelectedBuyerOrder(data.orders[0]);
+          setCondoOrders(withDeliveryContacts(data.orders));
         }
       })
       .catch(() => {});
@@ -94,42 +107,83 @@ export default function TinTingAppPage() {
     };
   }, []);
 
-  const handleOrdersParsed = (newOrders: Order[]) => {
-    setCondoOrders(newOrders);
-    if (newOrders[0]) {
-      setSelectedBuyerOrder(newOrders[0]);
-    }
+  useEffect(() => {
+    fetch("/api/customers")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.flags)) setCustomerFlags(data.flags);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Bóc đơn mới thì cộng thêm vào danh sách, không thay thế các đợt cũ
+  const handleOrdersParsed = (newOrders: Order[], batch: OrderBatch) => {
+    const newIds = new Set(newOrders.map((o) => o.id));
+    setCondoOrders((prev) => [...newOrders, ...prev.filter((o) => !newIds.has(o.id))]);
+    setActiveBatchId(batch.id);
   };
 
   const handleOrderUpdated = (updated: Order) => {
+    // Server chỉ giữ comment đã che PII và không giữ ảnh: giữ lại bản gốc trên trình duyệt
+    // Khi đơn đã giao: tự hủy phòng/SĐT trên máy người bán (comment quay về bản đã che PII)
+    const mergeLocal = (local: Order): Order =>
+      updated.status === "DELIVERED"
+        ? { ...updated, delivery: undefined, sourceImage: undefined }
+        : {
+            ...updated,
+            rawComment: local.rawComment ?? updated.rawComment,
+            sourceImage: local.sourceImage ?? updated.sourceImage,
+            delivery: local.delivery ?? updated.delivery,
+          };
     setCondoOrders((prev) =>
       prev.map((o) =>
-        o.id === updated.id || o.orderCode === updated.orderCode ? updated : o
+        o.id === updated.id || o.orderCode === updated.orderCode
+          ? mergeLocal(o)
+          : o
       )
     );
-    if (selectedBuyerOrder.orderCode === updated.orderCode) {
-      setSelectedBuyerOrder(updated);
+  };
+
+  const postBatchId = (post: FoodPost) => `post-${post.id}`;
+
+  const handleOpenPostOrders = (post: FoodPost) => {
+    setActiveBatchId(postBatchId(post));
+    setActiveTab("CONDO");
+  };
+
+  const handleSendPostToKitchen = async (post: FoodPost) => {
+    const done = new Set(parsedCommentIds[post.id] ?? []);
+    const fresh = post.comments.filter((c) => !done.has(c.id));
+    if (fresh.length === 0) {
+      handleOpenPostOrders(post);
+      return;
     }
-  };
-
-  const handleOpenBuyerLink = (order: Order) => {
-    setSelectedBuyerOrder(order);
-    setActiveTab("BUYER");
-  };
-
-  const handleSendCommunityCommentsToKitchen = async (rawComments: string) => {
-    const { maskedText } = maskPIIBeforeAI(rawComments);
+    const rawComments = fresh.map((c) => `${c.author}: ${c.text}`).join("\n");
+    const { maskedText, tokenMap } = maskPIIBeforeAI(rawComments);
+    const batch: OrderBatch = { id: postBatchId(post), label: post.shopName, kind: "POST" };
     const res = await fetch("/api/parse-order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gateType: "CONDO", maskedText }),
+      body: JSON.stringify({ gateType: "CONDO", maskedText, batch }),
     });
     const data = await res.json();
     if (data.ok && Array.isArray(data.orders)) {
-      handleOrdersParsed(data.orders);
+      handleOrdersParsed(restoreOriginalComments(data.orders, tokenMap), batch);
+      setParsedCommentIds((prev) => ({
+        ...prev,
+        [post.id]: [...(prev[post.id] ?? []), ...fresh.map((c) => c.id)],
+      }));
       setActiveTab("CONDO");
     }
   };
+
+  const postOrderCounts: Record<string, number> = {};
+  for (const o of condoOrders) {
+    if (o.batchId?.startsWith("post-")) {
+      const postId = o.batchId.slice(5);
+      postOrderCounts[postId] = (postOrderCounts[postId] ?? 0) + 1;
+    }
+  }
 
   const unpaidAlertCount = condoOrders.filter(
     (o) => o.status === "PENDING" || o.status === "PARTIAL"
@@ -264,19 +318,25 @@ export default function TinTingAppPage() {
           <CondoGateView
             orders={condoOrders}
             onOrdersParsed={handleOrdersParsed}
+            activeBatchId={activeBatchId}
+            onSelectBatch={setActiveBatchId}
             onOrderUpdated={handleOrderUpdated}
-            onOpenBuyerLink={handleOpenBuyerLink}
+            customerFlags={customerFlags}
+            onFlagsChanged={setCustomerFlags}
           />
         )}
 
         {activeTab === "COMMUNITY" && (
           <CommunityFeedView
-            onSendCommentsToKitchen={handleSendCommunityCommentsToKitchen}
+            orderCounts={postOrderCounts}
+            parsedCommentIds={parsedCommentIds}
+            onOpenPostOrders={handleOpenPostOrders}
+            onSendPostToKitchen={handleSendPostToKitchen}
           />
         )}
 
-        {activeTab === "BUYER" && (
-          <BuyerView selectedOrder={selectedBuyerOrder} />
+        {activeTab === "ANALYTICS" && (
+          <AnalyticsView orders={condoOrders} customerFlags={customerFlags} />
         )}
       </main>
 

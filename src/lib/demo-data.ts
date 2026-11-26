@@ -1,4 +1,4 @@
-import type { Order, SellerProfile } from "@/types/khop";
+import type { CustomerFlag, Order, SellerProfile } from "@/types/khop";
 
 export const TRUSTED_SELLER: SellerProfile = {
   id: "seller-trusted-comtam",
@@ -44,8 +44,12 @@ export const INITIAL_DEMO_CONDO_ORDERS: Order[] = [
     id: "ord-s2-09",
     sellerId: TRUSTED_SELLER.id,
     gateType: "CONDO",
+    batchId: "demo",
+    batchLabel: "Đơn demo ban đầu",
+    batchKind: "DEMO",
     orderCode: "#S2-09",
     customerAlias: "Mèo Ú",
+    rawComment: "Mèo Ú: Sảnh S2 cho 1 sườn bì chả + 1 trứng ốp la, không hành nha shop",
     buildingOrTable: "Sảnh S2",
     items: [
       { id: "i1", name: "Sườn bì chả", qty: 1, unitPrice: 45000, note: "Không hành", confidence: 0.96 },
@@ -62,8 +66,12 @@ export const INITIAL_DEMO_CONDO_ORDERS: Order[] = [
     id: "ord-s2-10",
     sellerId: TRUSTED_SELLER.id,
     gateType: "CONDO",
+    batchId: "demo",
+    batchLabel: "Đơn demo ban đầu",
+    batchKind: "DEMO",
     orderCode: "#S2-10",
     customerAlias: "Tuấn Anh",
+    rawComment: "Tuấn Anh: Sảnh S2 1 phần đặc biệt như cũ nha chị (không rõ có trứng ko)",
     buildingOrTable: "Sảnh S2",
     items: [
       { id: "i3", name: "Sườn đặc biệt (?)", qty: 1, unitPrice: 55000, note: "AI chưa rõ có trứng", confidence: 0.62 },
@@ -79,8 +87,12 @@ export const INITIAL_DEMO_CONDO_ORDERS: Order[] = [
     id: "ord-s1-04",
     sellerId: TRUSTED_SELLER.id,
     gateType: "CONDO",
+    batchId: "demo",
+    batchLabel: "Đơn demo ban đầu",
+    batchKind: "DEMO",
     orderCode: "#S1-04",
     customerAlias: "Minh Khôi",
+    rawComment: "Minh Khôi: Sảnh S1 lấy 2 sườn bì ít cơm nhé",
     buildingOrTable: "Sảnh S1",
     items: [
       { id: "i4", name: "Sườn bì", qty: 2, unitPrice: 40000, note: "Ít cơm", confidence: 0.95 },
@@ -95,22 +107,15 @@ export const INITIAL_DEMO_CONDO_ORDERS: Order[] = [
   },
 ];
 
-export const RISKY_ESCROW_ORDER: Order = {
-  id: "ord-risky-sr01",
-  sellerId: RISKY_SELLER.id,
-  gateType: "CONDO",
-  orderCode: "#SR-88",
-  customerAlias: "Bạn (Cư dân S2)",
-  buildingOrTable: "Sảnh S2",
-  items: [
-    { id: "sr1", name: "Sầu riêng Ri6 nguyên trái (3kg)", qty: 2, unitPrice: 240000, note: "Yêu cầu cọc 100%", confidence: 1 },
-  ],
-  totalAmount: 480000,
-  paidAmount: 0,
-  status: "PENDING",
-  confidenceMin: 1,
-  escrowEnabled: true,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-};
 
+/** Hồ sơ khách từng bom hàng (dữ liệu mẫu) để demo cảnh báo khi khách đặt lại */
+export const DEMO_CUSTOMER_FLAGS: CustomerFlag[] = [
+  {
+    customerKey: "hoang nam",
+    displayName: "Hoàng Nam",
+    boomCount: 2,
+    lastBoomAt: "2026-11-21T11:40:00.000Z",
+    lastOrderCode: "#CS-04",
+    note: "Hẹn ra rào cổng lấy nhưng không xuống, gọi không nghe máy",
+  },
+];

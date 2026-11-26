@@ -58,7 +58,7 @@ export function extractOrderCodeFromMemo(memo: string): string | null {
 
   // Pattern 1: Zone-based code like #S2-09, RC-03, KB04, BA4-02, LT-01, C2-05
   const zoneMatch = upper.match(
-    /(?:#|\b)(?!CK|TT|VN|MB|VCB|TCB|MOMO|TINTING)([A-Z]{1,2}\d?|[A-Z]\d{1,2})[-\s]?(\d{2})\b/
+    /(?:#|\b)(?!CK|TT|VN|MB|VCB|TCB|MOMO|TINTING)([A-Z]{1,2}\d?|[A-Z]\d{1,2})[-\s]?(\d{2,3})\b/
   );
   if (zoneMatch) {
     return `#${zoneMatch[1]}-${zoneMatch[2]}`;
@@ -148,6 +148,21 @@ export function reconcilePayment(
   };
 }
 
+/**
+ * Chuẩn hóa tên khách để nhận ra cùng một người qua nhiều đơn
+ * ("Mèo Ú", "meo u", "MÈO Ú " → "meo u").
+ */
+export function normalizeCustomerKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function formatVND(amount: number): string {
   return `${Math.round(amount).toLocaleString("vi-VN")}đ`;
 }
@@ -208,6 +223,26 @@ export function aggregateKitchenItems(orders: Order[]): KitchenSummaryBadge[] {
     .map(([label, count]) => ({ label, count, isNote: true }));
 
   return [...dishBadges, ...noteBadges];
+}
+
+/**
+ * Tin nhắn gửi kèm mã QR của đơn qua Messenger / Zalo (dùng cả khi shipper thu tận nơi).
+ */
+export function buildPaymentQRMessage(
+  order: Order,
+  amount: number,
+  qrImageUrl: string
+): string {
+  const items = order.items
+    .map((i) => `${i.unit ? `${i.qty} ${i.unit}` : `${i.qty}x`} ${i.name.replace(" (?)", "")}`)
+    .join(", ");
+  const code = order.orderCode.replace("#", "");
+  return [
+    `Chào ${order.customerAlias}, đơn ${order.orderCode} của bạn: ${items}.`,
+    `Số tiền: ${formatVND(amount)}.`,
+    `Bạn quét mã QR này để chuyển khoản (đã điền sẵn số tiền và nội dung): ${qrImageUrl}`,
+    `Nếu chuyển tay, ghi đúng nội dung: TINTING ${code}. Cảm ơn bạn!`,
+  ].join("\n");
 }
 
 /**

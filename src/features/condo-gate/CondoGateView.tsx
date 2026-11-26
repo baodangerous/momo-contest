@@ -1,114 +1,186 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Bot, Layers, MessageSquareText, Sparkles, Wand2 } from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  Bot,
+  Layers,
+  MessageSquareText,
+  Paperclip,
+  Plus,
+  Sparkles,
+  Users,
+  Wand2,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { AIBadge, PrivacyShieldBadge } from "@/components/ui/StatusBadge";
-import { SAMPLE_CONDO_COMMENTS } from "@/lib/demo-data";
-import { MERCHANT_PROFILES } from "@/lib/merchant-agent";
-import type { ExtractedFileData } from "@/lib/multidata-parser";
-import { maskPIIBeforeAI } from "@/lib/privacy";
+import { normalizeCustomerKey } from "@/lib/core-engine";
+import { attachSourceImages } from "@/lib/image-crop";
+import { maskPIIBeforeAI, restoreOriginalComments } from "@/lib/privacy";
 import type {
   AgentAnalysisMeta,
-  MerchantProfileId,
+  CustomerFlag,
   Order,
+  OrderBatch,
+  OrderBatchKind,
   OrderItem,
 } from "@/types/khop";
+import type { DatasetPreset } from "./input-sources";
 import { KitchenSummaryCard } from "./KitchenSummaryCard";
-import { MultiDataDropzone } from "./MultiDataDropzone";
 import { OrderCard } from "./OrderCard";
+import { OrderInputCard, type ParseRequest } from "./OrderInputCard";
 import { ReminderModal } from "./ReminderModal";
-import type { DatasetPreset } from "./DatasetToolbar";
+import { SendQRModal } from "./SendQRModal";
+
+export const ALL_BATCHES = "ALL";
 
 interface CondoGateViewProps {
   orders: Order[];
-  onOrdersParsed: (orders: Order[]) => void;
+  activeBatchId: string;
+  onSelectBatch: (batchId: string) => void;
+  onOrdersParsed: (orders: Order[], batch: OrderBatch) => void;
   onOrderUpdated: (order: Order) => void;
-  onOpenBuyerLink: (order: Order) => void;
+  customerFlags: CustomerFlag[];
+  onFlagsChanged: (flags: CustomerFlag[]) => void;
 }
 
 const DEMO_WEBHOOK_KEY =
   process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-tinting-webhook-secret-2026";
 
-const PRESETS: Array<{ id: DatasetPreset; label: string }> = [
-  { id: "comtam_10", label: "10 Cơm tấm" },
-  { id: "ktx_30", label: "30 KTX ĐHQG" },
-  { id: "comtam_50", label: "50 Cao điểm" },
-  { id: "stress_100", label: "100 Stress-Test" },
-];
+const BATCH_ICON: Record<OrderBatchKind, React.ReactNode> = {
+  DEMO: <Sparkles className="h-3.5 w-3.5" />,
+  POST: <Users className="h-3.5 w-3.5" />,
+  PASTE: <MessageSquareText className="h-3.5 w-3.5" />,
+  FILE: <Paperclip className="h-3.5 w-3.5" />,
+  SAMPLE: <Wand2 className="h-3.5 w-3.5" />,
+};
+
+type StatusFilter = "ALL" | "UNPAID" | "PAID" | "LOW_CONF" | "RISK" | "BOOMED";
+
+const isUnpaid = (o: Order) => o.status === "PENDING" || o.status === "PARTIAL";
+const isPaidStatus = (o: Order) =>
+  o.status === "PAID" || o.status === "OVERPAID" || o.status === "DELIVERED";
 
 export function CondoGateView({
   orders,
+  activeBatchId,
+  onSelectBatch,
   onOrdersParsed,
   onOrderUpdated,
-  onOpenBuyerLink,
+  customerFlags,
+  onFlagsChanged,
 }: CondoGateViewProps) {
-  const [inputMode, setInputMode] = useState<"TEXT" | "MULTIDATA">("TEXT");
-  const [merchantProfile, setMerchantProfile] =
-    useState<MerchantProfileId>("AUTO");
   const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
-  const [rawInput, setRawInput] = useState("");
-  const [activeFile, setActiveFile] = useState<ExtractedFileData | null>(null);
   const [isParsing, setIsParsing] = useState(false);
-  const [loadingPreset, setLoadingPreset] = useState<DatasetPreset | null>(null);
   const [isStorming, setIsStorming] = useState(false);
   const [simulatingId, setSimulatingId] = useState<string | null>(null);
   const [reminderOrder, setReminderOrder] = useState<Order | null>(null);
-  const [activeFilter, setActiveFilter] = useState<string>("ALL");
+  const [qrOrder, setQrOrder] = useState<Order | null>(null);
+  const [collectingId, setCollectingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [zoneFilter, setZoneFilter] = useState<string>("ALL");
   const [toast, setToast] = useState<string | null>(null);
+  const [inputOpen, setInputOpen] = useState(false);
+  const closeInput = useCallback(() => setInputOpen(false), []);
 
-  const privacyPreview = useMemo(() => maskPIIBeforeAI(rawInput), [rawInput]);
+  const flagByKey = useMemo(
+    () => new Map(customerFlags.map((f) => [f.customerKey, f])),
+    [customerFlags]
+  );
+  const flagFor = (order: Order) =>
+    flagByKey.get(normalizeCustomerKey(order.customerAlias));
 
-  const buildings = useMemo(() => {
-    const set = new Set<string>();
-    for (const o of orders) set.add(o.buildingOrTable || "Sảnh S1");
-    return Array.from(set).sort();
+  // Các đợt đơn, mới nhất trước (orders đã được xếp mới nhất trước)
+  const batches = useMemo(() => {
+    const map = new Map<string, OrderBatch & { count: number }>();
+    for (const o of orders) {
+      const id = o.batchId ?? "other";
+      const cur = map.get(id);
+      if (cur) cur.count += 1;
+      else
+        map.set(id, {
+          id,
+          label: o.batchLabel ?? "Đơn khác",
+          kind: o.batchKind ?? "PASTE",
+          count: 1,
+        });
+    }
+    return Array.from(map.values());
   }, [orders]);
 
-  const filteredOrders = useMemo(() => {
-    if (activeFilter === "ALL") return orders;
-    if (activeFilter === "LOW_CONF")
-      return orders.filter((o) => o.confidenceMin < 0.8);
-    if (activeFilter === "UNPAID")
-      return orders.filter((o) => o.status === "PENDING" || o.status === "PARTIAL");
-    if (activeFilter === "PAID")
-      return orders.filter(
-        (o) =>
-          o.status === "PAID" ||
-          o.status === "OVERPAID" ||
-          o.status === "DELIVERED"
-      );
-    return orders.filter((o) => (o.buildingOrTable || "Sảnh S1") === activeFilter);
-  }, [orders, activeFilter]);
+  const batchOrders = useMemo(
+    () =>
+      activeBatchId === ALL_BATCHES
+        ? orders
+        : orders.filter((o) => (o.batchId ?? "other") === activeBatchId),
+    [orders, activeBatchId]
+  );
+
+  const zones = useMemo(
+    () => Array.from(new Set(batchOrders.map((o) => o.buildingOrTable))).sort(),
+    [batchOrders]
+  );
+
+  const isRisky = (o: Order) =>
+    o.status !== "BOOMED" && flagByKey.has(normalizeCustomerKey(o.customerAlias));
+
+  const visibleOrders = useMemo(() => {
+    let list = batchOrders;
+    if (zoneFilter !== "ALL") list = list.filter((o) => o.buildingOrTable === zoneFilter);
+    switch (statusFilter) {
+      case "UNPAID":
+        return list.filter(isUnpaid);
+      case "PAID":
+        return list.filter(isPaidStatus);
+      case "LOW_CONF":
+        return list.filter((o) => o.confidenceMin < 0.8 && o.status !== "BOOMED");
+      case "RISK":
+        return list.filter(isRisky);
+      case "BOOMED":
+        return list.filter((o) => o.status === "BOOMED");
+      default:
+        return list;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batchOrders, statusFilter, zoneFilter, flagByKey]);
+
+  const counts = {
+    all: batchOrders.length,
+    unpaid: batchOrders.filter(isUnpaid).length,
+    paid: batchOrders.filter(isPaidStatus).length,
+    lowConf: batchOrders.filter((o) => o.confidenceMin < 0.8 && o.status !== "BOOMED").length,
+    risk: batchOrders.filter(isRisky).length,
+    boomed: batchOrders.filter((o) => o.status === "BOOMED").length,
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
   };
 
-  const runParse = async (
-    textToParse: string,
-    overrideFile?: ExtractedFileData | null,
-    overrideProfile?: MerchantProfileId
-  ) => {
-    const fileObj = overrideFile !== undefined ? overrideFile : activeFile;
-    const profileToUse = overrideProfile ?? merchantProfile;
-    const combinedText = textToParse || fileObj?.textContent || "";
+  const runParse = async (req: ParseRequest) => {
+    const fileObj = req.file;
+    const combinedText = req.text || fileObj?.textContent || "";
     const isImg = fileObj?.kind === "IMAGE" && fileObj.base64Data;
     const isAudio = fileObj?.kind === "AUDIO" && fileObj.base64Data;
-
     if (!combinedText.trim() && !isImg && !isAudio) return;
+
+    const batch: OrderBatch = {
+      id: `${req.batchKind.toLowerCase()}-${Date.now()}`,
+      label: req.batchLabel,
+      kind: req.batchKind,
+    };
+
     setIsParsing(true);
     try {
-      const { maskedText, totalMasked } = maskPIIBeforeAI(combinedText);
+      const { maskedText, tokenMap } = maskPIIBeforeAI(combinedText);
       const res = await fetch("/api/parse-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           gateType: "CONDO",
-          merchantProfile: profileToUse,
+          merchantProfile: req.profile,
           maskedText,
+          batch,
           imageBase64: isImg ? fileObj.base64Data!.split(",")[1] : undefined,
           imageMimeType: isImg ? fileObj.mimeType : undefined,
           audioBase64: isAudio ? fileObj.base64Data!.split(",")[1] : undefined,
@@ -117,81 +189,65 @@ export function CondoGateView({
       });
       const data = await res.json();
       if (data.ok && Array.isArray(data.orders)) {
-        onOrdersParsed(data.orders);
+        // Server chỉ giữ bản đã che PII; trên máy người bán khôi phục comment gốc để đối chiếu
+        let parsedOrders: Order[] = restoreOriginalComments(data.orders, tokenMap);
+        if (isImg) {
+          parsedOrders = await attachSourceImages(parsedOrders, fileObj.base64Data!);
+        }
+        onOrdersParsed(parsedOrders, batch);
         if (data.agentMeta) setAgentMeta(data.agentMeta);
-        setActiveFilter("ALL");
-        const detectedLabel = data.agentMeta
-          ? ` [${data.agentMeta.profileName}]`
-          : "";
-        showToast(
-          fileObj
-            ? `AI Agent [${fileObj.kind}]${detectedLabel} đã bóc ${data.orders.length} đơn`
-            : `AI Agent${detectedLabel} đã bóc ${data.orders.length} đơn (ẩn danh ${totalMasked} PII)`
-        );
+        setStatusFilter("ALL");
+        setZoneFilter("ALL");
+        showToast(`Đã bóc ${data.orders.length} đơn mới vào đợt “${batch.label}”`);
       }
     } finally {
       setIsParsing(false);
     }
   };
 
-  const handleSelectMerchantProfile = (id: MerchantProfileId) => {
-    setMerchantProfile(id);
-    if (id !== "AUTO") {
-      const sample = MERCHANT_PROFILES[id].sampleComments;
-      setInputMode("TEXT");
-      setRawInput(sample);
-      runParse(sample, null, "AUTO"); // Let AUTO agent prove it auto-detects the domain & units!
-    }
-  };
-
-  const handleDataExtracted = (extracted: ExtractedFileData) => {
-    setActiveFile(extracted);
-    setInputMode("MULTIDATA");
-    if (extracted.textContent) {
-      setRawInput(extracted.textContent);
-    }
-    runParse(extracted.textContent || "", extracted);
-  };
-
-  const handlePaste = (e: React.ClipboardEvent) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (const item of Array.from(items)) {
-      if (item.type.startsWith("image/")) {
-        const file = item.getAsFile();
-        if (!file) continue;
-        e.preventDefault();
-        const reader = new FileReader();
-        reader.onload = () => {
-          handleDataExtracted({
-            kind: "IMAGE",
-            fileName: "pasted-screenshot.png",
-            base64Data: String(reader.result || ""),
-            mimeType: file.type || "image/png",
-          });
-        };
-        reader.readAsDataURL(file);
-        return;
-      }
-    }
-  };
-
-  const handleLoadPreset = async (preset: DatasetPreset) => {
-    setLoadingPreset(preset);
+  const handleLoadDataset = async (preset: DatasetPreset, label: string) => {
+    setIsParsing(true);
     try {
       const res = await fetch(`/api/datasets?preset=${preset}`);
       const data = await res.json();
       if (data.ok && data.text) {
-        setRawInput(data.text);
-        await runParse(data.text);
+        await runParse({
+          text: data.text,
+          file: null,
+          profile: "AUTO",
+          batchLabel: label,
+          batchKind: "SAMPLE",
+        });
       }
     } finally {
-      setLoadingPreset(null);
+      setIsParsing(false);
     }
   };
 
+  const postJSON = async (url: string, body: unknown) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.json();
+  };
+
+  const sendWebhook = (order: Order, amount: number, sender: string, provider: string) =>
+    fetch("/api/webhook/payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": DEMO_WEBHOOK_KEY },
+      body: JSON.stringify({
+        provider,
+        orderCode: order.orderCode,
+        transferAmount: amount,
+        content: `${sender} CK ${order.orderCode.replace("#", "")}`,
+        senderName: sender,
+      }),
+    }).then((r) => r.json());
+
   const handleRunWebhookStorm = async () => {
-    const unpaid = orders.filter((o) => o.status === "PENDING").slice(0, 10);
+    const unpaid = batchOrders.filter((o) => o.status === "PENDING").slice(0, 10);
     if (unpaid.length === 0) return;
     setIsStorming(true);
     let exact = 0;
@@ -200,32 +256,16 @@ export function CondoGateView({
       for (let i = 0; i < unpaid.length; i++) {
         const ord = unpaid[i];
         const isShort = i === 2;
-        const amount = isShort
-          ? Math.max(5000, ord.totalAmount - 15000)
-          : ord.totalAmount;
+        const amount = isShort ? Math.max(5000, ord.totalAmount - 15000) : ord.totalAmount;
         const sender = isShort ? "TRAN VAN B" : "NGUYEN THI HOA";
-        const res = await fetch("/api/webhook/payment", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": DEMO_WEBHOOK_KEY,
-          },
-          body: JSON.stringify({
-            provider: i % 2 === 0 ? "SEPAY" : "CASSO",
-            orderCode: ord.orderCode,
-            transferAmount: amount,
-            content: `${sender} CK ${ord.orderCode.replace("#", "")}`,
-            senderName: sender,
-          }),
-        });
-        const data = await res.json();
+        const data = await sendWebhook(ord, amount, sender, i % 2 === 0 ? "SEPAY" : "CASSO");
         if (data.ok && data.order) {
           onOrderUpdated(data.order);
           if (data.reconciliation?.matchStatus === "SHORTFALL") partial++;
           else exact++;
         }
       }
-      showToast(`Bão Webhook hoàn tất: ${exact} khớp đủ, ${partial} chuyển thiếu`);
+      showToast(`Giả lập tiền về: ${exact} đơn khớp đủ, ${partial} đơn chuyển thiếu`);
     } finally {
       setIsStorming(false);
     }
@@ -234,44 +274,72 @@ export function CondoGateView({
   const handleSimulateBankTransfer = async (order: Order) => {
     setSimulatingId(order.id);
     try {
-      const sender =
-        order.customerAlias === "Mèo Ú" ? "NGUYEN THI HOA" : "NGUYEN VAN A";
-      const res = await fetch("/api/webhook/payment", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": DEMO_WEBHOOK_KEY,
-        },
-        body: JSON.stringify({
-          provider: "SEPAY",
-          orderCode: order.orderCode,
-          transferAmount: order.totalAmount - order.paidAmount,
-          content: `${sender} CK ${order.orderCode.replace("#", "")}`,
-          senderName: sender,
-        }),
-      });
-      const data = await res.json();
+      const sender = order.customerAlias === "Mèo Ú" ? "NGUYEN THI HOA" : "NGUYEN VAN A";
+      const data = await sendWebhook(order, order.totalAmount - order.paidAmount, sender, "SEPAY");
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
-        showToast(
-          `Đã khớp ${order.orderCode} từ ${sender} (${data.reconciliation.label})`
-        );
+        showToast(`Tiền về ${order.orderCode} từ ${sender} (${data.reconciliation.label})`);
       }
     } finally {
       setSimulatingId(null);
     }
   };
 
-  const handleUpdateItem = (
-    orderId: string,
-    itemId: string,
-    patch: Partial<OrderItem>
-  ) => {
+  const handleCollectCash = async (order: Order) => {
+    setCollectingId(order.id);
+    try {
+      const data = await postJSON("/api/orders", { action: "collect_cash", orderId: order.id });
+      if (data.ok && data.order) {
+        onOrderUpdated(data.order);
+        showToast(`Đã ghi nhận tiền mặt ${order.orderCode} (${order.customerAlias})`);
+      } else {
+        showToast(`Không ghi nhận được tiền mặt cho ${order.orderCode}`);
+      }
+    } finally {
+      setCollectingId(null);
+    }
+  };
+
+  const handleMarkBoom = async (order: Order, note: string) => {
+    setBusyId(order.id);
+    try {
+      const data = await postJSON("/api/customers", {
+        action: "mark_boom",
+        orderId: order.id,
+        note,
+      });
+      if (data.ok && data.order) {
+        onOrderUpdated(data.order);
+        onFlagsChanged(data.flags);
+        showToast(`Đã lưu cảnh báo: ${order.customerAlias} bom ${data.flag.boomCount} đơn`);
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleMarkDelivered = async (order: Order) => {
+    setBusyId(order.id);
+    try {
+      const data = await postJSON("/api/orders", { action: "mark_delivered", orderId: order.id });
+      if (data.ok && data.order) {
+        onOrderUpdated(data.order);
+        showToast(`Đã giao ${order.orderCode}, phòng & SĐT đã tự hủy`);
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleUpdateFlagNote = async (customerKey: string, note: string) => {
+    const data = await postJSON("/api/customers", { action: "update_note", customerKey, note });
+    if (data.ok) onFlagsChanged(data.flags);
+  };
+
+  const handleUpdateItem = (orderId: string, itemId: string, patch: Partial<OrderItem>) => {
     const target = orders.find((o) => o.id === orderId);
     if (!target) return;
-    const nextItems = target.items.map((it) =>
-      it.id === itemId ? { ...it, ...patch } : it
-    );
+    const nextItems = target.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it));
     onOrderUpdated({
       ...target,
       items: nextItems,
@@ -280,289 +348,234 @@ export function CondoGateView({
     });
   };
 
-  const lowConfCount = orders.filter((o) => o.confidenceMin < 0.8).length;
-  const unpaidCount = orders.filter(
-    (o) => o.status === "PENDING" || o.status === "PARTIAL"
-  ).length;
-  const paidCount = orders.length - unpaidCount;
+  const statusPills: Array<{ id: StatusFilter; label: string; count: number; tone?: "red" | "amber" | "slate" }> = [
+    { id: "ALL", label: "Tất cả", count: counts.all },
+    { id: "UNPAID", label: "Chưa trả / Thiếu", count: counts.unpaid, tone: "red" },
+    { id: "PAID", label: "Đã trả", count: counts.paid },
+    { id: "LOW_CONF", label: "Cần kiểm tra", count: counts.lowConf, tone: "amber" },
+    { id: "RISK", label: "Khách từng bom", count: counts.risk, tone: "red" },
+    { id: "BOOMED", label: "Bom hàng", count: counts.boomed, tone: "slate" },
+  ];
+
+  const activeBatch = batches.find((b) => b.id === activeBatchId);
 
   return (
     <div className="space-y-5">
-      {/* Row 1: Balanced 2-Card Bento Top Section (Equal Height on Desktop) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-stretch">
-        {/* Left Bento: AI Input (Text + Vision Screenshot Dropzone) */}
-        <Card className="lg:col-span-6 flex flex-col justify-between">
-          <div onPaste={handlePaste}>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <AIBadge label="Cổng 1 • Bóc Đơn AI" />
-                <PrivacyShieldBadge count={privacyPreview.totalMasked} />
-              </div>
-
-              {/* Input Mode Switcher: Text vs Screenshot Vision AI */}
-              <div className="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80">
-                <button
-                  type="button"
-                  onClick={() => setInputMode("TEXT")}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                    inputMode === "TEXT"
-                      ? "bg-white text-[#A50064] shadow-2xs"
-                      : "text-[#6B7280] hover:text-[#1A0512]"
-                  }`}
-                >
-                  <MessageSquareText className="h-3.5 w-3.5" />
-                  Tin nhắn
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInputMode("MULTIDATA")}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                    inputMode === "MULTIDATA"
-                      ? "bg-white text-[#3B82F6] shadow-2xs"
-                      : "text-[#6B7280] hover:text-[#1A0512]"
-                  }`}
-                >
-                  <Layers className="h-3.5 w-3.5" />
-                  Đa dữ liệu (Ảnh/Audio/CSV/JSON)
-                </button>
-              </div>
-            </div>
-
-            {/* Adaptive AI Agent Shop & Unit Selector */}
-            <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3B82F6]">
-                <Bot className="h-3.5 w-3.5" />
-                Chỗ bán:
-              </span>
-              {(
-                [
-                  { id: "AUTO", label: "✦ Tự nhận diện" },
-                  { id: "FOOD_BOX", label: "Cơm (hộp/mẹt)" },
-                  { id: "DRINK_CAFE", label: "Trà sữa (ly/chai)" },
-                  { id: "FRUIT_PRODUCE", label: "Trái cây (kg/trái)" },
-                  { id: "SNACK_GROCERY", label: "Ăn vặt (hũ/chục)" },
-                ] as Array<{ id: MerchantProfileId; label: string }>
-              ).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => handleSelectMerchantProfile(m.id)}
-                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
-                    merchantProfile === m.id
-                      ? "bg-[#3B82F6] text-white shadow-2xs"
-                      : "bg-slate-100 text-[#4B5563] hover:bg-blue-50 hover:text-[#3B82F6]"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            {inputMode === "MULTIDATA" ? (
-              <MultiDataDropzone
-                activeFile={activeFile}
-                isParsing={isParsing}
-                onDataExtracted={handleDataExtracted}
-                onClear={() => setActiveFile(null)}
-              />
-            ) : (
-              <>
-                {/* Compact 1-row Dataset Presets */}
-                <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-[#6B7280] mr-0.5">
-                    Kho mẫu:
-                  </span>
-                  {PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      disabled={loadingPreset !== null}
-                      onClick={() => handleLoadPreset(p.id)}
-                      className="rounded-lg border border-blue-200/80 bg-blue-50/50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100/70 transition cursor-pointer disabled:opacity-50"
-                    >
-                      {loadingPreset === p.id ? "Đang nạp..." : p.label}
-                    </button>
-                  ))}
-                </div>
-
-                <textarea
-                  rows={4}
-                  value={rawInput}
-                  onChange={(e) => setRawInput(e.target.value)}
-                  placeholder="Dán comment Zalo/Facebook cư dân, KTX, khu trọ — hoặc Ctrl+V dán thẳng ảnh chụp màn hình vào đây..."
-                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs leading-relaxed text-[#1A0512] outline-none focus:border-[#A50064] focus:bg-white transition resize-none"
-                />
-
-                {privacyPreview.totalMasked > 0 && (
-                  <div className="mt-2 rounded-xl bg-emerald-50/80 border border-emerald-200 px-3 py-1.5 text-[11px] text-emerald-900">
-                    <b>PII Shield:</b> Đã che{" "}
-                    <b>{privacyPreview.phoneCount} SĐT</b> &amp;{" "}
-                    <b>{privacyPreview.roomCount} phòng/tầng/hẻm</b> trước khi
-                    gọi AI.
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="mt-3 flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<Wand2 className="h-3.5 w-3.5 text-[#3B82F6]" />}
-              onClick={() => {
-                setInputMode("TEXT");
-                setRawInput(SAMPLE_CONDO_COMMENTS);
-                runParse(SAMPLE_CONDO_COMMENTS);
-              }}
-            >
-              Mẫu 10 đơn
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              className="flex-1"
-              loading={isParsing}
-              icon={<Sparkles className="h-4 w-4" />}
-              onClick={() => runParse(rawInput)}
-            >
-              {inputMode === "MULTIDATA"
-                ? "Phân tích lại tệp đa dữ liệu"
-                : "Bóc đơn & Tạo mã"}
-            </Button>
-          </div>
-        </Card>
-
-        {/* Right Bento: Kitchen Summary + KPIs + Webhook Storm */}
-        <div className="lg:col-span-6">
-          <KitchenSummaryCard
-            orders={orders}
-            isStorming={isStorming}
-            onRunWebhookStorm={handleRunWebhookStorm}
-          />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-[#1A0512]">Đơn hàng</h2>
+          <p className="text-xs text-[#6B7280]">
+            Đơn từ bài viết Cộng đồng tự vào đây. Muốn tự thêm từ comment, ảnh chụp hoặc file thì bấm “Thêm đơn”.
+          </p>
         </div>
+        <Button
+          variant="primary"
+          size="md"
+          loading={isParsing}
+          icon={<Plus className="h-4 w-4" />}
+          onClick={() => setInputOpen(true)}
+        >
+          Thêm đơn
+        </Button>
       </div>
 
+      <KitchenSummaryCard
+        orders={batchOrders}
+        isStorming={isStorming}
+        onRunWebhookStorm={handleRunWebhookStorm}
+      />
+
+      <OrderInputCard
+        open={inputOpen}
+        onClose={closeInput}
+        isParsing={isParsing}
+        onSubmit={runParse}
+        onLoadDataset={handleLoadDataset}
+      />
+
       {agentMeta && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-blue-50 via-white to-pink-50/60 border border-[#5CA9FB]/45 px-4 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#3B82F6] px-2.5 py-0.5 text-[11px] font-bold text-white">
-              <Bot className="h-3.5 w-3.5" />
-              {agentMeta.autoDetected ? "AI Agent Tự nhận diện" : "Chế độ"}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50/60 px-3.5 py-2 text-xs">
+          <Bot className="h-4 w-4 text-[#3B82F6]" />
+          <span className="text-[#4B5563]">AI nhận diện loại hàng:</span>
+          <b className="text-[#1A0512]">{agentMeta.profileName}</b>
+          <span className="text-[#6B7280]">· đơn vị</span>
+          {agentMeta.detectedUnits.map((u) => (
+            <span
+              key={u}
+              className="rounded-md border border-blue-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#3B82F6]"
+            >
+              {u}
             </span>
-            <span className="font-extrabold text-[#1A0512]">
-              {agentMeta.profileName}
-            </span>
-            <span className="text-[#6B7280] hidden sm:inline">
-              • {agentMeta.venueHint}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#6B7280]">
-              Đơn vị:
-            </span>
-            {agentMeta.detectedUnits.map((u) => (
-              <span
-                key={u}
-                className="rounded-md bg-white border border-blue-200 px-2 py-0.5 font-mono text-[11px] font-bold text-[#3B82F6]"
-              >
-                {u}
-              </span>
-            ))}
-          </div>
+          ))}
         </div>
       )}
 
       {toast && (
-        <div className="rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-md flex items-center justify-between">
-          <span>✓ {toast}</span>
+        <div className="rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-md">
+          ✓ {toast}
         </div>
       )}
 
-      {/* Row 2: Horizontal Lobby & Status Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: "ALL", label: `Tất cả (${orders.length})` },
-            ...buildings.map((b) => ({
-              id: b,
-              label: `${b} (${orders.filter((o) => (o.buildingOrTable || "Sảnh S1") === b).length})`,
-            })),
-            { id: "UNPAID", label: `Chưa trả / Thiếu (${unpaidCount})` },
-            { id: "PAID", label: `Đã trả (${paidCount})` },
-            ...(lowConfCount > 0
-              ? [{ id: "LOW_CONF", label: `Cần sửa (${lowConfCount})` }]
-              : []),
-          ].map((pill) => {
-            const active = activeFilter === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setActiveFilter(pill.id)}
-                className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? pill.id === "UNPAID"
-                      ? "bg-[#EF4444] text-white shadow-xs"
-                      : "bg-[#A50064] text-white shadow-xs"
-                    : pill.id === "UNPAID" && unpaidCount > 0
-                      ? "bg-rose-50 text-[#E11D48] border border-rose-300 hover:bg-rose-100"
-                      : pill.id === "LOW_CONF"
-                        ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
-                        : "bg-white text-[#6B7280] border border-slate-200 hover:text-[#1A0512]"
-                }`}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
+      {/* Đợt đơn: mỗi bài viết, mỗi lần dán, mỗi file là một đợt; bóc thêm không làm mất đợt cũ */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#1A0512]">
+          <Layers className="h-4 w-4 text-[#A50064]" />
+          Xem đơn theo đợt
+          <span className="font-normal text-[#6B7280]">
+            · mỗi bài viết, lần dán hoặc file là một đợt; bóc thêm không làm mất đợt cũ
+          </span>
         </div>
-
-        <span className="text-[11px] font-medium text-amber-700">
-          Thẻ màu vàng = AI nghi ngờ, chạm vào món để sửa nhanh
-        </span>
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          <BatchPill
+            active={activeBatchId === ALL_BATCHES}
+            icon={<Layers className="h-3.5 w-3.5" />}
+            label="Tất cả đơn"
+            count={orders.length}
+            onClick={() => onSelectBatch(ALL_BATCHES)}
+          />
+          {batches.map((b) => (
+            <BatchPill
+              key={b.id}
+              active={activeBatchId === b.id}
+              icon={BATCH_ICON[b.kind]}
+              label={b.label}
+              count={b.count}
+              onClick={() => onSelectBatch(b.id)}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* Row 3: Full-Width Responsive 3-Column Order Grid (Zero Empty Void!) */}
+      {/* Bộ lọc trạng thái + điểm nhận */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {statusPills
+            .filter((p) => p.id === "ALL" || p.count > 0)
+            .map((p) => {
+              const active = statusFilter === p.id;
+              const toneCls =
+                p.tone === "red"
+                  ? "border-rose-300 text-[#E11D48] bg-rose-50"
+                  : p.tone === "amber"
+                    ? "border-amber-200 text-amber-800 bg-amber-50"
+                    : p.tone === "slate"
+                      ? "border-slate-300 text-slate-700 bg-slate-100"
+                      : "border-slate-200 text-[#6B7280] bg-white";
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setStatusFilter(p.id)}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                    active ? "border-[#A50064] bg-[#A50064] text-white" : `${toneCls} hover:brightness-95`
+                  }`}
+                >
+                  {p.label} ({p.count})
+                </button>
+              );
+            })}
+        </div>
+        {zones.length > 1 && (
+          <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280]">
+            Điểm nhận
+            <select
+              value={zoneFilter}
+              onChange={(e) => setZoneFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-[#1A0512] outline-none cursor-pointer"
+            >
+              <option value="ALL">Tất cả ({zones.length})</option>
+              {zones.map((z) => (
+                <option key={z} value={z}>
+                  {z}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
       {isParsing ? (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 rounded-xl bg-blue-50 border border-[#5CA9FB]/40 px-3.5 py-2 text-xs font-bold text-[#3B82F6]">
+          <div className="flex items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50 px-3.5 py-2 text-xs font-bold text-[#3B82F6]">
             <span className="animate-twinkle text-sm">✦</span>
-            <span>
-              Tin Ting AI đang bóc tách đơn &amp; gom theo điểm nhận (Sảnh / Rào
-              cổng / Tòa)...
-            </span>
-            <span className="animate-twinkle-delayed text-xs">✦</span>
+            AI đang tách đơn và gom theo điểm nhận...
           </div>
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((k) => (
-              <div
-                key={k}
-                className="h-36 rounded-2xl animate-shimmer border border-slate-200/60"
-              />
+            {[1, 2, 3].map((k) => (
+              <div key={k} className="h-40 rounded-2xl animate-shimmer border border-slate-200/60" />
             ))}
           </div>
         </div>
+      ) : visibleOrders.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-[#6B7280]">
+          {batchOrders.length === 0
+            ? activeBatch
+              ? `Đợt “${activeBatch.label}” chưa có đơn nào.`
+              : "Chưa có đơn nào. Bấm “Thêm đơn” hoặc bóc comment từ một bài viết ở tab Cộng đồng."
+            : "Không có đơn nào khớp bộ lọc."}
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-          {filteredOrders.map((order) => (
+          {visibleOrders.map((order) => (
             <OrderCard
               key={order.id}
               order={order}
+              customerFlag={flagFor(order)}
               isSimulating={simulatingId === order.id}
+              isCollectingCash={collectingId === order.id}
+              isBusy={busyId === order.id}
               onSimulateBankTransfer={handleSimulateBankTransfer}
-              onOpenPaymentLink={onOpenBuyerLink}
               onOpenReminder={setReminderOrder}
+              onSendQR={setQrOrder}
+              onCollectCash={handleCollectCash}
+              onMarkBoom={handleMarkBoom}
+              onMarkDelivered={handleMarkDelivered}
+              onUpdateFlagNote={handleUpdateFlagNote}
               onUpdateItem={handleUpdateItem}
             />
           ))}
         </div>
       )}
 
-      <ReminderModal
-        order={reminderOrder}
-        onClose={() => setReminderOrder(null)}
-      />
+      <ReminderModal order={reminderOrder} onClose={() => setReminderOrder(null)} />
+      <SendQRModal order={qrOrder} onClose={() => setQrOrder(null)} />
     </div>
+  );
+}
+
+function BatchPill({
+  active,
+  icon,
+  label,
+  count,
+  onClick,
+}: {
+  active: boolean;
+  icon: React.ReactNode;
+  label: string;
+  count: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      className={`inline-flex max-w-[260px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+        active
+          ? "border-[#A50064] bg-[#A50064]/8 text-[#A50064]"
+          : "border-slate-200 bg-white text-[#4B5563] hover:border-slate-300 hover:text-[#1A0512]"
+      }`}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+      <span
+        className={`rounded-full px-1.5 text-[10px] font-bold ${
+          active ? "bg-[#A50064] text-white" : "bg-slate-100 text-[#6B7280]"
+        }`}
+      >
+        {count}
+      </span>
+    </button>
   );
 }

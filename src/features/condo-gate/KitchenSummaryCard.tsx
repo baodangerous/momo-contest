@@ -14,13 +14,16 @@ interface KitchenSummaryCardProps {
 }
 
 export function KitchenSummaryCard({
-  orders,
+  orders: allOrders,
   isStorming = false,
   onRunWebhookStorm,
 }: KitchenSummaryCardProps) {
+  // Đơn khách bom không tính vào món cần nấu và tiền dự thu
+  const orders = allOrders.filter((o) => o.status !== "BOOMED");
   const badges = aggregateKitchenItems(orders);
   const totalRevenue = orders.reduce((s, o) => s + o.totalAmount, 0);
   const paidRevenue = orders.reduce((s, o) => s + o.paidAmount, 0);
+  const cashRevenue = orders.reduce((s, o) => s + (o.cashAmount ?? 0), 0);
   const paidCount = orders.filter(
     (o) =>
       o.status === "PAID" ||
@@ -59,6 +62,12 @@ export function KitchenSummaryCard({
             <div className="mt-0.5 text-xs text-pink-100/85">
               Dự thu <CountUpNumber value={totalRevenue} /> • {paidCount}/
               {orders.length} đơn khớp
+              {cashRevenue > 0 && (
+                <>
+                  {" "}
+                  • Tiền mặt <CountUpNumber value={cashRevenue} />
+                </>
+              )}
             </div>
           </div>
 
@@ -71,7 +80,7 @@ export function KitchenSummaryCard({
               icon={<Zap className="h-3.5 w-3.5 text-[#A50064]" />}
               onClick={onRunWebhookStorm}
             >
-              Bão Webhook ({Math.min(10, unpaidCount)})
+              Giả lập tiền về ({Math.min(10, unpaidCount)})
             </Button>
           )}
         </div>
@@ -121,7 +130,7 @@ export function KitchenSummaryCard({
           <div className="flex flex-wrap gap-1.5">
             {badges.map((b) => (
               <span
-                key={`${b.isNote ? "n" : "d"}-${b.label}`}
+                key={`${b.isNote ? "n" : "d"}-${b.label}-${b.unit ?? ""}`}
                 className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold ${
                   b.isNote
                     ? "bg-amber-50 text-amber-800 border border-amber-200"

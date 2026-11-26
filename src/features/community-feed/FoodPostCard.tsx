@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import {
+  ArrowRight,
+  CheckCircle2,
   Clock,
   MapPin,
   MessageCircle,
@@ -18,15 +20,23 @@ import type { FoodPost } from "./types";
 
 interface FoodPostCardProps {
   post: FoodPost;
+  orderCount: number;
+  parsedCommentIds: string[];
   onAddComment: (postId: string, author: string, text: string) => void;
-  onSyncCommentsToKitchen: (post: FoodPost) => void;
+  onOpenOrders: (post: FoodPost) => void;
+  onSendToKitchen: (post: FoodPost) => void;
 }
 
 export function FoodPostCard({
   post,
+  orderCount,
+  parsedCommentIds,
   onAddComment,
-  onSyncCommentsToKitchen,
+  onOpenOrders,
+  onSendToKitchen,
 }: FoodPostCardProps) {
+  const parsed = new Set(parsedCommentIds);
+  const pendingCount = post.comments.filter((c) => !parsed.has(c.id)).length;
   const [author, setAuthor] = useState("Cư dân mới");
   const [commentText, setCommentText] = useState("");
 
@@ -42,7 +52,12 @@ export function FoodPostCard({
       <div>
         {/* Food Photo or Gradient Visual Banner */}
         <div
-          className={`relative h-48 w-full overflow-hidden bg-gradient-to-br ${post.accentGradient}`}
+          role="button"
+          tabIndex={0}
+          title="Xem tất cả đơn của bài viết này"
+          onClick={() => onOpenOrders(post)}
+          onKeyDown={(e) => e.key === "Enter" && onOpenOrders(post)}
+          className={`relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br ${post.accentGradient}`}
         >
           {post.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -70,7 +85,7 @@ export function FoodPostCard({
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#EF4444] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                 <ShieldAlert className="h-3.5 w-3.5" />
-                Mới • Nên bật Escrow
+                Người bán mới
               </span>
             )}
           </div>
@@ -93,9 +108,34 @@ export function FoodPostCard({
             </span>
           </div>
 
-          <h3 className="text-sm font-extrabold text-[#1A0512] leading-snug line-clamp-2">
+          <button
+            type="button"
+            onClick={() => onOpenOrders(post)}
+            className="block text-left text-sm font-extrabold text-[#1A0512] leading-snug line-clamp-2 hover:text-[#A50064] cursor-pointer"
+          >
             {post.title}
-          </h3>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenOrders(post)}
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+              orderCount > 0
+                ? "bg-[#A50064]/8 text-[#A50064] hover:bg-[#A50064]/12"
+                : "bg-slate-50 text-[#6B7280] hover:bg-slate-100"
+            }`}
+          >
+            <span>
+              {orderCount > 0
+                ? `${orderCount} đơn đã bóc từ bài này`
+                : "Chưa bóc đơn nào từ bài này"}
+              {pendingCount > 0 && orderCount > 0 && ` · ${pendingCount} comment mới chưa bóc`}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              Xem đơn
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </button>
 
           {/* Menu Pills */}
           <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -117,14 +157,16 @@ export function FoodPostCard({
                 <MessageCircle className="h-3.5 w-3.5" />
                 Bình luận đặt món ({post.comments.length})
               </span>
-              {post.comments.length > 0 && (
+              {pendingCount > 0 && (
                 <Button
                   variant="ai"
                   size="sm"
                   icon={<Sparkles className="h-3.5 w-3.5" />}
-                  onClick={() => onSyncCommentsToKitchen(post)}
+                  onClick={() => onSendToKitchen(post)}
                 >
-                  Bóc {post.comments.length} đơn sang Bếp AI
+                  {orderCount > 0
+                    ? `Bóc thêm ${pendingCount} comment mới`
+                    : `Bóc ${pendingCount} comment thành đơn`}
                 </Button>
               )}
             </div>
@@ -140,9 +182,17 @@ export function FoodPostCard({
                     key={c.id}
                     className="rounded-xl bg-slate-50 border border-slate-200/70 px-2.5 py-1.5 text-xs"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[#1A0512]">{c.author}</span>
-                      <span className="text-[10px] text-[#6B7280]">{c.time}</span>
+                      <span className="inline-flex items-center gap-1.5 text-[10px] text-[#6B7280]">
+                        {parsed.has(c.id) && (
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-3 w-3" />
+                            đã thành đơn
+                          </span>
+                        )}
+                        {c.time}
+                      </span>
                     </div>
                     <p className="mt-0.5 text-[#374151]">{c.text}</p>
                   </div>

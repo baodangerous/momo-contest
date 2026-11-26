@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
       ...existingOrder,
       paidAmount: reconciliation.totalPaid,
       status: reconciliation.newOrderStatus,
+      paymentMethod: "BANK_TRANSFER" as const,
       lastSenderName: senderName,
       updatedAt: new Date().toISOString(),
     };

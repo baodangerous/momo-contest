@@ -1,4 +1,4 @@
-import type { PrivacyMaskResult } from "@/types/khop";
+import type { DeliveryContact, PrivacyMaskResult } from "@/types/khop";
 
 /**
  * Privacy-by-Design Module (Client-Side PII Masking)
@@ -70,4 +70,34 @@ export function maskForDisplay(value: string, type: "phone" | "room"): string {
   const trimmed = value.trim();
   if (trimmed.length <= 3) return "***";
   return `${trimmed.slice(0, 2)}***${trimmed.slice(-1)}`;
+}
+
+/** Tách phòng/tầng/hẻm và SĐT từ một comment gốc (chạy trên trình duyệt người bán). */
+export function extractDeliveryContact(comment: string): DeliveryContact | undefined {
+  const { tokenMap } = maskPIIBeforeAI(comment);
+  const phones: string[] = [];
+  const rooms: string[] = [];
+  for (const [token, original] of Object.entries(tokenMap)) {
+    if (token.startsWith("[PHONE_MASKED_")) phones.push(original.trim());
+    else rooms.push(original.trim());
+  }
+  if (phones.length === 0 && rooms.length === 0) return undefined;
+  return {
+    phone: phones[0],
+    room: rooms.length > 0 ? rooms.join(", ") : undefined,
+  };
+}
+
+/**
+ * Server chỉ lưu comment đã che PII. Trên trình duyệt người bán, khôi phục lại
+ * bản gốc và thông tin giao hàng (phòng, SĐT) — dữ liệu gốc không rời khỏi máy người bán.
+ */
+export function restoreOriginalComments<
+  T extends { rawComment?: string; delivery?: DeliveryContact }
+>(orders: T[], tokenMap: Record<string, string>): T[] {
+  return orders.map((o) => {
+    if (!o.rawComment) return o;
+    const original = unmaskPIIOnClient(o.rawComment, tokenMap);
+    return { ...o, rawComment: original, delivery: extractDeliveryContact(original) };
+  });
 }

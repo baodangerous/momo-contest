@@ -8,11 +8,17 @@ import { FoodPostCard } from "./FoodPostCard";
 import { INITIAL_COMMUNITY_POSTS, type FoodPost } from "./types";
 
 interface CommunityFeedViewProps {
-  onSendCommentsToKitchen: (rawCommentsText: string, postTitle: string) => void;
+  orderCounts: Record<string, number>;
+  parsedCommentIds: Record<string, string[]>;
+  onOpenPostOrders: (post: FoodPost) => void;
+  onSendPostToKitchen: (post: FoodPost) => void;
 }
 
 export function CommunityFeedView({
-  onSendCommentsToKitchen,
+  orderCounts,
+  parsedCommentIds,
+  onOpenPostOrders,
+  onSendPostToKitchen,
 }: CommunityFeedViewProps) {
   const [posts, setPosts] = useState<FoodPost[]>(INITIAL_COMMUNITY_POSTS);
   const [showComposer, setShowComposer] = useState(false);
@@ -38,13 +44,6 @@ export function CommunityFeedView({
     );
   };
 
-  const handleSyncToKitchen = (post: FoodPost) => {
-    const rawText = post.comments
-      .map((c) => `${c.author}: ${c.text}`)
-      .join("\n");
-    onSendCommentsToKitchen(rawText, post.shopName);
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs">
@@ -57,8 +56,8 @@ export function CommunityFeedView({
               Cộng đồng Đặt món Cư dân &amp; KTX
             </h2>
             <p className="text-xs text-[#6B7280]">
-              Đăng bài gom kèm ảnh món thật • Bình luận đặt ngay • 1 chạm đẩy
-              sang Bếp AI tự khớp VietQR
+              Bấm vào một bài để xem tất cả đơn của bài đó. Comment mới thì bấm
+              “Bóc thêm” để cộng vào đơn cũ.
             </p>
           </div>
         </div>
@@ -85,8 +84,11 @@ export function CommunityFeedView({
           <FoodPostCard
             key={post.id}
             post={post}
+            orderCount={orderCounts[post.id] ?? 0}
+            parsedCommentIds={parsedCommentIds[post.id] ?? []}
             onAddComment={handleAddComment}
-            onSyncCommentsToKitchen={handleSyncToKitchen}
+            onOpenOrders={onOpenPostOrders}
+            onSendToKitchen={onSendPostToKitchen}
           />
         ))}
       </div>

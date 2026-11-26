@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   total_amount INTEGER NOT NULL CHECK (total_amount >= 0),
   paid_amount INTEGER NOT NULL DEFAULT 0 CHECK (paid_amount >= 0),
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (
-    status IN ('PENDING', 'PAID', 'PARTIAL', 'OVERPAID', 'ESCROW_HELD', 'DELIVERED')
+    status IN ('PENDING', 'PAID', 'PARTIAL', 'OVERPAID', 'ESCROW_HELD', 'DELIVERED', 'BOOMED')
   ),
   confidence_min NUMERIC(3,2) NOT NULL DEFAULT 1.00,
   escrow_enabled BOOLEAN NOT NULL DEFAULT FALSE,
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
 CREATE TABLE IF NOT EXISTS public.transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
-  provider TEXT NOT NULL DEFAULT 'SEPAY' CHECK (provider IN ('SEPAY', 'CASSO', 'MOMO', 'DEMO')),
+  provider TEXT NOT NULL DEFAULT 'SEPAY' CHECK (provider IN ('SEPAY', 'CASSO', 'MOMO', 'DEMO', 'CASH')),
   external_tx_id TEXT UNIQUE,
   amount INTEGER NOT NULL CHECK (amount > 0),
   description TEXT NOT NULL,
@@ -55,6 +55,16 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   diff_amount INTEGER NOT NULL DEFAULT 0,
   raw_payload JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3b. CUSTOMER_FLAGS: Cảnh báo khách bom hàng, lưu theo tên khách đã chuẩn hóa
+CREATE TABLE IF NOT EXISTS public.customer_flags (
+  customer_key TEXT PRIMARY KEY,           -- VD: "meo u" (bỏ dấu, chữ thường)
+  display_name TEXT NOT NULL,              -- VD: "Mèo Ú"
+  boom_count INTEGER NOT NULL DEFAULT 1 CHECK (boom_count >= 0),
+  last_boom_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_order_code TEXT,
+  note TEXT                                -- Lưu ý của người bán cho lần mua sau
 );
 
 -- 4. EPHEMERAL_DELIVERY_INFO: Thẻ giao hàng tự hủy (Privacy-by-Design)

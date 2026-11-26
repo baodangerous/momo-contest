@@ -6,6 +6,7 @@ import {
   Lock,
   ShieldCheck,
   Sparkles,
+  UserX,
   XCircle,
 } from "lucide-react";
 import type { OrderStatus } from "@/types/khop";
@@ -48,6 +49,11 @@ const STATUS_CONFIG: Record<
     label: "Đã giao",
     className: "bg-emerald-100 text-emerald-800 border-emerald-300",
     icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+  },
+  BOOMED: {
+    label: "Bom hàng",
+    className: "bg-slate-700 text-white border-slate-700",
+    icon: <UserX className="h-3.5 w-3.5" />,
   },
 };
 
