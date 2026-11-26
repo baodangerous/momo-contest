@@ -1,6 +1,11 @@
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import { getSupabaseServerClient } from "@/lib/supabase";
-import type { EphemeralDeliveryInfo, Order, PaymentTransaction } from "@/types/khop";
+import type {
+  EphemeralDeliveryInfo,
+  GateType,
+  Order,
+  PaymentTransaction,
+} from "@/types/khop";
 
 interface MemoryStore {
   orders: Order[];
@@ -21,7 +26,7 @@ function getMemoryStore(): MemoryStore {
   return globalForStore.__KHOP_STORE__;
 }
 
-export async function listOrders(gateType?: "CONDO" | "COUNTER"): Promise<Order[]> {
+export async function listOrders(gateType?: GateType): Promise<Order[]> {
   const supabase = getSupabaseServerClient();
   if (supabase) {
     let query = supabase

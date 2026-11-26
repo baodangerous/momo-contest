@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  buildPrivacySafeTTSMessage,
-  extractOrderCodeFromMemo,
-  reconcilePayment,
-} from "@/lib/core-engine";
+import { extractOrderCodeFromMemo, reconcilePayment } from "@/lib/core-engine";
 import {
   findOrderByCode,
   recordTransactionAndUpdateOrder,
@@ -114,21 +110,12 @@ export async function POST(request: NextRequest) {
 
     await recordTransactionAndUpdateOrder(updatedOrder, transaction);
 
-    // Privacy-Safe TTS (NEVER contains customer name)
-    const ttsMessage = buildPrivacySafeTTSMessage(
-      existingOrder.buildingOrTable,
-      reconciliation.matchStatus,
-      amount,
-      reconciliation.diffAmount
-    );
-
     return NextResponse.json({
       ok: true,
       matched: true,
       order: updatedOrder,
       transaction,
       reconciliation,
-      ttsMessage,
     });
   } catch (err) {
     return NextResponse.json(

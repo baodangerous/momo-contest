@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Tin Ting — Tin nhắn thành Niềm tin, Tiền về tự Ting",
     description:
-      "Bóc đơn AI cho chung cư, KTX & quầy quán — tiền về tự khớp đúng đơn, đủ số.",
+      "Bóc đơn AI cho người bán online trong nhóm chung cư, KTX — tiền về tự khớp đúng đơn, đủ số.",
   },
 };
 

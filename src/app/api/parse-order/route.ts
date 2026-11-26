@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { generateOrderCode } from "@/lib/core-engine";
-import { COUNTER_MENU, COUNTER_SELLER, TRUSTED_SELLER } from "@/lib/demo-data";
+import { TRUSTED_SELLER } from "@/lib/demo-data";
 import {
   buildAgentGeminiPrompt,
   detectMerchantProfile,
@@ -74,7 +74,7 @@ function extractModifiers(lower: string): string[] {
 /**
  * Adaptive Hybrid Agent Parser
  * Understands FOOD_BOX, DRINK_CAFE, FRUIT_PRODUCE (kg/nửa ký/trái/thùng),
- * SNACK_GROCERY (hũ/bịch/lốc/chục), and COUNTER voice orders.
+ * and SNACK_GROCERY (hũ/bịch/lốc/chục).
  */
 function fallbackParseOrders(
   gateType: GateType,
@@ -82,71 +82,6 @@ function fallbackParseOrders(
   profile: MerchantProfile
 ): Order[] {
   const now = new Date().toISOString();
-
-  if (gateType === "COUNTER") {
-    const lower = rawText.toLowerCase();
-    const tableMatch = lower.match(/bàn\s*(\d+)|ban\s*(\d+)/i);
-    const tableNum = tableMatch ? tableMatch[1] || tableMatch[2] : "3";
-    const tableLabel = `Bàn ${tableNum}`;
-    const items: OrderItem[] = [];
-
-    const menuMatchers = [
-      { keywords: ["tái", "tai"], menu: COUNTER_MENU[0], unit: "tô" },
-      { keywords: ["đặc biệt", "dac biet"], menu: COUNTER_MENU[1], unit: "tô" },
-      { keywords: ["gà", "ga"], menu: COUNTER_MENU[2], unit: "tô" },
-      { keywords: ["trà đá", "tra da"], menu: COUNTER_MENU[3], unit: "ly" },
-      { keywords: ["quẩy", "quay"], menu: COUNTER_MENU[4], unit: "đĩa" },
-      { keywords: ["nước ngọt", "coca", "pepsi"], menu: COUNTER_MENU[5], unit: "lon" },
-    ];
-
-    for (const entry of menuMatchers) {
-      for (const kw of entry.keywords) {
-        const idx = lower.indexOf(kw);
-        if (idx !== -1) {
-          const prefix = lower.slice(Math.max(0, idx - 16), idx + kw.length);
-          const { qty, unit } = extractQtyAndUnit(prefix, entry.unit);
-          items.push({
-            id: `ci-${Date.now()}-${items.length}`,
-            name: entry.menu.name,
-            qty,
-            unit,
-            unitPrice: entry.menu.unitPrice,
-            confidence: 0.96,
-          });
-          break;
-        }
-      }
-    }
-
-    if (items.length === 0) {
-      items.push(
-        { id: `ci-${Date.now()}-0`, name: "Phở tái", qty: 2, unit: "tô", unitPrice: 45000, confidence: 0.95 },
-        { id: `ci-${Date.now()}-1`, name: "Trà đá", qty: 1, unit: "ly", unitPrice: 5000, confidence: 0.98 }
-      );
-    }
-
-    const totalAmount = Math.round(
-      items.reduce((sum, i) => sum + i.qty * i.unitPrice, 0)
-    );
-    return [
-      {
-        id: `ord-counter-${Date.now()}`,
-        sellerId: COUNTER_SELLER.id,
-        gateType: "COUNTER",
-        orderCode: generateOrderCode("COUNTER", tableLabel, Number(tableNum)),
-        customerAlias: tableLabel,
-        buildingOrTable: tableLabel,
-        items,
-        totalAmount,
-        paidAmount: 0,
-        status: "PENDING",
-        confidenceMin: Math.min(...items.map((i) => i.confidence)),
-        rawComment: rawText,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ];
-  }
 
   // Adaptive Condo / KTX / Multi-Venue Parser
   const lines = rawText
@@ -266,7 +201,7 @@ function fallbackParseOrders(
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const gateType: GateType = body.gateType === "COUNTER" ? "COUNTER" : "CONDO";
+    const gateType: GateType = "CONDO";
     const profilePreference: MerchantProfileId = body.merchantProfile || "AUTO";
     const maskedText: string = String(body.maskedText ?? "").trim();
     const imageBase64: string | undefined = body.imageBase64;
@@ -298,13 +233,7 @@ export async function POST(request: NextRequest) {
           generationConfig: { responseMimeType: "application/json" },
         });
 
-        const prompt =
-          gateType === "COUNTER"
-            ? `Bạn là AI bóc đơn cho Quầy quán (Phở tái 45000/tô, Phở đặc biệt 55000/tô, Phở gà 45000/tô, Trà đá 5000/ly, Quẩy nóng 10000/đĩa, Nước ngọt 15000/lon).
-Trả về JSON array:
-[{"customerAlias":"Bàn 3","buildingOrTable":"Bàn 3","items":[{"name":"Phở tái","qty":2,"unit":"tô","unitPrice":45000,"note":"","confidence":0.95}]}]
-Đầu vào: ${maskedText}`
-            : buildAgentGeminiPrompt(activeProfile, maskedText);
+        const prompt = buildAgentGeminiPrompt(activeProfile, maskedText);
 
         const parts: Array<
           string | { inlineData: { data: string; mimeType: string } }
@@ -325,7 +254,7 @@ Trả về JSON array:
 
         if (Array.isArray(rawArr) && rawArr.length > 0) {
           const now = new Date().toISOString();
-          let seq = gateType === "CONDO" ? 9 : 1;
+          let seq = 9;
           parsedOrders = rawArr.map((o, idx) => {
             const items: OrderItem[] = (o.items ?? []).map(
               (item: Partial<OrderItem>, iIdx: number) => ({
@@ -343,13 +272,11 @@ Trả về JSON array:
               items.reduce((sum, it) => sum + it.qty * it.unitPrice, 0)
             );
             const buildingOrTable = String(
-              o.buildingOrTable ||
-                (gateType === "COUNTER" ? "Bàn 3" : "Sảnh S2")
+              o.buildingOrTable || "Sảnh S2"
             );
             return {
               id: `ord-gm-${Date.now()}-${idx}`,
-              sellerId:
-                gateType === "COUNTER" ? COUNTER_SELLER.id : TRUSTED_SELLER.id,
+              sellerId: TRUSTED_SELLER.id,
               gateType,
               orderCode: generateOrderCode(gateType, buildingOrTable, seq++),
               customerAlias: String(o.customerAlias || buildingOrTable),

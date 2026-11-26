@@ -1,4 +1,4 @@
-export type GateType = "CONDO" | "COUNTER";
+export type GateType = "CONDO";
 
 export type OrderStatus =
   | "PENDING"
@@ -66,7 +66,7 @@ export interface Order {
   gateType: GateType;
   orderCode: string; // e.g. #S2-09, #B03
   customerAlias: string;
-  buildingOrTable: string; // e.g. Sảnh S2, Sảnh S1, Bàn 3
+  buildingOrTable: string; // Điểm nhận, e.g. Sảnh S2, Rào cổng sau Khu B
   items: OrderItem[];
   totalAmount: number;
   paidAmount: number;

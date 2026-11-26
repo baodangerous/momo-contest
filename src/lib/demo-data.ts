@@ -28,20 +28,6 @@ export const RISKY_SELLER: SellerProfile = {
   summaryText: "Người bán mới, 0 đơn giao thành công",
 };
 
-export const COUNTER_SELLER: SellerProfile = {
-  id: "seller-pho-quay",
-  name: "Phở Bò Gia Truyền 24h",
-  shopName: "Quầy Phở Bò & Trà Đá",
-  bankCode: "VCB",
-  accountNo: "0071000999888",
-  accountName: "PHAM VAN HUNG",
-  verifiedOrdersCount: 540,
-  activeMonths: 11,
-  activeBuildings: ["Quầy chính"],
-  trustLevel: "TRUSTED",
-  summaryText: "Quầy quán xác thực Tin Ting",
-};
-
 export const SAMPLE_CONDO_COMMENTS = `Mèo Ú: Sảnh S2 tầng 12 phòng 1204 cho 1 sườn bì chả + 1 trứng ốp la, không hành nha shop, sdt 0912345678
 Minh Khôi: Cổng chính Khu B phòng 405 lấy 2 sườn bì ít cơm nhé 0987654321
 Bố Gấu: Sảnh S2 căn 1502 đặt 1 sườn bì không hành + 1 canh chua
@@ -52,15 +38,6 @@ Ngọc Mai: Sảnh S2 1 sườn bì chả giao sảnh S2
 Hoàng Nam: Rào cổng sau Khu B 1 sườn bì + 1 trà tắc
 Thảo Vy: Lễ tân trệt lấy 1 phần cơm sườn thêm bì, gọi 0933112233
 Anh Đức: Tòa BA4 phòng 302 cho 1 sườn chả ít mỡ giao gấp`;
-
-export const COUNTER_MENU = [
-  { name: "Phở tái", unitPrice: 45000 },
-  { name: "Phở đặc biệt", unitPrice: 55000 },
-  { name: "Phở gà", unitPrice: 45000 },
-  { name: "Trà đá", unitPrice: 5000 },
-  { name: "Quẩy nóng", unitPrice: 10000 },
-  { name: "Nước ngọt", unitPrice: 15000 },
-];
 
 export const INITIAL_DEMO_CONDO_ORDERS: Order[] = [
   {

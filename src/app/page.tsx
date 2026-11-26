@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Building2, Radio, ShieldCheck, Store, Users } from "lucide-react";
+import { Building2, Radio, ShieldCheck, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SparkleField } from "@/components/ui/SparkleField";
@@ -12,9 +12,8 @@ import type { Order } from "@/types/khop";
 import { BuyerView } from "@/features/buyer-view/BuyerView";
 import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
 import { CondoGateView } from "@/features/condo-gate/CondoGateView";
-import { CounterGateView } from "@/features/counter-gate/CounterGateView";
 
-type TabId = "CONDO" | "COMMUNITY" | "BUYER" | "COUNTER";
+type TabId = "CONDO" | "COMMUNITY" | "BUYER";
 
 const TABS: Array<{
   id: TabId;
@@ -39,12 +38,6 @@ const TABS: Array<{
     label: "Người mua",
     shortLabel: "Người mua",
     icon: <ShieldCheck className="h-4 w-4" />,
-  },
-  {
-    id: "COUNTER",
-    label: "Quầy Voice",
-    shortLabel: "Quầy quán",
-    icon: <Store className="h-4 w-4" />,
   },
 ];
 
@@ -285,8 +278,6 @@ export default function TinTingAppPage() {
         {activeTab === "BUYER" && (
           <BuyerView selectedOrder={selectedBuyerOrder} />
         )}
-
-        {activeTab === "COUNTER" && <CounterGateView />}
       </main>
 
       {/* Dark Wine Footer Band */}

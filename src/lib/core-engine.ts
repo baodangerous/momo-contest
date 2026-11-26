@@ -8,8 +8,7 @@ import type {
 /**
  * Tin Ting Core Engine
  * Shared business logic for order code generation, dynamic VietQR,
- * payment reconciliation (exact / shortfall / overpayment), kitchen summary,
- * and privacy-safe TTS audio alerts.
+ * payment reconciliation (exact / shortfall / overpayment) and kitchen summary.
  */
 
 export function deriveZonePrefix(dropOffPoint: string): string {
@@ -41,24 +40,18 @@ export function deriveZonePrefix(dropOffPoint: string): string {
 }
 
 export function generateOrderCode(
-  gate: GateType,
-  zoneOrTable: string,
+  _gate: GateType,
+  dropOffPoint: string,
   sequence: number
 ): string {
   const seqStr = String(sequence).padStart(2, "0");
-  if (gate === "COUNTER") {
-    const tableMatch = zoneOrTable.match(/\d+/);
-    const tableNum = tableMatch ? tableMatch[0].padStart(2, "0") : seqStr;
-    return `#B${tableNum}`;
-  }
-
-  const prefix = deriveZonePrefix(zoneOrTable);
+  const prefix = deriveZonePrefix(dropOffPoint);
   return `#${prefix}-${seqStr}`;
 }
 
 /**
- * Extracts normalized order code (e.g. "#S2-09", "#RC-03", "#BA4-02", "#B03") from bank transfer memo.
- * Handles messy user memos like "NGUYEN THI HOA CK S2 09", "MOMO RC03", "ban 3 B03".
+ * Extracts normalized order code (e.g. "#S2-09", "#RC-03", "#BA4-02") from bank transfer memo.
+ * Handles messy user memos like "NGUYEN THI HOA CK S2 09", "MOMO RC03".
  */
 export function extractOrderCodeFromMemo(memo: string): string | null {
   const upper = memo.toUpperCase();
@@ -69,12 +62,6 @@ export function extractOrderCodeFromMemo(memo: string): string | null {
   );
   if (zoneMatch) {
     return `#${zoneMatch[1]}-${zoneMatch[2]}`;
-  }
-
-  // Pattern 2: Counter code like #B03, B03, B3
-  const counterMatch = upper.match(/(?:#|\b)B0?(\d{1,2})\b/);
-  if (counterMatch) {
-    return `#B${counterMatch[1].padStart(2, "0")}`;
   }
 
   return null;
@@ -221,31 +208,6 @@ export function aggregateKitchenItems(orders: Order[]): KitchenSummaryBadge[] {
     .map(([label, count]) => ({ label, count, isNote: true }));
 
   return [...dishBadges, ...noteBadges];
-}
-
-/**
- * Privacy-Safe TTS Generator (Gate 2 Audio Privacy Rule)
- * STRICTLY reads ONLY table/order code and amount. NEVER reads customer names.
- */
-export function buildPrivacySafeTTSMessage(
-  tableLabel: string,
-  matchStatus: MatchStatus,
-  receivedAmount: number,
-  diffAmount: number
-): string {
-  const safeTable = tableLabel.replace(/[^a-zA-ZÀ-ỹ0-9\s]/g, "").trim() || "Đơn hàng";
-  const toThousands = (val: number) => Math.round(Math.abs(val) / 1000);
-
-  if (matchStatus === "EXACT") {
-    return `${safeTable} đủ ${toThousands(receivedAmount)} nghìn`;
-  }
-  if (matchStatus === "SHORTFALL") {
-    return `Cảnh báo! ${safeTable} thiếu ${toThousands(diffAmount)} nghìn!`;
-  }
-  if (matchStatus === "OVERPAYMENT") {
-    return `${safeTable} dư ${toThousands(diffAmount)} nghìn`;
-  }
-  return `Nhận ${toThousands(receivedAmount)} nghìn chưa rõ mã đơn`;
 }
 
 /**

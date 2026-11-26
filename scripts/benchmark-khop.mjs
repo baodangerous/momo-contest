@@ -3,7 +3,7 @@
  * MoMo Khớp AI — Live Automated Stress-Test & Accuracy Benchmark
  * Runs against http://localhost:3000 to verify:
  *  1. Client-side PII Masking recall on 300+ Vietnamese comments
- *  2. /api/parse-order throughput & latency (Condo + Counter gates)
+ *  2. /api/parse-order throughput & latency
  *  3. /api/webhook/payment security (401 rejection on invalid x-api-key)
  *  4. /api/webhook/payment reconciliation accuracy (EXACT / SHORTFALL / OVERPAYMENT / UNMATCHED)
  */
@@ -33,9 +33,6 @@ async function main() {
   const condoCorpus = JSON.parse(
     fs.readFileSync(path.join(dataDir, "condo-comtam-corpus.json"), "utf8")
   );
-  const counterCorpus = JSON.parse(
-    fs.readFileSync(path.join(dataDir, "counter-voice-corpus.json"), "utf8")
-  );
 
   console.log(`\n=== Tin Ting Live Benchmark (${BASE_URL}) ===`);
 
@@ -58,7 +55,7 @@ async function main() {
   }
 
   console.log(
-    `[1/4] PII Masking Recall (${condoCorpus.length} comments):` +
+    `[1/3] PII Masking Recall (${condoCorpus.length} comments):` +
       `\n      • Phone numbers masked: ${caughtPhones}/${expectedPhones} (${((caughtPhones / expectedPhones) * 100).toFixed(1)}%)` +
       `\n      • Room numbers masked : ${caughtRooms}/${expectedRooms} (${((caughtRooms / expectedRooms) * 100).toFixed(1)}%)`
   );
@@ -83,27 +80,11 @@ async function main() {
   const parseMs = performance.now() - t0;
   const lowConfCount = parsedCondoOrders.filter((o) => o.confidenceMin < 0.8).length;
   console.log(
-    `[2/4] Condo Parse Stress-Test: ${parsedCondoOrders.length} orders parsed in ${parseMs.toFixed(0)}ms` +
+    `[2/3] Condo Parse Stress-Test: ${parsedCondoOrders.length} orders parsed in ${parseMs.toFixed(0)}ms` +
       ` (${(parsedCondoOrders.length / (parseMs / 1000)).toFixed(1)} orders/sec, ${lowConfCount} flagged low-confidence)`
   );
 
-  // 3. Counter Voice Gate Parse Benchmark (25 voice orders)
-  const tCounter = performance.now();
-  let counterOk = 0;
-  for (const row of counterCorpus.slice(0, 25)) {
-    const res = await fetch(`${BASE_URL}/api/parse-order`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gateType: "COUNTER", maskedText: row.transcript }),
-    });
-    const json = await res.json();
-    if (json.ok && json.orders?.[0]?.totalAmount > 0) counterOk++;
-  }
-  console.log(
-    `[3/4] Counter Voice Parse: ${counterOk}/25 voice orders parsed in ${(performance.now() - tCounter).toFixed(0)}ms`
-  );
-
-  // 4. Webhook Security & Reconciliation Storm
+  // 3. Webhook Security & Reconciliation Storm
   const unauthRes = await fetch(`${BASE_URL}/api/webhook/payment`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": "WRONG-KEY" },
@@ -149,7 +130,7 @@ async function main() {
   }
 
   console.log(
-    `[4/4] Webhook Security & Reconciliation Storm (20 txs in ${(performance.now() - tWh).toFixed(0)}ms):` +
+    `[3/3] Webhook Security & Reconciliation Storm (20 txs in ${(performance.now() - tWh).toFixed(0)}ms):` +
       `\n      • Unauthorized webhook rejected: HTTP ${unauthRes.status} (${unauthRes.status === 401 ? "PASS" : "FAIL"})` +
       `\n      • Match breakdown: EXACT=${stats.EXACT}, SHORTFALL=${stats.SHORTFALL}, OVERPAYMENT=${stats.OVERPAYMENT}, UNMATCHED=${stats.UNMATCHED}`
   );

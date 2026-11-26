@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * MoMo Khớp AI — High-Volume Realistic Vietnamese Dataset Generator
- * Generates noisy Condo/Dorm comments (with synthetic PII for masking tests),
- * Counter voice transcripts, and SePay/Casso/MoMo webhook payloads.
+ * Generates noisy Condo/Dorm comments (with synthetic PII for masking tests)
+ * and SePay/Casso/MoMo webhook payloads.
  *
  * Privacy-by-Design: Uses 100% synthetic names/phones/rooms (compliant with
  * Vietnam Decree 13/2023/ND-CP) combined with authentic Vietnamese food menus,
@@ -21,7 +21,6 @@ const args = Object.fromEntries(
   })
 );
 const CONDO_COUNT = Number(args.count || 300);
-const COUNTER_COUNT = Number(args.counter || 100);
 
 const ALIASES = [
   "Mèo Ú", "Bố Gấu", "Mẹ Bắp", "Minh Khôi", "Hà Linh", "Tuấn Anh", "Ngọc Mai",
@@ -93,14 +92,6 @@ const AMBIGUOUS_PHRASES = [
   "như cũ nha shop (không rõ có trứng ko)",
   "1 phần giống hôm qua nhé?",
   "lấy 1 suất thêm gì ngon ngon",
-];
-
-const COUNTER_PHRASES = [
-  "Bàn {t}, hai tô tái, một trà đá",
-  "Bàn {t}, 1 phở đặc biệt, 2 trà đá, 1 quẩy nóng",
-  "Bàn {t}, ba tô phở gà, hai nước ngọt",
-  "Bàn {t}, 2 tái, 1 đặc biệt, 2 quẩy nóng",
-  "Bàn {t}, một tô tái không hành, một trà đá",
 ];
 
 // Deterministic PRNG so datasets are reproducible
@@ -183,20 +174,6 @@ function generateCondoDataset(count, mode = "com_tam") {
   return records;
 }
 
-function generateCounterDataset(count) {
-  const records = [];
-  for (let i = 0; i < count; i++) {
-    const table = randInt(1, 20);
-    const transcript = pick(COUNTER_PHRASES).replace("{t}", String(table));
-    records.push({
-      id: `ds-counter-${i + 1}`,
-      table: `Bàn ${table}`,
-      transcript,
-    });
-  }
-  return records;
-}
-
 function generateWebhookStorm(orderCodes) {
   return orderCodes.map((entry, idx) => {
     const r = rand();
@@ -241,7 +218,6 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const condoComTam = generateCondoDataset(CONDO_COUNT, "com_tam");
 const ktxAnVat = generateCondoDataset(100, "ktx_an_vat");
-const counterVoice = generateCounterDataset(COUNTER_COUNT);
 const sampleWebhookCodes = condoComTam.slice(0, 60).map((r, i) => ({
   orderCode: `#${r.building.replace("Sảnh ", "")}-${String(i + 1).padStart(2, "0")}`,
   amount: r.expectedAmount,
@@ -253,12 +229,10 @@ const summary = {
   counts: {
     condoComTam: condoComTam.length,
     ktxAnVat: ktxAnVat.length,
-    counterVoice: counterVoice.length,
     webhookPayloads: webhookPayloads.length,
     totalRecords:
       condoComTam.length +
       ktxAnVat.length +
-      counterVoice.length +
       webhookPayloads.length,
   },
 };
@@ -270,10 +244,6 @@ fs.writeFileSync(
 fs.writeFileSync(
   path.join(outDir, "ktx-anvat-corpus.json"),
   JSON.stringify(ktxAnVat, null, 2)
-);
-fs.writeFileSync(
-  path.join(outDir, "counter-voice-corpus.json"),
-  JSON.stringify(counterVoice, null, 2)
 );
 fs.writeFileSync(
   path.join(outDir, "webhook-storm-corpus.json"),

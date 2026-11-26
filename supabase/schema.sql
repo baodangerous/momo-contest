@@ -22,14 +22,14 @@ CREATE TABLE IF NOT EXISTS public.sellers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. ORDERS: Đơn hàng chuẩn hóa từ Cổng 1 (Chung cư/KTX) & Cổng 2 (Quầy quán)
+-- 2. ORDERS: Đơn hàng chuẩn hóa từ nhóm chat Chung cư/KTX/Khu trọ
 CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   seller_id UUID REFERENCES public.sellers(id) ON DELETE CASCADE,
-  gate_type TEXT NOT NULL CHECK (gate_type IN ('CONDO', 'COUNTER')),
-  order_code TEXT NOT NULL UNIQUE, -- VD: #S2-09, #B03
-  customer_alias TEXT NOT NULL,    -- Nickname hiển thị (VD: Mèo Ú, Bàn 3)
-  building_or_table TEXT NOT NULL, -- VD: Sảnh S2, Sảnh S1, Bàn 3
+  gate_type TEXT NOT NULL CHECK (gate_type IN ('CONDO')),
+  order_code TEXT NOT NULL UNIQUE, -- VD: #S2-09, #RC-01
+  customer_alias TEXT NOT NULL,    -- Nickname hiển thị (VD: Mèo Ú)
+  building_or_table TEXT NOT NULL, -- Điểm nhận, VD: Sảnh S2, Rào cổng sau Khu B
   items JSONB NOT NULL DEFAULT '[]'::jsonb, -- [{ name, qty, unit_price, note, confidence }]
   total_amount INTEGER NOT NULL CHECK (total_amount >= 0),
   paid_amount INTEGER NOT NULL DEFAULT 0 CHECK (paid_amount >= 0),

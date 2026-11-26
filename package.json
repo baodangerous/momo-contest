@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "data:generate": "node scripts/generate-dataset.mjs --count=300 --counter=100",
+    "data:generate": "node scripts/generate-dataset.mjs --count=300",
     "data:benchmark": "node scripts/benchmark-khop.mjs"
   },
   "dependencies": {
