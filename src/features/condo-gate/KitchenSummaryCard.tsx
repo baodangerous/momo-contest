@@ -128,7 +128,10 @@ export function KitchenSummaryCard({
                     : "bg-slate-50 text-[#1A0512] border border-slate-200/90"
                 }`}
               >
-                <span className="font-black text-[#A50064]">{b.count}</span>
+                <span className="font-black text-[#A50064]">
+                  {b.count}
+                  {b.unit ? ` ${b.unit}` : ""}
+                </span>
                 <span>{b.label}</span>
               </span>
             ))}

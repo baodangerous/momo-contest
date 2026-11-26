@@ -143,7 +143,7 @@ export function OrderCard({
                     title="Chạm để sửa nhanh"
                   >
                     <span className="font-bold text-[#A50064] shrink-0">
-                      {item.qty}x
+                      {item.unit ? `${item.qty} ${item.unit}` : `${item.qty}x`}
                     </span>
                     <span className="font-semibold truncate">{item.name}</span>
                     {item.note && (

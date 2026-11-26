@@ -176,30 +176,45 @@ export function formatVNDShort(amount: number): string {
 export interface KitchenSummaryBadge {
   label: string;
   count: number;
+  unit?: string;
   isNote?: boolean;
 }
 
 /**
- * Aggregates total dishes to cook & special kitchen notes across all orders.
+ * Aggregates total items to prepare & special notes across all orders,
+ * preserving selling units (e.g. "2.5 kg Sầu riêng Ri6", "4 ly Trà sữa", "8 hộp Sườn bì").
  */
 export function aggregateKitchenItems(orders: Order[]): KitchenSummaryBadge[] {
-  const itemCounts = new Map<string, number>();
+  const itemCounts = new Map<string, { label: string; unit?: string; count: number }>();
   const noteCounts = new Map<string, number>();
 
   for (const order of orders) {
     for (const item of order.items) {
-      const key = item.name.trim();
-      itemCounts.set(key, (itemCounts.get(key) ?? 0) + item.qty);
+      const unit = item.unit?.trim();
+      const key = `${item.name.trim()}__${unit || ""}`;
+      const existing = itemCounts.get(key);
+      const nextCount = Number(((existing?.count ?? 0) + item.qty).toFixed(2));
+      itemCounts.set(key, {
+        label: item.name.trim(),
+        unit,
+        count: nextCount,
+      });
+
       if (item.note && item.note.trim()) {
         const noteKey = item.note.trim();
-        noteCounts.set(noteKey, (noteCounts.get(noteKey) ?? 0) + item.qty);
+        noteCounts.set(noteKey, Number(((noteCounts.get(noteKey) ?? 0) + item.qty).toFixed(2)));
       }
     }
   }
 
-  const dishBadges: KitchenSummaryBadge[] = Array.from(itemCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .map(([label, count]) => ({ label, count, isNote: false }));
+  const dishBadges: KitchenSummaryBadge[] = Array.from(itemCounts.values())
+    .sort((a, b) => b.count - a.count)
+    .map((entry) => ({
+      label: entry.label,
+      count: entry.count,
+      unit: entry.unit,
+      isNote: false,
+    }));
 
   const noteBadges: KitchenSummaryBadge[] = Array.from(noteCounts.entries())
     .sort((a, b) => b[1] - a[1])

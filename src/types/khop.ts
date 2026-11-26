@@ -16,9 +16,25 @@ export interface OrderItem {
   id: string;
   name: string;
   qty: number;
+  unit?: string; // VD: "phần", "hộp", "ly", "kg", "trái", "hũ", "bịch", "thùng", "chục"
   unitPrice: number;
   note?: string;
   confidence: number; // 0.0 - 1.0 (< 0.8 highlighted yellow)
+}
+
+export type MerchantProfileId =
+  | "AUTO"
+  | "FOOD_BOX"
+  | "DRINK_CAFE"
+  | "FRUIT_PRODUCE"
+  | "SNACK_GROCERY";
+
+export interface AgentAnalysisMeta {
+  profileId: Exclude<MerchantProfileId, "AUTO">;
+  profileName: string;
+  venueHint: string;
+  detectedUnits: string[];
+  autoDetected: boolean;
 }
 
 export interface SellerProfile {

@@ -1,14 +1,20 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Layers, MessageSquareText, Sparkles, Wand2 } from "lucide-react";
+import { Bot, Layers, MessageSquareText, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { AIBadge, PrivacyShieldBadge } from "@/components/ui/StatusBadge";
 import { SAMPLE_CONDO_COMMENTS } from "@/lib/demo-data";
+import { MERCHANT_PROFILES } from "@/lib/merchant-agent";
 import type { ExtractedFileData } from "@/lib/multidata-parser";
 import { maskPIIBeforeAI } from "@/lib/privacy";
-import type { Order, OrderItem } from "@/types/khop";
+import type {
+  AgentAnalysisMeta,
+  MerchantProfileId,
+  Order,
+  OrderItem,
+} from "@/types/khop";
 import { KitchenSummaryCard } from "./KitchenSummaryCard";
 import { MultiDataDropzone } from "./MultiDataDropzone";
 import { OrderCard } from "./OrderCard";
@@ -39,6 +45,9 @@ export function CondoGateView({
   onOpenBuyerLink,
 }: CondoGateViewProps) {
   const [inputMode, setInputMode] = useState<"TEXT" | "MULTIDATA">("TEXT");
+  const [merchantProfile, setMerchantProfile] =
+    useState<MerchantProfileId>("AUTO");
+  const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
   const [rawInput, setRawInput] = useState("");
   const [activeFile, setActiveFile] = useState<ExtractedFileData | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -80,9 +89,11 @@ export function CondoGateView({
 
   const runParse = async (
     textToParse: string,
-    overrideFile?: ExtractedFileData | null
+    overrideFile?: ExtractedFileData | null,
+    overrideProfile?: MerchantProfileId
   ) => {
     const fileObj = overrideFile !== undefined ? overrideFile : activeFile;
+    const profileToUse = overrideProfile ?? merchantProfile;
     const combinedText = textToParse || fileObj?.textContent || "";
     const isImg = fileObj?.kind === "IMAGE" && fileObj.base64Data;
     const isAudio = fileObj?.kind === "AUDIO" && fileObj.base64Data;
@@ -96,6 +107,7 @@ export function CondoGateView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           gateType: "CONDO",
+          merchantProfile: profileToUse,
           maskedText,
           imageBase64: isImg ? fileObj.base64Data!.split(",")[1] : undefined,
           imageMimeType: isImg ? fileObj.mimeType : undefined,
@@ -106,15 +118,29 @@ export function CondoGateView({
       const data = await res.json();
       if (data.ok && Array.isArray(data.orders)) {
         onOrdersParsed(data.orders);
+        if (data.agentMeta) setAgentMeta(data.agentMeta);
         setActiveFilter("ALL");
+        const detectedLabel = data.agentMeta
+          ? ` [${data.agentMeta.profileName}]`
+          : "";
         showToast(
           fileObj
-            ? `Multi-Data AI [${fileObj.kind}] đã bóc ${data.orders.length} đơn (ẩn danh ${totalMasked} PII)`
-            : `AI đã bóc ${data.orders.length} đơn (ẩn danh ${totalMasked} thông tin PII)`
+            ? `AI Agent [${fileObj.kind}]${detectedLabel} đã bóc ${data.orders.length} đơn`
+            : `AI Agent${detectedLabel} đã bóc ${data.orders.length} đơn (ẩn danh ${totalMasked} PII)`
         );
       }
     } finally {
       setIsParsing(false);
+    }
+  };
+
+  const handleSelectMerchantProfile = (id: MerchantProfileId) => {
+    setMerchantProfile(id);
+    if (id !== "AUTO") {
+      const sample = MERCHANT_PROFILES[id].sampleComments;
+      setInputMode("TEXT");
+      setRawInput(sample);
+      runParse(sample, null, "AUTO"); // Let AUTO agent prove it auto-detects the domain & units!
     }
   };
 
@@ -302,6 +328,36 @@ export function CondoGateView({
               </div>
             </div>
 
+            {/* Adaptive AI Agent Shop & Unit Selector */}
+            <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3B82F6]">
+                <Bot className="h-3.5 w-3.5" />
+                Chỗ bán:
+              </span>
+              {(
+                [
+                  { id: "AUTO", label: "✦ Tự nhận diện" },
+                  { id: "FOOD_BOX", label: "Cơm (hộp/mẹt)" },
+                  { id: "DRINK_CAFE", label: "Trà sữa (ly/chai)" },
+                  { id: "FRUIT_PRODUCE", label: "Trái cây (kg/trái)" },
+                  { id: "SNACK_GROCERY", label: "Ăn vặt (hũ/chục)" },
+                ] as Array<{ id: MerchantProfileId; label: string }>
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleSelectMerchantProfile(m.id)}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    merchantProfile === m.id
+                      ? "bg-[#3B82F6] text-white shadow-2xs"
+                      : "bg-slate-100 text-[#4B5563] hover:bg-blue-50 hover:text-[#3B82F6]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
             {inputMode === "MULTIDATA" ? (
               <MultiDataDropzone
                 activeFile={activeFile}
@@ -386,6 +442,36 @@ export function CondoGateView({
           />
         </div>
       </div>
+
+      {agentMeta && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-blue-50 via-white to-pink-50/60 border border-[#5CA9FB]/45 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#3B82F6] px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <Bot className="h-3.5 w-3.5" />
+              {agentMeta.autoDetected ? "AI Agent Tự nhận diện" : "Chế độ"}
+            </span>
+            <span className="font-extrabold text-[#1A0512]">
+              {agentMeta.profileName}
+            </span>
+            <span className="text-[#6B7280] hidden sm:inline">
+              • {agentMeta.venueHint}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-[#6B7280]">
+              Đơn vị:
+            </span>
+            {agentMeta.detectedUnits.map((u) => (
+              <span
+                key={u}
+                className="rounded-md bg-white border border-blue-200 px-2 py-0.5 font-mono text-[11px] font-bold text-[#3B82F6]"
+              >
+                {u}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-md flex items-center justify-between">
