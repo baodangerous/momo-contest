@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="55%" stop-color="#F5F3FF"/>
+      <stop offset="100%" stop-color="#FCE7F3"/>
+    </linearGradient>
+    <linearGradient id="bamboo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg2)"/>
+  <circle cx="120" cy="80" r="110" fill="#3B82F6" opacity="0.12"/>
+  <circle cx="530" cy="290" r="125" fill="#EC4899" opacity="0.14"/>
+  <!-- Bamboo Tray + Banana Leaf -->
+  <ellipse cx="320" cy="192" rx="166" ry="116" fill="url(#bamboo)" stroke="#B45309" stroke-width="5"/>
+  <ellipse cx="320" cy="192" rx="146" ry="98" fill="#15803D"/>
+  <ellipse cx="320" cy="192" rx="134" ry="88" fill="#16A34A"/>
+  <!-- Rice Vermicelli Cubes -->
+  <rect x="206" y="138" width="54" height="34" rx="10" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+  <rect x="218" y="178" width="54" height="34" rx="10" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+  <rect x="200" y="216" width="52" height="30" rx="10" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+  <!-- Golden Fried Tofu Cubes -->
+  <rect x="292" y="128" width="44" height="38" rx="9" fill="#F59E0B" stroke="#FEF3C7" stroke-width="2"/>
+  <rect x="344" y="134" width="44" height="38" rx="9" fill="#FBBF24" stroke="#FEF3C7" stroke-width="2"/>
+  <rect x="304" y="176" width="46" height="38" rx="9" fill="#D97706" stroke="#FEF3C7" stroke-width="2"/>
+  <!-- Crispy Spring Rolls -->
+  <rect x="366" y="182" width="66" height="22" rx="11" fill="#B45309" transform="rotate(-14 399 193)"/>
+  <rect x="362" y="212" width="66" height="22" rx="11" fill="#92400E" transform="rotate(-8 395 223)"/>
+  <!-- Dipping Sauce Bowl -->
+  <circle cx="310" cy="242" r="28" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="3"/>
+  <circle cx="310" cy="242" r="20" fill="#7C3AED" opacity="0.85"/>
+  <circle cx="316" cy="238" r="4" fill="#EF4444"/>
+  <!-- Peach Iced Tea Cup -->
+  <rect x="492" y="168" width="58" height="84" rx="14" fill="#FB923C" stroke="#FFFFFF" stroke-width="4"/>
+  <rect x="502" y="180" width="38" height="22" rx="6" fill="#FED7AA" opacity="0.65"/>
+  <line x1="528" y1="142" x2="518" y2="174" stroke="#A50064" stroke-width="5" stroke-linecap="round"/>
+</svg>
+

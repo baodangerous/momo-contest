@@ -28,7 +28,7 @@
 }
 
 body {
-  background-color: var(--bg-main);
+  background: linear-gradient(180deg, #fff5fa 0%, #f8fafc 32%, #f4f7ff 100%);
   color: var(--text-dark);
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;

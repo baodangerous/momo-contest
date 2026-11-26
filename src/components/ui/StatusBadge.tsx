@@ -20,8 +20,8 @@ const STATUS_CONFIG: Record<
   { label: string; className: string; icon: React.ReactNode }
 > = {
   PENDING: {
-    label: "Chờ trả",
-    className: "bg-slate-100 text-slate-700 border-slate-200",
+    label: "Chưa trả",
+    className: "bg-rose-50 text-[#E11D48] border-rose-300",
     icon: <Clock className="h-3.5 w-3.5" />,
   },
   PAID: {
@@ -30,8 +30,8 @@ const STATUS_CONFIG: Record<
     icon: <CheckCircle2 className="h-3.5 w-3.5" />,
   },
   PARTIAL: {
-    label: "Chuyển thiếu",
-    className: "bg-red-50 text-[#EF4444] border-red-200",
+    label: "Thiếu tiền!",
+    className: "bg-[#EF4444] text-white border-[#DC2626] shadow-xs",
     icon: <XCircle className="h-3.5 w-3.5" />,
   },
   OVERPAID: {

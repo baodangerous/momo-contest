@@ -1,9 +1,8 @@
 "use client";
 
 import React from "react";
-import { ChefHat, CheckCircle2, Zap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChefHat, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { CountUpNumber } from "@/components/ui/CountUpNumber";
 import { aggregateKitchenItems } from "@/lib/core-engine";
 import type { Order } from "@/types/khop";
@@ -29,85 +28,92 @@ export function KitchenSummaryCard({
       o.status === "DELIVERED"
   ).length;
   const unpaidCount = orders.filter((o) => o.status === "PENDING").length;
-  const lowConfCount = orders.filter((o) => o.confidenceMin < 0.8).length;
+  const shortfallCount = orders.filter((o) => o.status === "PARTIAL").length;
+  const alertTotal = unpaidCount + shortfallCount;
   const pct =
     totalRevenue > 0
       ? Math.min(100, Math.round((paidRevenue / totalRevenue) * 100))
       : 0;
 
   return (
-    <Card className="h-full flex flex-col justify-between border-[#A50064]/15 bg-gradient-to-br from-white via-white to-[#FDF2F8]/60">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A50064] text-white shadow-xs">
-              <ChefHat className="h-4.5 w-4.5" />
+    <div className="h-full flex flex-col justify-between rounded-3xl bg-white border border-pink-100 shadow-xs overflow-hidden">
+      {/* Dark Magenta Dashboard KPI Strip (Inspired by Official Prize Pool Card) */}
+      <div
+        className="p-5 text-white"
+        style={{
+          background:
+            "linear-gradient(135deg, #3B0322 0%, #7A0047 52%, #C90D6E 100%)",
+        }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-pink-200">
+              Doanh thu đã khớp
             </div>
-            <div>
-              <h3 className="text-sm font-extrabold text-[#1A0512]">
-                Tổng món cần nấu
-              </h3>
-              <p className="text-xs text-[#6B7280]">
-                {orders.length} đơn • Khớp {paidCount}/{orders.length}
-                {lowConfCount > 0 ? ` • ${lowConfCount} cần kiểm` : ""}
-              </p>
+            <div className="mt-1 text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-2">
+              <CountUpNumber value={paidRevenue} />
+              <span className="rounded-full bg-emerald-400/20 border border-emerald-300/40 px-2.5 py-0.5 text-xs font-extrabold text-emerald-200">
+                {pct}%
+              </span>
+            </div>
+            <div className="mt-0.5 text-xs text-pink-100/85">
+              Dự thu <CountUpNumber value={totalRevenue} /> • {paidCount}/
+              {orders.length} đơn khớp
             </div>
           </div>
 
           {unpaidCount > 0 && onRunWebhookStorm && (
             <Button
-              variant="success"
+              variant="outline"
               size="sm"
+              className="!bg-white !text-[#7A0047] !border-white hover:!bg-pink-50 font-extrabold shadow-sm"
               loading={isStorming}
-              icon={<Zap className="h-3.5 w-3.5" />}
+              icon={<Zap className="h-3.5 w-3.5 text-[#A50064]" />}
               onClick={onRunWebhookStorm}
             >
-              Bão Webhook ({Math.min(10, unpaidCount)} đơn)
+              Bão Webhook ({Math.min(10, unpaidCount)})
             </Button>
           )}
         </div>
 
-        {/* KPI Metrics Strip */}
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/70 px-3 py-2">
-            <div className="text-[11px] font-semibold text-emerald-800">
+        {/* High-Visibility Red Alert + Green Matched Pill Counters */}
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
+          <div
+            className={`rounded-2xl px-3 py-2 flex items-center justify-between ${
+              alertTotal > 0
+                ? "bg-[#EF4444]/90 text-white shadow-sm ring-1 ring-red-300/60"
+                : "bg-white/10 text-white/80"
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              Chưa trả / Thiếu
+            </span>
+            <span className="text-base font-black">{alertTotal}</span>
+          </div>
+
+          <div className="rounded-2xl bg-emerald-500/25 border border-emerald-300/35 px-3 py-2 flex items-center justify-between text-emerald-100">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
               Đã khớp tiền
-            </div>
-            <div className="mt-0.5 text-sm sm:text-base font-extrabold text-[#10B981] flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              <CountUpNumber value={paidRevenue} />
-            </div>
-          </div>
-          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
-            <div className="text-[11px] font-semibold text-[#6B7280]">
-              Tổng dự thu
-            </div>
-            <div className="mt-0.5 text-sm sm:text-base font-extrabold text-[#1A0512]">
-              <CountUpNumber value={totalRevenue} />
-            </div>
-          </div>
-          <div className="rounded-xl bg-pink-50/60 border border-pink-200/70 px-3 py-2">
-            <div className="text-[11px] font-semibold text-[#7A0047]">
-              Tỉ lệ khớp
-            </div>
-            <div className="mt-0.5 text-sm sm:text-base font-extrabold text-[#A50064]">
-              {pct}%
-            </div>
+            </span>
+            <span className="text-base font-black text-white">{paidCount}</span>
           </div>
         </div>
 
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 mb-3.5">
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#34D399] transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-[#34D399] to-[#5CA9FB] transition-all duration-500"
             style={{ width: `${pct}%` }}
           />
         </div>
       </div>
 
-      {/* Dish & Kitchen Note Pills */}
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] mb-1.5">
-          Bếp chuẩn bị
+      {/* Compact Kitchen Prep Chips */}
+      <div className="p-4">
+        <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280] mb-2">
+          <ChefHat className="h-3.5 w-3.5 text-[#A50064]" />
+          Tổng món cần nấu
         </div>
         {badges.length === 0 ? (
           <p className="text-xs text-[#6B7280]">Chưa có món nào.</p>
@@ -116,19 +122,19 @@ export function KitchenSummaryCard({
             {badges.map((b) => (
               <span
                 key={`${b.isNote ? "n" : "d"}-${b.label}`}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold ${
                   b.isNote
                     ? "bg-amber-50 text-amber-800 border border-amber-200"
-                    : "bg-white text-[#1A0512] border border-slate-200 shadow-2xs"
+                    : "bg-slate-50 text-[#1A0512] border border-slate-200/90"
                 }`}
               >
-                <span className="font-extrabold text-[#A50064]">{b.count}</span>
+                <span className="font-black text-[#A50064]">{b.count}</span>
                 <span>{b.label}</span>
               </span>
             ))}
           </div>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

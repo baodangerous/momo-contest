@@ -402,7 +402,7 @@ export function CondoGateView({
               id: b,
               label: `${b} (${orders.filter((o) => (o.buildingOrTable || "Sảnh S1") === b).length})`,
             })),
-            { id: "UNPAID", label: `Chờ trả (${unpaidCount})` },
+            { id: "UNPAID", label: `Chưa trả / Thiếu (${unpaidCount})` },
             { id: "PAID", label: `Đã trả (${paidCount})` },
             ...(lowConfCount > 0
               ? [{ id: "LOW_CONF", label: `Cần sửa (${lowConfCount})` }]
@@ -416,10 +416,14 @@ export function CondoGateView({
                 onClick={() => setActiveFilter(pill.id)}
                 className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
                   active
-                    ? "bg-[#A50064] text-white shadow-xs"
-                    : pill.id === "LOW_CONF"
-                      ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
-                      : "bg-white text-[#6B7280] border border-slate-200 hover:text-[#1A0512]"
+                    ? pill.id === "UNPAID"
+                      ? "bg-[#EF4444] text-white shadow-xs"
+                      : "bg-[#A50064] text-white shadow-xs"
+                    : pill.id === "UNPAID" && unpaidCount > 0
+                      ? "bg-rose-50 text-[#E11D48] border border-rose-300 hover:bg-rose-100"
+                      : pill.id === "LOW_CONF"
+                        ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+                        : "bg-white text-[#6B7280] border border-slate-200 hover:text-[#1A0512]"
                 }`}
               >
                 {pill.label}

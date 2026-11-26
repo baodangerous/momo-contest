@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1F5"/>
+      <stop offset="55%" stop-color="#FFE4E6"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <radialGradient id="plateShadow" cx="50%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#7A0047" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#7A0047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pork" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="55%" stop-color="#92400E"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg1)"/>
+  <circle cx="520" cy="70" r="110" fill="#F472B6" opacity="0.14"/>
+  <circle cx="110" cy="300" r="130" fill="#FB923C" opacity="0.14"/>
+  <ellipse cx="320" cy="202" rx="162" ry="118" fill="url(#plateShadow)"/>
+  <!-- Ceramic Plate -->
+  <ellipse cx="320" cy="186" rx="146" ry="104" fill="#FFFFFF" stroke="#FBCFE8" stroke-width="5"/>
+  <ellipse cx="320" cy="186" rx="118" ry="82" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+  <!-- Broken Rice Mound -->
+  <ellipse cx="268" cy="166" rx="58" ry="44" fill="#FFFFFF" stroke="#F3F4F6" stroke-width="2"/>
+  <circle cx="250" cy="156" r="4" fill="#10B981" opacity="0.75"/>
+  <circle cx="272" cy="148" r="3.5" fill="#10B981" opacity="0.75"/>
+  <circle cx="284" cy="164" r="3.5" fill="#10B981" opacity="0.75"/>
+  <!-- Grilled Pork Chop -->
+  <path d="M292 152 C324 114, 412 126, 416 172 C420 218, 356 238, 312 222 C282 210, 276 174, 292 152 Z" fill="url(#pork)"/>
+  <path d="M312 156 L392 148 M306 176 L402 168 M314 198 L392 190" stroke="#451A03" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+  <!-- Sunny-Side-Up Egg -->
+  <path d="M214 198 C206 176, 242 164, 266 178 C290 190, 296 226, 264 236 C234 244, 220 220, 214 198 Z" fill="#FFFFFF" stroke="#FDE68A" stroke-width="2"/>
+  <circle cx="250" cy="204" r="19" fill="#F59E0B"/>
+  <circle cx="244" cy="198" r="6" fill="#FEF3C7" opacity="0.8"/>
+  <!-- Fresh Tomato & Cucumber -->
+  <circle cx="386" cy="222" r="18" fill="#EF4444"/>
+  <circle cx="386" cy="222" r="12" fill="#FCA5A5" opacity="0.55"/>
+  <circle cx="348" cy="238" r="15" fill="#10B981"/>
+  <circle cx="348" cy="238" r="9" fill="#D1FAE5" opacity="0.65"/>
+  <!-- Fish Sauce Bowl -->
+  <circle cx="496" cy="242" r="34" fill="#FFFFFF" stroke="#FBCFE8" stroke-width="3"/>
+  <circle cx="496" cy="242" r="24" fill="#EA580C" opacity="0.85"/>
+  <circle cx="490" cy="238" r="3" fill="#EF4444"/>
+  <circle cx="504" cy="246" r="2.5" fill="#FEF3C7"/>
+</svg>
+

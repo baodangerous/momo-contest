@@ -60,19 +60,29 @@ export function OrderCard({
     setEditingItemId(null);
   };
 
+  const isShortfall = order.status === "PARTIAL";
+  const shortfall = Math.max(0, order.totalAmount - order.paidAmount);
+
   return (
     <div
       className={`flex flex-col justify-between rounded-2xl border p-3.5 transition-all duration-300 ${
-        order.status === "PARTIAL"
-          ? "bg-red-50/60 border-[#EF4444] animate-shake animate-pulse-danger"
+        isShortfall
+          ? "bg-red-50/80 border-2 border-[#EF4444] animate-shake animate-pulse-danger"
           : isPaid
             ? "bg-emerald-50/45 border-[#10B981] animate-match-pop"
             : order.confidenceMin < 0.8
-              ? "bg-amber-50/50 border-amber-300"
-              : "bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-xs"
+              ? "bg-amber-50/55 border-amber-300 border-l-4 border-l-[#F59E0B]"
+              : "bg-white border-rose-200/80 border-l-4 border-l-[#F43F5E] hover:shadow-xs"
       }`}
     >
       <div>
+        {isShortfall && (
+          <div className="mb-2 flex items-center justify-between rounded-xl bg-[#EF4444] px-2.5 py-1 text-[11px] font-extrabold text-white">
+            <span>⚠ CHUYỂN THIẾU {formatVND(shortfall)}</span>
+            <span>Đã trả {formatVND(order.paidAmount)}</span>
+          </div>
+        )}
+
         {/* Card Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -88,7 +98,10 @@ export function OrderCard({
               {order.customerAlias}
             </div>
           </div>
-          <StatusBadge status={order.status} />
+          <StatusBadge
+            status={order.status}
+            shortfallText={isShortfall ? `Thiếu ${formatVND(shortfall)}` : undefined}
+          />
         </div>
 
         {/* Items */}

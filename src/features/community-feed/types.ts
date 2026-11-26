@@ -33,7 +33,8 @@ export const INITIAL_COMMUNITY_POSTS: FoodPost[] = [
     description:
       "Sườn ướp mật ong nướng than hoa, nước mắm kẹo nhà làm. Cư dân bình luận món + điểm nhận bên dưới, Tin Ting tự tạo mã đơn & VietQR khớp tiền nha!",
     dropOffZone: "Sảnh S2 • Rào cổng sau Khu B",
-    cutoffTime: "Chốt đơn 11:15",
+    cutoffTime: "Chốt 11:15",
+    imageUrl: "/images/food-comtam.svg",
     accentGradient: "from-[#A50064] via-[#D81174] to-[#F59E0B]",
     menuItems: [
       { name: "Sườn bì", price: 40000 },
@@ -73,7 +74,8 @@ export const INITIAL_COMMUNITY_POSTS: FoodPost[] = [
     description:
       "Đậu chiên nóng ngay trước khi giao ra Hàng rào Khu A và Tòa BA4. Có mắm tôm hoặc nước mắm tỏi ớt riêng.",
     dropOffZone: "Hàng rào Khu A • Tòa BA4",
-    cutoffTime: "Chốt đơn 17:30",
+    cutoffTime: "Chốt 17:30",
+    imageUrl: "/images/food-bundau.svg",
     accentGradient: "from-[#3B82F6] via-[#7C3AED] to-[#E1147B]",
     menuItems: [
       { name: "Bún đậu đầy đủ", price: 45000 },

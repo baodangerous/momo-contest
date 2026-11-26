@@ -42,14 +42,14 @@ export function FoodPostCard({
       <div>
         {/* Food Photo or Gradient Visual Banner */}
         <div
-          className={`relative h-40 w-full overflow-hidden bg-gradient-to-br ${post.accentGradient}`}
+          className={`relative h-48 w-full overflow-hidden bg-gradient-to-br ${post.accentGradient}`}
         >
           {post.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={post.imageUrl}
               alt={post.title}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center text-white/90 p-4 text-center">
@@ -57,51 +57,45 @@ export function FoodPostCard({
               <span className="text-base font-extrabold tracking-tight">
                 {post.shopName}
               </span>
-              <span className="text-[11px] text-white/80 mt-0.5">
-                {post.dropOffZone}
-              </span>
             </div>
           )}
 
           {/* Top Floating Trust & Cutoff Badges */}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             {post.trustLevel === "TRUSTED" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/95 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/95 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Uy tín ({post.verifiedCount} đơn thật)
+                Uy tín • {post.verifiedCount} đơn
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EF4444] px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                 <ShieldAlert className="h-3.5 w-3.5" />
-                Người bán mới • Nên bật Escrow
+                Mới • Nên bật Escrow
               </span>
             )}
           </div>
 
-          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-white">
-            <Clock className="h-3 w-3" />
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#1A0512]/70 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-bold text-white">
+            <Clock className="h-3 w-3 text-[#F9A8D4]" />
             {post.cutoffTime}
           </span>
         </div>
 
-        {/* Post Body */}
+        {/* Post Body (Minimal Text, Visual First) */}
         <div className="p-4 space-y-2.5">
-          <div className="flex items-center justify-between text-[11px] text-[#6B7280]">
-            <span className="font-bold text-[#A50064]">{post.shopName}</span>
-            <span>{post.createdAt}</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-[#A50064] truncate">
+              {post.shopName}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-0.5 text-[11px] font-bold text-[#7A0047] shrink-0">
+              <MapPin className="h-3 w-3" />
+              {post.dropOffZone}
+            </span>
           </div>
 
-          <h3 className="text-sm font-extrabold text-[#1A0512] leading-snug">
+          <h3 className="text-sm font-extrabold text-[#1A0512] leading-snug line-clamp-2">
             {post.title}
           </h3>
-          <p className="text-xs text-[#6B7280] leading-relaxed">
-            {post.description}
-          </p>
-
-          <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#1A0512]">
-            <MapPin className="h-3.5 w-3.5 text-[#A50064]" />
-            Điểm giao: {post.dropOffZone}
-          </div>
 
           {/* Menu Pills */}
           <div className="flex flex-wrap gap-1.5 pt-0.5">
