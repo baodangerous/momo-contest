@@ -5,6 +5,7 @@ import { BarChart3, Building2, QrCode, Radio, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SparkleField } from "@/components/ui/SparkleField";
+import { TinTingLogo } from "@/components/ui/TinTingLogo";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import {
   extractDeliveryContact,
@@ -207,14 +208,9 @@ export default function TinTingAppPage() {
           <button
             type="button"
             onClick={() => setActiveTab("CONDO")}
-            className="flex items-center gap-2 cursor-pointer"
+            className="cursor-pointer"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#A50064] to-[#E1147B] text-sm font-black text-white shadow-xs">
-              TT
-            </div>
-            <span className="text-lg font-extrabold tracking-tight text-[#A50064]">
-              Tin Ting
-            </span>
+            <TinTingLogo variant="badge" size="md" showWordmark />
           </button>
 
           {/* Clean Center Tab Links with Magenta Active Underline */}
@@ -302,10 +298,13 @@ export default function TinTingAppPage() {
         />
 
         <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 sm:py-7">
-          <div className="space-y-2.5">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-techday-gradient">
-              Tin Ting
-            </h1>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3.5">
+              <TinTingLogo variant="white" size="lg" showWordmark={false} />
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+                Tin <span className="text-[#6FA0FF]">Ting</span>
+              </h1>
+            </div>
             <span className="badge-techday-glow inline-block rounded-full px-5 py-1.5 text-xs sm:text-sm font-bold shadow-xs">
               <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn &amp;
               Niềm tin <span className="mx-1 text-[#A50064]">✦</span>{" "}
@@ -358,12 +357,10 @@ export default function TinTingAppPage() {
       <footer className="mt-auto bg-[#2B0218] text-pink-100/80 border-t border-pink-900/60">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#A50064] to-[#E1147B] text-xs font-black text-white shadow-xs">
-              TT
-            </div>
+            <TinTingLogo variant="badge" size="sm" showWordmark={false} />
             <div>
               <div className="text-sm font-extrabold tracking-tight text-white">
-                Tin Ting
+                Tin <span className="text-[#6FA0FF]">Ting</span>
               </div>
               <div className="text-[11px] text-pink-200/70">
                 Phát triển bởi Đội Frozen III — Nguyễn Lê Bảo Đăng &amp; Lê Diễm Quỳnh Như
