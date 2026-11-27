@@ -84,6 +84,7 @@ export async function upsertOrders(newOrders: Order[]): Promise<Order[]> {
     await supabase.from("orders").upsert(
       newOrders.map((o) => ({
         order_code: o.orderCode,
+        comment_hash: o.commentHash ?? null,
         gate_type: o.gateType,
         customer_alias: o.customerAlias,
         building_or_table: o.buildingOrTable,
@@ -99,6 +100,90 @@ export async function upsertOrders(newOrders: Order[]): Promise<Order[]> {
   }
 
   return newOrders;
+}
+
+/**
+ * Kiểm tra comment_hash (SHA-256) đã tồn tại chưa để chống tạo trùng đơn
+ * khi chủ quán bấm bóc comment lần 2 trên cùng một bài đăng.
+ */
+export async function filterDuplicateOrdersByHash(
+  candidates: Order[]
+): Promise<{ uniqueOrders: Order[]; skippedCount: number }> {
+  const existingHashes = new Set<string>();
+  const store = getMemoryStore();
+  for (const o of store.orders) {
+    if (o.commentHash) existingHashes.add(o.commentHash);
+  }
+
+  const supabase = getSupabaseServerClient();
+  const hashesToCheck = candidates
+    .map((c) => c.commentHash)
+    .filter((h): h is string => Boolean(h));
+  if (supabase && hashesToCheck.length > 0) {
+    const { data } = await supabase
+      .from("orders")
+      .select("comment_hash")
+      .in("comment_hash", hashesToCheck);
+    if (data) {
+      for (const row of data) {
+        if (row.comment_hash) existingHashes.add(String(row.comment_hash));
+      }
+    }
+  }
+
+  const uniqueOrders: Order[] = [];
+  let skippedCount = 0;
+  for (const ord of candidates) {
+    if (ord.commentHash && existingHashes.has(ord.commentHash)) {
+      skippedCount += 1;
+      continue;
+    }
+    if (ord.commentHash) existingHashes.add(ord.commentHash);
+    uniqueOrders.push(ord);
+  }
+
+  return { uniqueOrders, skippedCount };
+}
+
+/**
+ * Kiểm tra gateway_transaction_id đã được ghi nhận chưa (Webhook Idempotency)
+ * để tránh trường hợp SePay/Casso retry webhook 2 lần làm cộng dồn doanh thu sai.
+ */
+export async function findTransactionByGatewayId(
+  gatewayTxId: string
+): Promise<PaymentTransaction | null> {
+  if (!gatewayTxId) return null;
+  const store = getMemoryStore();
+  const inMem = store.transactions.find(
+    (t) => t.gatewayTransactionId === gatewayTxId || t.externalTxId === gatewayTxId
+  );
+  if (inMem) return inMem;
+
+  const supabase = getSupabaseServerClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from("transactions")
+      .select("*")
+      .or(`gateway_transaction_id.eq.${gatewayTxId},external_tx_id.eq.${gatewayTxId}`)
+      .limit(1)
+      .maybeSingle();
+    if (data) {
+      return {
+        id: data.id,
+        orderId: data.order_id ?? undefined,
+        provider: data.provider,
+        gatewayTransactionId: data.gateway_transaction_id ?? data.external_tx_id,
+        externalTxId: data.external_tx_id ?? data.gateway_transaction_id,
+        amount: data.amount,
+        description: data.description,
+        senderName: data.sender_name ?? "",
+        matchStatus: data.match_status,
+        diffAmount: data.diff_amount ?? 0,
+        createdAt: data.created_at,
+      };
+    }
+  }
+  return null;
 }
 
 /**
@@ -167,6 +252,7 @@ export async function recordTransactionAndUpdateOrder(
 
     await supabase.from("transactions").insert({
       provider: tx.provider,
+      gateway_transaction_id: tx.gatewayTransactionId ?? tx.externalTxId,
       external_tx_id: tx.externalTxId,
       amount: tx.amount,
       description: tx.description,
@@ -187,6 +273,28 @@ export async function saveEphemeralDelivery(
   const order = store.orders.find((o) => o.id === orderId || o.orderCode === orderId);
   if (order) {
     order.ephemeralDelivery = info;
+  }
+
+  const supabase = getSupabaseServerClient();
+  if (supabase && order) {
+    const { data: dbOrder } = await supabase
+      .from("orders")
+      .select("id")
+      .eq("order_code", order.orderCode)
+      .maybeSingle();
+    if (dbOrder?.id) {
+      await supabase.from("ephemeral_delivery_info").upsert(
+        {
+          order_id: dbOrder.id,
+          room_number: info.roomNumber,
+          phone_number: info.phoneNumber,
+          delivery_note: info.deliveryNote ?? null,
+          expires_at: info.expiresAt,
+          is_purged: false,
+        },
+        { onConflict: "order_id" }
+      );
+    }
   }
   return info;
 }

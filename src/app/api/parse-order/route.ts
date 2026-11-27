@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { generateOrderCode } from "@/lib/core-engine";
+import { generateOrderCode, normalizeCustomerKey } from "@/lib/core-engine";
 import { TRUSTED_SELLER } from "@/lib/demo-data";
 import {
   buildAgentGeminiPrompt,
@@ -9,7 +10,11 @@ import {
   MERCHANT_PROFILES,
   type MerchantProfile,
 } from "@/lib/merchant-agent";
-import { assignUniqueOrderCodes, upsertOrders } from "@/lib/server-store";
+import {
+  assignUniqueOrderCodes,
+  filterDuplicateOrdersByHash,
+  upsertOrders,
+} from "@/lib/server-store";
 import type {
   GateType,
   MerchantProfileId,
@@ -246,7 +251,7 @@ export async function POST(request: NextRequest) {
       try {
         const genAI = new GoogleGenerativeAI(apiKey!);
         const model = genAI.getGenerativeModel({
-          model: "gemini-2.0-flash",
+          model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
           generationConfig: { responseMimeType: "application/json" },
         });
 
@@ -347,20 +352,39 @@ Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần 
           (imageBase64 ? visionDemoText : audioBase64 ? audioDemoText : ""),
         activeProfile
       );
-    const orders = await assignUniqueOrderCodes(
-      draftOrders.map((o) =>
-        batch
-          ? { ...o, batchId: batch.id, batchLabel: batch.label, batchKind: batch.kind }
-          : o
-      )
-    );
-    await upsertOrders(orders);
+    const postScope = String(body.postId ?? batch?.id ?? "direct");
+    const hashedDrafts = draftOrders.map((o) => {
+      const normalizedRaw = (o.rawComment || o.items.map((i) => `${i.qty}${i.name}`).join(","))
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+      const hashInput = `${postScope}|${normalizeCustomerKey(o.customerAlias)}|${normalizedRaw}`;
+      const commentHash = createHash("sha256").update(hashInput).digest("hex");
+      return batch
+        ? {
+            ...o,
+            commentHash,
+            batchId: batch.id,
+            batchLabel: batch.label,
+            batchKind: batch.kind,
+          }
+        : { ...o, commentHash };
+    });
+
+    const { uniqueOrders, skippedCount } =
+      await filterDuplicateOrdersByHash(hashedDrafts);
+
+    const orders = await assignUniqueOrderCodes(uniqueOrders);
+    if (orders.length > 0) {
+      await upsertOrders(orders);
+    }
 
     return NextResponse.json({
       ok: true,
       engine: engineUsed,
       agentMeta,
       orders,
+      skippedDuplicates: skippedCount,
     });
   } catch (err) {
     return NextResponse.json(

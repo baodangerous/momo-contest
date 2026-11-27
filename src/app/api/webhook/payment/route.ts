@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractOrderCodeFromMemo, reconcilePayment } from "@/lib/core-engine";
 import {
   findOrderByCode,
+  findTransactionByGatewayId,
   recordTransactionAndUpdateOrder,
 } from "@/lib/server-store";
 import type { PaymentTransaction } from "@/types/khop";
@@ -12,11 +13,17 @@ const EXPECTED_WEBHOOK_KEY =
 function verifyWebhookAuth(request: NextRequest): boolean {
   const apiKey = request.headers.get("x-api-key");
   const secureToken = request.headers.get("secure-token"); // Casso compatibility
-  const authHeader = request.headers.get("authorization"); // SePay "Apikey <key>"
+  const authHeader = request.headers.get("authorization"); // SePay "Apikey <key>" or "Bearer <key>"
 
   if (apiKey && apiKey === EXPECTED_WEBHOOK_KEY) return true;
   if (secureToken && secureToken === EXPECTED_WEBHOOK_KEY) return true;
-  if (authHeader && authHeader === `Apikey ${EXPECTED_WEBHOOK_KEY}`) return true;
+  if (
+    authHeader &&
+    (authHeader === `Apikey ${EXPECTED_WEBHOOK_KEY}` ||
+      authHeader === `Bearer ${EXPECTED_WEBHOOK_KEY}`)
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -46,8 +53,13 @@ export async function POST(request: NextRequest) {
     );
     const provider: PaymentTransaction["provider"] =
       body.provider ?? (body.transferAmount ? "SEPAY" : body.tid ? "CASSO" : "DEMO");
-    const externalTxId = String(
-      body.referenceCode ?? body.tid ?? body.txId ?? `TX-${Date.now()}`
+    const gatewayTransactionId = String(
+      body.gateway_transaction_id ??
+        body.gatewayTransactionId ??
+        body.referenceCode ??
+        body.tid ??
+        body.txId ??
+        `TX-${Date.now()}`
     );
 
     if (!amount || amount <= 0) {
@@ -55,6 +67,19 @@ export async function POST(request: NextRequest) {
         { error: "Invalid transfer amount" },
         { status: 400 }
       );
+    }
+
+    // Idempotency check: prevent SePay/Casso duplicate webhook retries from double-counting revenue
+    const duplicateTx = await findTransactionByGatewayId(gatewayTransactionId);
+    if (duplicateTx) {
+      return NextResponse.json({
+        ok: true,
+        matched: true,
+        duplicate: true,
+        gatewayTransactionId,
+        transaction: duplicateTx,
+        message: "Giao dịch đã được ghi nhận trước đó (Idempotent — chống cộng trùng doanh thu)",
+      });
     }
 
     const orderCode =
@@ -100,7 +125,8 @@ export async function POST(request: NextRequest) {
       orderId: existingOrder.id,
       orderCode: existingOrder.orderCode,
       provider,
-      externalTxId,
+      gatewayTransactionId,
+      externalTxId: gatewayTransactionId,
       amount,
       description,
       senderName,

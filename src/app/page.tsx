@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { BarChart3, Building2, Radio, Users } from "lucide-react";
+import { BarChart3, Building2, QrCode, Radio, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SparkleField } from "@/components/ui/SparkleField";
@@ -17,8 +17,9 @@ import type { FoodPost } from "@/features/community-feed/types";
 import { AnalyticsView } from "@/features/analytics/AnalyticsView";
 import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
 import { ALL_BATCHES, CondoGateView } from "@/features/condo-gate/CondoGateView";
+import { CustomerPayView } from "@/features/customer-pay/CustomerPayView";
 
-type TabId = "CONDO" | "COMMUNITY" | "ANALYTICS";
+type TabId = "CONDO" | "COMMUNITY" | "CUSTOMER" | "ANALYTICS";
 
 const TABS: Array<{
   id: TabId;
@@ -37,6 +38,12 @@ const TABS: Array<{
     label: "Cộng đồng",
     shortLabel: "Cộng đồng",
     icon: <Users className="h-4 w-4" />,
+  },
+  {
+    id: "CUSTOMER",
+    label: "Khách thanh toán",
+    shortLabel: "Thanh toán",
+    icon: <QrCode className="h-4 w-4" />,
   },
   {
     id: "ANALYTICS",
@@ -332,6 +339,13 @@ export default function TinTingAppPage() {
             parsedCommentIds={parsedCommentIds}
             onOpenPostOrders={handleOpenPostOrders}
             onSendPostToKitchen={handleSendPostToKitchen}
+          />
+        )}
+
+        {activeTab === "CUSTOMER" && (
+          <CustomerPayView
+            orders={condoOrders}
+            onOrderUpdated={handleOrderUpdated}
           />
         )}
 

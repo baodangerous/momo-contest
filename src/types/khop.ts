@@ -73,6 +73,7 @@ export interface Order {
   orderCode: string; // e.g. #S2-09, #RC-01
   customerAlias: string;
   buildingOrTable: string; // Điểm nhận, e.g. Sảnh S2, Rào cổng sau Khu B
+  commentHash?: string; // SHA-256(postId + customerAlias + rawText) chống trùng đơn
   items: OrderItem[];
   totalAmount: number;
   paidAmount: number;
@@ -124,6 +125,7 @@ export interface PaymentTransaction {
   orderId?: string;
   orderCode?: string;
   provider: "SEPAY" | "CASSO" | "MOMO" | "DEMO" | "CASH";
+  gatewayTransactionId?: string;
   externalTxId: string;
   amount: number;
   description: string;

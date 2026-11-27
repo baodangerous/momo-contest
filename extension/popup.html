@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #fff5fa;
+        color: #1a0512;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 800;
+        color: #a50064;
+        margin: 0 0 4px;
+      }
+      .sub {
+        font-size: 11px;
+        color: #6b7280;
+        margin: 0 0 12px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 10px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        font-size: 11px;
+        margin-bottom: 10px;
+      }
+      button {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #a50064, #e1147b);
+        color: #fff;
+        font-weight: 700;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      #status {
+        margin-top: 10px;
+        font-size: 11px;
+        line-height: 1.4;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="title">Tin Ting Extension</h1>
+    <p class="sub">1 nút đọc bình luận tab này, che SĐT/phòng &amp; đẩy về Bếp AI.</p>
+    <input id="endpoint" value="http://localhost:3000" placeholder="URL Tin Ting App" />
+    <button id="syncBtn">Đọc tab này &amp; Bóc đơn</button>
+    <div id="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>
+

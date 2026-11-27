@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   seller_id UUID REFERENCES public.sellers(id) ON DELETE CASCADE,
   gate_type TEXT NOT NULL CHECK (gate_type IN ('CONDO')),
   order_code TEXT NOT NULL UNIQUE, -- VD: #S2-09, #RC-01
+  comment_hash TEXT UNIQUE,        -- SHA-256(post_id + customer_alias + raw_text) chống tạo lặp đơn
   customer_alias TEXT NOT NULL,    -- Nickname hiển thị (VD: Mèo Ú)
   building_or_table TEXT NOT NULL, -- Điểm nhận, VD: Sảnh S2, Rào cổng sau Khu B
   items JSONB NOT NULL DEFAULT '[]'::jsonb, -- [{ name, qty, unit_price, note, confidence }]
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
   provider TEXT NOT NULL DEFAULT 'SEPAY' CHECK (provider IN ('SEPAY', 'CASSO', 'MOMO', 'DEMO', 'CASH')),
+  gateway_transaction_id TEXT UNIQUE, -- Mã giao dịch duy nhất từ SePay/Casso chống bắn webhook trùng 2 lần
   external_tx_id TEXT UNIQUE,
   amount INTEGER NOT NULL CHECK (amount > 0),
   description TEXT NOT NULL,
@@ -81,8 +83,10 @@ CREATE TABLE IF NOT EXISTS public.ephemeral_delivery_info (
 
 -- Indexes for fast matching & filtering
 CREATE INDEX IF NOT EXISTS idx_orders_code ON public.orders (order_code);
+CREATE INDEX IF NOT EXISTS idx_orders_comment_hash ON public.orders (comment_hash);
 CREATE INDEX IF NOT EXISTS idx_orders_gate_status ON public.orders (gate_type, status);
 CREATE INDEX IF NOT EXISTS idx_transactions_order_id ON public.transactions (order_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_gateway_id ON public.transactions (gateway_transaction_id);
 CREATE INDEX IF NOT EXISTS idx_ephemeral_expires ON public.ephemeral_delivery_info (expires_at);
 
 -- Auto-purge ephemeral delivery info when order is marked DELIVERED

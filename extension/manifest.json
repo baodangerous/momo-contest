@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Tin Ting — 1-Click Bóc Comment",
+  "version": "1.0.0",
+  "description": "Đọc nhanh nội dung bình luận trên tab hiện tại, tự ẩn danh SĐT/phòng và đẩy thẳng về Tin Ting AI.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["http://localhost:3000/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tin Ting — Bóc đơn từ tab này"
+  }
+}
+

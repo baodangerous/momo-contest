@@ -226,35 +226,39 @@ export function aggregateKitchenItems(orders: Order[]): KitchenSummaryBadge[] {
 }
 
 /**
- * Tin nhắn gửi kèm mã QR của đơn qua Messenger / Zalo (dùng cả khi shipper thu tận nơi).
+ * Tin nhắn thông báo đơn theo nguyên tắc ZERO-LINK (không gắn URL lạ dưới bình luận Facebook/Zalo).
+ * Khách mở ứng dụng Tin Ting để thấy đơn chờ thanh toán có huy hiệu xác thực,
+ * hoặc quét trực tiếp mã VietQR động trên màn hình Shipper khi nhận hàng.
  */
 export function buildPaymentQRMessage(
   order: Order,
-  amount: number,
-  qrImageUrl: string
+  amount: number
 ): string {
   const items = order.items
     .map((i) => `${i.unit ? `${i.qty} ${i.unit}` : `${i.qty}x`} ${i.name.replace(" (?)", "")}`)
     .join(", ");
   const code = order.orderCode.replace("#", "");
   return [
-    `Chào ${order.customerAlias}, đơn ${order.orderCode} của bạn: ${items}.`,
-    `Số tiền: ${formatVND(amount)}.`,
-    `Bạn quét mã QR này để chuyển khoản (đã điền sẵn số tiền và nội dung): ${qrImageUrl}`,
-    `Nếu chuyển tay, ghi đúng nội dung: TINTING ${code}. Cảm ơn bạn!`,
+    `[Tin Ting - Xác nhận đơn ${order.orderCode}]`,
+    `Khách: ${order.customerAlias} (${order.buildingOrTable})`,
+    `Món: ${items} — Tổng: ${formatVND(amount)}.`,
+    `Mời bạn mở app Tin Ting để xem đơn chờ thanh toán (có huy hiệu quán xác thực) hoặc quét mã VietQR trực tiếp từ Shipper khi nhận hàng.`,
+    `Nếu chuyển khoản thủ công, ghi nội dung: TINTING ${code}. (Lưu ý Zero-Link: Quán KHÔNG gửi đường link thanh toán lạ dưới bình luận để tránh lừa đảo).`,
   ].join("\n");
 }
 
 /**
- * Generates a polite debt-reminder message for unpaid condo orders.
+ * Generates a polite Zero-Link reminder message for unpaid orders (no external URLs).
  */
 export function buildPoliteReminderMessage(
   order: Order,
-  paymentLink: string
+  _unusedLink?: string
 ): string {
+  void _unusedLink;
   const itemsText = order.items
     .map((i) => `${i.qty} ${i.name}${i.note ? ` (${i.note})` : ""}`)
     .join(", ");
-  return `Dạ em chào ${order.customerAlias} (${order.buildingOrTable}) ạ! Đơn ${order.orderCode} (${itemsText}) tổng ${formatVND(order.totalAmount)} bếp đã lên lịch giao. Anh/chị quét mã Tin Ting tại link này để tiền về tự ting đúng đơn giúp em nha: ${paymentLink} ❤️`;
+  const code = order.orderCode.replace("#", "");
+  return `Chào ${order.customerAlias} (${order.buildingOrTable}), đơn ${order.orderCode} (${itemsText}) tổng ${formatVND(order.totalAmount)} đã sẵn sàng giao. Bạn vui lòng mở Tin Ting để xem đơn chờ thanh toán có huy hiệu quán xác thực hoặc quét VietQR trực tiếp từ shipper (nội dung CK: TINTING ${code}). Quán áp dụng Zero-Link nên không gửi đường link lạ dưới bình luận.`;
 }
 

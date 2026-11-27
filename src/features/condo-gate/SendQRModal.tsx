@@ -1,14 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, ExternalLink, QrCode, X } from "lucide-react";
+import { Check, Copy, QrCode, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { QRCard } from "@/components/ui/QRCard";
-import {
-  buildPaymentQRMessage,
-  buildVietQRUrl,
-  formatVND,
-} from "@/lib/core-engine";
+import { buildPaymentQRMessage, formatVND } from "@/lib/core-engine";
 import { RISKY_SELLER, TRUSTED_SELLER } from "@/lib/demo-data";
 import type { Order } from "@/types/khop";
 
@@ -22,16 +18,10 @@ export function SendQRModal({ order, onClose }: SendQRModalProps) {
 
   if (!order) return null;
 
-  const seller = order.sellerId === RISKY_SELLER.id ? RISKY_SELLER : TRUSTED_SELLER;
+  const seller =
+    order.sellerId === RISKY_SELLER.id ? RISKY_SELLER : TRUSTED_SELLER;
   const amount = Math.max(0, order.totalAmount - order.paidAmount);
-  const qrUrl = buildVietQRUrl({
-    bankCode: seller.bankCode,
-    accountNo: seller.accountNo,
-    accountName: seller.accountName,
-    amount,
-    orderCode: order.orderCode,
-  });
-  const message = buildPaymentQRMessage(order, amount, qrUrl);
+  const message = buildPaymentQRMessage(order, amount);
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(message);
@@ -54,11 +44,11 @@ export function SendQRModal({ order, onClose }: SendQRModalProps) {
               <QrCode className="h-4 w-4" />
             </span>
             <div>
-              <h4 className="text-sm font-bold text-[#111827]">
-                QR thanh toán — {order.customerAlias}
+              <h4 className="text-sm font-bold text-[#1A0512]">
+                Thu tiền tại chỗ (Zero-Link) — {order.customerAlias}
               </h4>
               <p className="text-xs text-[#6B7280]">
-                Gửi qua Messenger hoặc đưa shipper cho khách quét tận nơi
+                Shipper giơ VietQR trực tiếp hoặc khách tự mở app Tin Ting
               </p>
             </div>
           </div>
@@ -71,9 +61,18 @@ export function SendQRModal({ order, onClose }: SendQRModalProps) {
           </button>
         </div>
 
+        {/* Zero-Link Anti-Scam Notice */}
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-semibold text-emerald-900">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
+          <span>
+            <b>Zero-Link:</b> Không tạo đường link thả dưới bình luận Facebook để
+            chặn kẻ gian giả mạo cú pháp lừa đảo.
+          </span>
+        </div>
+
         <div className="mb-3 flex items-center justify-between rounded-xl bg-[#A50064] px-3.5 py-2 text-white">
           <span className="text-sm font-extrabold truncate">
-            {order.customerAlias} · {order.buildingOrTable}
+            {order.customerAlias} ({order.buildingOrTable})
           </span>
           <span className="text-sm font-black shrink-0">{formatVND(amount)}</span>
         </div>
@@ -87,32 +86,27 @@ export function SendQRModal({ order, onClose }: SendQRModalProps) {
           compact
         />
 
-        <p className="mt-3 text-[11px] leading-relaxed text-[#6B7280]">
-          Mỗi đơn có mã riêng trong nội dung chuyển khoản, nên dù nhiều khách cùng
-          số tiền, tiền về vẫn tự khớp đúng đơn. Shipper nên mở đúng QR của người
-          đang nhận hàng.
-        </p>
-
-        <div className="mt-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs leading-relaxed text-[#111827] whitespace-pre-line break-words">
+        <div className="mt-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs leading-relaxed text-[#1A0512] whitespace-pre-line break-words">
           {message}
         </div>
 
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<ExternalLink className="h-3.5 w-3.5" />}
-            onClick={() => window.open(qrUrl, "_blank", "noopener,noreferrer")}
-          >
-            Mở ảnh QR
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Đóng
           </Button>
           <Button
             variant="primary"
             size="sm"
-            icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            icon={
+              copied ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )
+            }
             onClick={handleCopy}
           >
-            {copied ? "Đã copy tin nhắn" : "Copy tin nhắn gửi khách"}
+            {copied ? "Đã copy thông báo Zero-Link" : "Copy thông báo (Không link)"}
           </Button>
         </div>
       </div>
