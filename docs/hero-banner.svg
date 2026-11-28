@@ -130,7 +130,7 @@
 
   <!-- Feathered Glow Ribbon -->
   <rect x="44" y="182" width="700" height="42" rx="21" fill="url(#ribbonGrad)"/>
-  <text x="394" y="208" text-anchor="middle" fill="#1A0512" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="15" font-weight="700">Tin: Tin nhắn &amp; Niềm tin  ✦  Ting: Tiền về tự khớp đúng đơn, đủ số</text>
+  <text x="394" y="208" text-anchor="middle" fill="#1A0512" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14" font-weight="700">Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây</text>
 
   <!-- 3D Acrylic Keycap ":" (-22deg) -->
   <g transform="translate(854 134)">

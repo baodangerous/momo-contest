@@ -8,22 +8,22 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Tin Ting — Tin nhắn thành Niềm tin, Tiền về tự Ting",
+  title: "Tin Ting — Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây",
   description:
-    "Tin: Tin nhắn đặt món & Niềm tin hồ sơ uy tín thật. Ting: Tiếng tiền về tự khớp đúng đơn, đủ số.",
+    "Dán comment chốt đơn, ra danh sách nấu và QR thu tiền. Tiền về là tự đánh dấu đã trả — không cần cộng đơn, không cần dò sao kê.",
   referrer: "strict-origin-when-cross-origin",
   openGraph: {
     type: "website",
     locale: "vi_VN",
-    title: "Tin Ting — Tin nhắn thành Niềm tin, Tiền về tự Ting",
+    title: "Tin Ting — Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây",
     description:
-      "Bóc đơn đa dữ liệu (Tin nhắn, Ảnh, Audio, CSV, JSON), ẩn danh PII 100%, VietQR động & tự khớp Webhook real-time.",
+      "Bóc đơn từ tin nhắn Zalo/Facebook, ảnh, ghi âm; ẩn SĐT & số phòng trước khi phân tích; tạo QR thu tiền và tự đánh dấu khi tiền về.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tin Ting — Tin nhắn thành Niềm tin, Tiền về tự Ting",
+    title: "Tin Ting — Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây",
     description:
-      "Bóc đơn AI cho người bán online trong nhóm chung cư, KTX — tiền về tự khớp đúng đơn, đủ số.",
+      "Dán comment chốt đơn cho người bán đồ ăn KTX, chung cư — ra danh sách nấu và QR thu tiền, tiền về tự đánh dấu đã trả.",
   },
 };
 

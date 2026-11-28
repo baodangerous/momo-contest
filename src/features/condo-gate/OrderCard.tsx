@@ -168,62 +168,95 @@ export function OrderCard({
       </div>
 
       {/* 2. Món */}
-      <div className="mt-2.5 space-y-1">
+      <div className="mt-2.5 space-y-1.5">
         {order.items.map((item) => {
           const isLowConf = item.confidence < 0.8;
           const isEditing = editingItemId === item.id;
+          const quickOptions = isLowConf ? getQuickResolveOptions(item) : [];
           return (
             <div
               key={item.id}
-              className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs ${
-                isLowConf ? "bg-amber-100/85 border border-amber-300 text-amber-950" : "text-[#1A0512]"
+              className={`rounded-lg px-2 py-1.5 text-xs ${
+                isLowConf
+                  ? "bg-amber-100/85 border border-amber-300 text-amber-950"
+                  : "text-[#1A0512]"
               }`}
             >
-              {isEditing ? (
-                <div className="flex flex-1 items-center gap-1.5">
-                  <input
-                    value={draftName}
-                    onChange={(e) => setDraftName(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && commitEdit(item)}
-                    className="w-full rounded-lg border border-amber-400 bg-white px-2 py-1 text-xs font-semibold outline-none"
-                    autoFocus
-                  />
+              <div className="flex items-center justify-between gap-2">
+                {isEditing ? (
+                  <div className="flex flex-1 items-center gap-1.5">
+                    <input
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && commitEdit(item)}
+                      className="w-full rounded-lg border border-amber-400 bg-white px-2 py-1 text-xs font-semibold outline-none"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => commitEdit(item)}
+                      className="rounded-lg bg-[#10B981] p-1 text-white cursor-pointer"
+                      aria-label="Lưu tên món"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => commitEdit(item)}
-                    className="rounded-lg bg-[#10B981] p-1 text-white cursor-pointer"
-                    aria-label="Lưu tên món"
+                    onClick={() => startEdit(item)}
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer group"
+                    title="Bấm để sửa tên món"
                   >
-                    <Check className="h-3.5 w-3.5" />
+                    <span className="shrink-0 font-bold text-[#A50064]">
+                      {item.unit ? `${item.qty} ${item.unit}` : `${item.qty}x`}
+                    </span>
+                    <span className="truncate font-semibold">{item.name}</span>
+                    {item.note && (
+                      <span className="truncate text-[11px] text-[#6B7280]">· {item.note}</span>
+                    )}
+                    {!isLowConf && (
+                      <Pencil className="ml-auto h-3 w-3 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100" />
+                    )}
+                  </button>
+                )}
+                <span className="shrink-0 font-semibold text-[#4B5563]">
+                  {formatVND(item.qty * item.unitPrice)}
+                </span>
+              </div>
+
+              {isLowConf && !isEditing && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1 pt-1 border-t border-amber-200/80">
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-900 mr-0.5">
+                    <AlertTriangle className="h-3 w-3" />
+                    Chọn nhanh:
+                  </span>
+                  {quickOptions.map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() =>
+                        onUpdateItem(order.id, item.id, {
+                          name: opt.name,
+                          unitPrice: item.unitPrice + opt.priceDelta,
+                          note: opt.label,
+                          confidence: 1,
+                        })
+                      }
+                      className="rounded-md bg-white border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-950 hover:bg-amber-200/70 transition cursor-pointer"
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 underline cursor-pointer"
+                  >
+                    Sửa tay
                   </button>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => startEdit(item)}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer group"
-                  title="Bấm để sửa tên món"
-                >
-                  <span className="shrink-0 font-bold text-[#A50064]">
-                    {item.unit ? `${item.qty} ${item.unit}` : `${item.qty}x`}
-                  </span>
-                  <span className="truncate font-semibold">{item.name}</span>
-                  {item.note && (
-                    <span className="truncate text-[11px] text-[#6B7280]">· {item.note}</span>
-                  )}
-                  {isLowConf ? (
-                    <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-md bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                      <AlertTriangle className="h-3 w-3" />
-                      Kiểm tra
-                    </span>
-                  ) : (
-                    <Pencil className="ml-auto h-3 w-3 shrink-0 text-slate-300 opacity-0 transition group-hover:opacity-100" />
-                  )}
-                </button>
               )}
-              <span className="shrink-0 font-semibold text-[#4B5563]">
-                {formatVND(item.qty * item.unitPrice)}
-              </span>
             </div>
           );
         })}
@@ -446,6 +479,27 @@ function MenuAction({
       {label}
     </button>
   );
+}
+
+function getQuickResolveOptions(
+  item: OrderItem
+): Array<{ label: string; name: string; priceDelta: number }> {
+  const text = `${item.name} ${item.note ?? ""}`.toLowerCase();
+  if (text.includes("trứng") || text.includes("đặc biệt")) {
+    return [
+      { label: "Có trứng (+10k)", name: item.name.replace(" (?)", ""), priceDelta: 10000 },
+      { label: "Không trứng", name: item.name.replace(" (?)", ""), priceDelta: 0 },
+    ];
+  }
+  if (text.includes("size") || text.includes("ly") || item.unit === "ly") {
+    return [
+      { label: "Size M", name: item.name.replace(" (?)", ""), priceDelta: 0 },
+      { label: "Size L (+5k)", name: item.name.replace(" (?)", ""), priceDelta: 5000 },
+    ];
+  }
+  return [
+    { label: "Đúng món này", name: item.name.replace(" (?)", ""), priceDelta: 0 },
+  ];
 }
 
 function formatTime(iso: string): string {

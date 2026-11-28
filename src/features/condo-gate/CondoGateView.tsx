@@ -4,13 +4,19 @@ import { toServerSnapshot } from "@/lib/order-snapshot";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Bot,
+  ChevronDown,
+  FlaskConical,
+  Landmark,
   Layers,
   MessageSquareText,
   Paperclip,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   Users,
   Wand2,
+  X,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { normalizeCustomerKey } from "@/lib/core-engine";
@@ -23,18 +29,30 @@ import type {
   OrderBatch,
   OrderBatchKind,
   OrderItem,
+  PaymentTransaction,
 } from "@/types/khop";
 import type { DatasetPreset } from "./input-sources";
+import {
+  BankConnectModal,
+  type BankConnectionConfig,
+} from "./BankConnectModal";
+import { BulkReminderModal } from "./BulkReminderModal";
 import { KitchenSummaryCard } from "./KitchenSummaryCard";
 import { OrderCard } from "./OrderCard";
 import { OrderInputCard, type ParseRequest } from "./OrderInputCard";
 import { ReminderModal } from "./ReminderModal";
 import { SendQRModal } from "./SendQRModal";
+import { UnmatchedQueueCard } from "./UnmatchedQueueCard";
 
 export const ALL_BATCHES = "ALL";
 
 interface CondoGateViewProps {
   orders: Order[];
+  unmatchedTransactions: PaymentTransaction[];
+  bankConfig: BankConnectionConfig;
+  onBankConfigChange: (next: BankConnectionConfig) => void;
+  onUnmatchedAdded: (tx: PaymentTransaction) => void;
+  onUnmatchedAssigned: (txId: string, updatedOrder: Order) => void;
   activeBatchId: string;
   onSelectBatch: (batchId: string) => void;
   onOrdersParsed: (orders: Order[], batch: OrderBatch) => void;
@@ -52,14 +70,28 @@ const BATCH_ICON: Record<OrderBatchKind, React.ReactNode> = {
   SAMPLE: <Wand2 className="h-3.5 w-3.5" />,
 };
 
-type StatusFilter = "ALL" | "UNPAID" | "PAID" | "LOW_CONF" | "RISK" | "BOOMED";
+type StatusFilter =
+  | "ALL"
+  | "PENDING"
+  | "PARTIAL"
+  | "PAID"
+  | "LOW_CONF"
+  | "RISK"
+  | "BOOMED";
 
-const isUnpaid = (o: Order) => o.status === "PENDING" || o.status === "PARTIAL";
 const isPaidStatus = (o: Order) =>
   o.status === "PAID" || o.status === "OVERPAID" || o.status === "DELIVERED";
 
+const QUICK_TRY_SAMPLE =
+  "Mèo Ú: Sảnh S2 tầng 12 p.1204 1 hộp sườn bì chả + 1 trứng ốp la không hành, sdt 0912345678\nTuấn Anh: Rào cổng sau Khu B 1 phần đặc biệt như cũ (chưa rõ có trứng)";
+
 export function CondoGateView({
   orders,
+  unmatchedTransactions,
+  bankConfig,
+  onBankConfigChange,
+  onUnmatchedAdded,
+  onUnmatchedAssigned,
   activeBatchId,
   onSelectBatch,
   onOrdersParsed,
@@ -72,11 +104,16 @@ export function CondoGateView({
   const [isStorming, setIsStorming] = useState(false);
   const [simulatingId, setSimulatingId] = useState<string | null>(null);
   const [reminderOrder, setReminderOrder] = useState<Order | null>(null);
+  const [bulkReminderOpen, setBulkReminderOpen] = useState(false);
+  const [bankModalOpen, setBankModalOpen] = useState(false);
   const [qrOrder, setQrOrder] = useState<Order | null>(null);
   const [collectingId, setCollectingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [zoneFilter, setZoneFilter] = useState<string>("ALL");
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(true);
+  const [quickTryText, setQuickTryText] = useState("");
   const [toast, setToast] = useState<string | null>(null);
   const [inputOpen, setInputOpen] = useState(false);
   const closeInput = useCallback(() => setInputOpen(false), []);
@@ -88,7 +125,6 @@ export function CondoGateView({
   const flagFor = (order: Order) =>
     flagByKey.get(normalizeCustomerKey(order.customerAlias));
 
-  // Các đợt đơn, mới nhất trước (orders đã được xếp mới nhất trước)
   const batches = useMemo(() => {
     const map = new Map<string, OrderBatch & { count: number }>();
     for (const o of orders) {
@@ -98,7 +134,7 @@ export function CondoGateView({
       else
         map.set(id, {
           id,
-          label: o.batchLabel ?? "Đơn khác",
+          label: o.batchLabel ?? "Đơn hôm nay",
           kind: o.batchKind ?? "PASTE",
           count: 1,
         });
@@ -124,10 +160,13 @@ export function CondoGateView({
 
   const visibleOrders = useMemo(() => {
     let list = batchOrders;
-    if (zoneFilter !== "ALL") list = list.filter((o) => o.buildingOrTable === zoneFilter);
+    if (zoneFilter !== "ALL")
+      list = list.filter((o) => o.buildingOrTable === zoneFilter);
     switch (statusFilter) {
-      case "UNPAID":
-        return list.filter(isUnpaid);
+      case "PENDING":
+        return list.filter((o) => o.status === "PENDING");
+      case "PARTIAL":
+        return list.filter((o) => o.status === "PARTIAL");
       case "PAID":
         return list.filter(isPaidStatus);
       case "LOW_CONF":
@@ -144,9 +183,12 @@ export function CondoGateView({
 
   const counts = {
     all: batchOrders.length,
-    unpaid: batchOrders.filter(isUnpaid).length,
+    pending: batchOrders.filter((o) => o.status === "PENDING").length,
+    partial: batchOrders.filter((o) => o.status === "PARTIAL").length,
     paid: batchOrders.filter(isPaidStatus).length,
-    lowConf: batchOrders.filter((o) => o.confidenceMin < 0.8 && o.status !== "BOOMED").length,
+    lowConf: batchOrders.filter(
+      (o) => o.confidenceMin < 0.8 && o.status !== "BOOMED"
+    ).length,
     risk: batchOrders.filter(isRisky).length,
     boomed: batchOrders.filter((o) => o.status === "BOOMED").length,
   };
@@ -188,15 +230,21 @@ export function CondoGateView({
       });
       const data = await res.json();
       if (data.ok && Array.isArray(data.orders)) {
-        // Server chỉ giữ bản đã che PII; trên máy người bán khôi phục comment gốc để đối chiếu
-        let parsedOrders: Order[] = restoreOriginalComments(data.orders, tokenMap);
+        let parsedOrders: Order[] = restoreOriginalComments(
+          data.orders,
+          tokenMap
+        );
         if (isImg) {
-          parsedOrders = await attachSourceImages(parsedOrders, fileObj.base64Data!);
+          parsedOrders = await attachSourceImages(
+            parsedOrders,
+            fileObj.base64Data!
+          );
         }
         onOrdersParsed(parsedOrders, batch);
         if (data.agentMeta) setAgentMeta(data.agentMeta);
         setStatusFilter("ALL");
         setZoneFilter("ALL");
+<<<<<<< HEAD
         const engineNote =
           data.engine === "groq"
             ? " · AI Groq"
@@ -206,10 +254,29 @@ export function CondoGateView({
                 ? " · AI đang bận, đã dùng bộ bóc dự phòng"
                 : " · bộ bóc dự phòng";
         showToast(`Đã bóc ${data.orders.length} đơn mới vào đợt “${batch.label}”${engineNote}`);
+=======
+        showToast(
+          `Đã tách ${data.orders.length} đơn mới vào “${batch.label}” (ẩn SĐT/phòng khách an toàn)`
+        );
+>>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       }
     } finally {
       setIsParsing(false);
     }
+  };
+
+  const handleQuickTrySubmit = async (textOverride?: string) => {
+    const text = (textOverride ?? quickTryText).trim();
+    if (!text) return;
+    await runParse({
+      text,
+      file: null,
+      profile: "AUTO",
+      batchLabel: "Dán thử ngay",
+      batchKind: "PASTE",
+    });
+    setQuickTryText("");
+    setShowOnboarding(false);
   };
 
   const handleLoadDataset = async (preset: DatasetPreset, label: string) => {
@@ -240,16 +307,33 @@ export function CondoGateView({
     return res.json();
   };
 
+<<<<<<< HEAD
   const sendWebhook = (order: Order, amount: number, sender: string, provider: string) =>
     fetch("/api/demo/simulate-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+=======
+  const sendWebhook = (
+    order: Order | null,
+    amount: number,
+    sender: string,
+    provider: string,
+    customContent?: string
+  ) =>
+    fetch("/api/webhook/payment", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": DEMO_WEBHOOK_KEY,
+      },
+>>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       body: JSON.stringify({
         order: toServerSnapshot(order),
         provider,
-        orderCode: order.orderCode,
+        orderCode: order?.orderCode,
         transferAmount: amount,
-        content: `${sender} CK ${order.orderCode.replace("#", "")}`,
+        content:
+          customContent ?? `${sender} TINTING ${order?.orderCode.replace("#", "") ?? ""}`,
         senderName: sender,
       }),
     }).then((r) => r.json());
@@ -264,29 +348,81 @@ export function CondoGateView({
       for (let i = 0; i < unpaid.length; i++) {
         const ord = unpaid[i];
         const isShort = i === 2;
-        const amount = isShort ? Math.max(5000, ord.totalAmount - 15000) : ord.totalAmount;
+        const amount = isShort
+          ? Math.max(5000, ord.totalAmount - 15000)
+          : ord.totalAmount;
         const sender = isShort ? "TRAN VAN B" : "NGUYEN THI HOA";
-        const data = await sendWebhook(ord, amount, sender, i % 2 === 0 ? "SEPAY" : "CASSO");
+        const data = await sendWebhook(
+          ord,
+          amount,
+          sender,
+          i % 2 === 0 ? "SEPAY" : "CASSO"
+        );
         if (data.ok && data.order) {
           onOrderUpdated(data.order);
           if (data.reconciliation?.matchStatus === "SHORTFALL") partial++;
           else exact++;
         }
       }
-      showToast(`Giả lập tiền về: ${exact} đơn khớp đủ, ${partial} đơn chuyển thiếu`);
+      showToast(
+        `Chế độ Demo: ${exact} đơn khớp đủ, ${partial} đơn chuyển thiếu`
+      );
     } finally {
       setIsStorming(false);
+    }
+  };
+
+  const handleSimulateUnmatched = async () => {
+    setIsStorming(true);
+    try {
+      const target = batchOrders.find((o) => o.status === "PENDING") ?? batchOrders[0];
+      const amount = target ? target.totalAmount : 55000;
+      const data = await sendWebhook(
+        null,
+        amount,
+        "LE THI MINH",
+        "SEPAY",
+        "LE THI MINH CHUYEN TIEN COM TRUA"
+      );
+      if (data.ok && data.transaction) {
+        onUnmatchedAdded(data.transaction);
+        showToast("Có 1 khoản tiền về sai nội dung — đã đưa vào hàng chờ gán tay");
+      }
+    } finally {
+      setIsStorming(false);
+    }
+  };
+
+  const handleAssignUnmatched = async (txId: string, orderId: string) => {
+    const data = await postJSON("/api/orders", {
+      action: "assign_unmatched",
+      txId,
+      orderId,
+    });
+    if (data.ok && data.order) {
+      onUnmatchedAssigned(txId, data.order);
+      showToast(
+        `Đã gán tiền vào đơn ${data.order.orderCode} (${data.reconciliation?.label ?? "Đã khớp"})`
+      );
     }
   };
 
   const handleSimulateBankTransfer = async (order: Order) => {
     setSimulatingId(order.id);
     try {
-      const sender = order.customerAlias === "Mèo Ú" ? "NGUYEN THI HOA" : "NGUYEN VAN A";
-      const data = await sendWebhook(order, order.totalAmount - order.paidAmount, sender, "SEPAY");
+      const sender =
+        order.customerAlias === "Mèo Ú" ? "NGUYEN THI HOA" : "NGUYEN VAN A";
+      const data = await sendWebhook(
+        order,
+        order.totalAmount - order.paidAmount,
+        sender,
+        "SEPAY"
+      );
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
-        showToast(`Tiền về ${order.orderCode} từ ${sender} (${data.reconciliation.label})`);
+        showToast(
+          `Demo tiền về ${order.orderCode} từ ${sender} (${data.reconciliation.label})`
+        );
       }
     } finally {
       setSimulatingId(null);
@@ -299,13 +435,16 @@ export function CondoGateView({
       const data = await postJSON("/api/orders", {
         action: "collect_cash",
         orderId: order.id,
+<<<<<<< HEAD
         order: toServerSnapshot(order),
+=======
+>>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       });
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
-        showToast(`Đã ghi nhận tiền mặt ${order.orderCode} (${order.customerAlias})`);
-      } else {
-        showToast(`Không ghi nhận được tiền mặt cho ${order.orderCode}`);
+        showToast(
+          `Đã ghi nhận tiền mặt ${order.orderCode} (${order.customerAlias})`
+        );
       }
     } finally {
       setCollectingId(null);
@@ -325,7 +464,9 @@ export function CondoGateView({
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
         onFlagsChanged(data.flags);
-        showToast(`Đã lưu cảnh báo: ${order.customerAlias} bom ${data.flag.boomCount} đơn`);
+        showToast(
+          `Đã lưu cảnh báo: ${order.customerAlias} bom ${data.flag.boomCount} đơn`
+        );
       }
     } finally {
       setBusyId(null);
@@ -338,7 +479,10 @@ export function CondoGateView({
       const data = await postJSON("/api/orders", {
         action: "mark_delivered",
         orderId: order.id,
+<<<<<<< HEAD
         order: toServerSnapshot(order),
+=======
+>>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       });
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
@@ -354,15 +498,24 @@ export function CondoGateView({
       action: "update_note",
       customerKey,
       note,
+<<<<<<< HEAD
       flags: customerFlags,
+=======
+>>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
     });
     if (data.ok) onFlagsChanged(data.flags);
   };
 
-  const handleUpdateItem = (orderId: string, itemId: string, patch: Partial<OrderItem>) => {
+  const handleUpdateItem = (
+    orderId: string,
+    itemId: string,
+    patch: Partial<OrderItem>
+  ) => {
     const target = orders.find((o) => o.id === orderId);
     if (!target) return;
-    const nextItems = target.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it));
+    const nextItems = target.items.map((it) =>
+      it.id === itemId ? { ...it, ...patch } : it
+    );
     onOrderUpdated({
       ...target,
       items: nextItems,
@@ -371,41 +524,173 @@ export function CondoGateView({
     });
   };
 
-  const statusPills: Array<{ id: StatusFilter; label: string; count: number; tone?: "red" | "amber" | "slate" }> = [
-    { id: "ALL", label: "Tất cả", count: counts.all },
-    { id: "UNPAID", label: "Chưa trả / Thiếu", count: counts.unpaid, tone: "red" },
+  const primaryPills: Array<{
+    id: StatusFilter;
+    label: string;
+    count: number;
+    tone?: "red" | "amber" | "rose";
+  }> = [
+    { id: "ALL", label: "Hôm nay", count: counts.all },
+    { id: "PENDING", label: "Chưa trả", count: counts.pending, tone: "rose" },
+    { id: "PARTIAL", label: "Thiếu tiền", count: counts.partial, tone: "red" },
     { id: "PAID", label: "Đã trả", count: counts.paid },
-    { id: "LOW_CONF", label: "Cần kiểm tra", count: counts.lowConf, tone: "amber" },
-    { id: "RISK", label: "Khách từng bom", count: counts.risk, tone: "red" },
-    { id: "BOOMED", label: "Bom hàng", count: counts.boomed, tone: "slate" },
+    { id: "LOW_CONF", label: "Cần chọn giúp", count: counts.lowConf, tone: "amber" },
   ];
 
-  const activeBatch = batches.find((b) => b.id === activeBatchId);
+  const unpaidQueue = batchOrders.filter(
+    (o) => o.status === "PENDING" || o.status === "PARTIAL"
+  );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* Onboarding 1-Screen Try-It Box ("Dán thử 1 đoạn comment của bạn trong 10 giây") */}
+      {showOnboarding && (
+        <div className="rounded-2xl border border-pink-200 bg-gradient-to-r from-white via-pink-50/40 to-blue-50/40 p-4 shadow-xs">
+          <div className="flex items-start justify-between gap-2 mb-2.5">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#A50064] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                  Thử ngay trong 10 giây
+                </span>
+                <h3 className="text-sm font-extrabold text-[#1A0512]">
+                  Dán thử 1 đoạn comment nhóm chat của bạn → ra danh sách nấu &amp; QR thu tiền
+                </h3>
+              </div>
+              <p className="mt-1 text-xs text-[#6B7280]">
+                1. Dán comment khách đặt · 2. Chọn nhanh món chưa rõ · 3. Tiền về tự đánh dấu Đã trả
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowOnboarding(false)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-white cursor-pointer"
+              title="Thu gọn hướng dẫn"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              value={quickTryText}
+              onChange={(e) => setQuickTryText(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleQuickTrySubmit()}
+              placeholder="VD: Mèo Ú: Sảnh S2 1 hộp sườn bì không hành, Tuấn Anh: 1 đặc biệt như cũ..."
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#A50064]"
+            />
+            <div className="flex gap-1.5 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<Wand2 className="h-3.5 w-3.5 text-[#3B82F6]" />}
+                onClick={() => {
+                  setQuickTryText(QUICK_TRY_SAMPLE);
+                  handleQuickTrySubmit(QUICK_TRY_SAMPLE);
+                }}
+              >
+                Dán thử mẫu
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={isParsing}
+                icon={<Sparkles className="h-3.5 w-3.5" />}
+                onClick={() => handleQuickTrySubmit()}
+              >
+                Chốt đơn ngay
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Header Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-[#1A0512]">Đơn hàng</h2>
+          <h2 className="text-lg font-extrabold text-[#1A0512]">
+            Đơn hàng hôm nay
+          </h2>
           <p className="text-xs text-[#6B7280]">
-            Đơn từ bài viết Cộng đồng tự vào đây. Muốn tự thêm từ comment, ảnh chụp hoặc file thì bấm “Thêm đơn”.
+            Tên, SĐT và số phòng khách được ẩn an toàn · chủ quán kiểm tra lại món màu vàng trước khi chốt
           </p>
         </div>
-        <Button
-          variant="primary"
-          size="md"
-          loading={isParsing}
-          icon={<Plus className="h-4 w-4" />}
-          onClick={() => setInputOpen(true)}
-        >
-          Thêm đơn
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            icon={
+              <Landmark
+                className={`h-3.5 w-3.5 ${
+                  bankConfig.connected ? "text-[#10B981]" : "text-[#A50064]"
+                }`}
+              />
+            }
+            onClick={() => setBankModalOpen(true)}
+          >
+            {bankConfig.connected
+              ? `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})`
+              : "Kết nối ngân hàng (3 chạm)"}
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            loading={isParsing}
+            icon={<Plus className="h-4 w-4" />}
+            onClick={() => setInputOpen(true)}
+          >
+            Thêm đơn
+          </Button>
+        </div>
       </div>
 
       <KitchenSummaryCard
         orders={batchOrders}
-        isStorming={isStorming}
-        onRunWebhookStorm={handleRunWebhookStorm}
+        onOpenBulkReminder={() => setBulkReminderOpen(true)}
+      />
+
+      {/* Clearly Separated Demo Sandbox Banner (Never Mixed with Real Actions) */}
+      <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-950">
+            <FlaskConical className="h-3 w-3" />
+            Chế độ Demo
+          </span>
+          <span className="text-amber-900 font-medium">
+            Dùng thử khi chưa nối ngân hàng thật:
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {counts.pending > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="!bg-white !border-amber-300 !text-amber-950"
+              loading={isStorming}
+              icon={<Zap className="h-3.5 w-3.5 text-[#A50064]" />}
+              onClick={handleRunWebhookStorm}
+            >
+              Giả lập tiền về ({Math.min(10, counts.pending)} đơn)
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="!bg-white !border-amber-300 !text-amber-950"
+            loading={isStorming}
+            onClick={handleSimulateUnmatched}
+          >
+            Giả lập CK sai nội dung
+          </Button>
+        </div>
+      </div>
+
+      {/* Unmatched Bank Transfers Queue */}
+      <UnmatchedQueueCard
+        transactions={unmatchedTransactions}
+        unpaidOrders={unpaidQueue}
+        onAssign={handleAssignUnmatched}
       />
 
       <OrderInputCard
@@ -419,7 +704,7 @@ export function CondoGateView({
       {agentMeta && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50/60 px-3.5 py-2 text-xs">
           <Bot className="h-4 w-4 text-[#3B82F6]" />
-          <span className="text-[#4B5563]">AI nhận diện loại hàng:</span>
+          <span className="text-[#4B5563]">Nhận diện loại hàng:</span>
           <b className="text-[#1A0512]">{agentMeta.profileName}</b>
           <span className="text-[#6B7280]">· đơn vị</span>
           {agentMeta.detectedUnits.map((u) => (
@@ -439,81 +724,133 @@ export function CondoGateView({
         </div>
       )}
 
-      {/* Đợt đơn: mỗi bài viết, mỗi lần dán, mỗi file là một đợt; bóc thêm không làm mất đợt cũ */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#1A0512]">
-          <Layers className="h-4 w-4 text-[#A50064]" />
-          Xem đơn theo đợt
-          <span className="font-normal text-[#6B7280]">
-            · mỗi bài viết, lần dán hoặc file là một đợt; bóc thêm không làm mất đợt cũ
-          </span>
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-          <BatchPill
-            active={activeBatchId === ALL_BATCHES}
-            icon={<Layers className="h-3.5 w-3.5" />}
-            label="Tất cả đơn"
-            count={orders.length}
-            onClick={() => onSelectBatch(ALL_BATCHES)}
-          />
-          {batches.map((b) => (
-            <BatchPill
-              key={b.id}
-              active={activeBatchId === b.id}
-              icon={BATCH_ICON[b.kind]}
-              label={b.label}
-              count={b.count}
-              onClick={() => onSelectBatch(b.id)}
-            />
-          ))}
-        </div>
-      </div>
+      {/* Simplified Primary Filter Row + Collapsible Secondary Filters ("Bộ lọc khác") */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {primaryPills
+              .filter((p) => p.id === "ALL" || p.count > 0)
+              .map((p) => {
+                const active = statusFilter === p.id;
+                const toneCls =
+                  p.tone === "red"
+                    ? "border-red-400 text-[#DC2626] bg-red-50"
+                    : p.tone === "rose"
+                      ? "border-rose-300 text-[#E11D48] bg-rose-50"
+                      : p.tone === "amber"
+                        ? "border-amber-200 text-amber-800 bg-amber-50"
+                        : "border-slate-200 text-[#6B7280] bg-white";
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setStatusFilter(p.id)}
+                    className={`rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                      active
+                        ? p.tone === "red"
+                          ? "border-[#EF4444] bg-[#EF4444] text-white"
+                          : "border-[#A50064] bg-[#A50064] text-white"
+                        : `${toneCls} hover:brightness-95`
+                    }`}
+                  >
+                    {p.label} ({p.count})
+                  </button>
+                );
+              })}
+          </div>
 
-      {/* Bộ lọc trạng thái + điểm nhận */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {statusPills
-            .filter((p) => p.id === "ALL" || p.count > 0)
-            .map((p) => {
-              const active = statusFilter === p.id;
-              const toneCls =
-                p.tone === "red"
-                  ? "border-rose-300 text-[#E11D48] bg-rose-50"
-                  : p.tone === "amber"
-                    ? "border-amber-200 text-amber-800 bg-amber-50"
-                    : p.tone === "slate"
-                      ? "border-slate-300 text-slate-700 bg-slate-100"
-                      : "border-slate-200 text-[#6B7280] bg-white";
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setStatusFilter(p.id)}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
-                    active ? "border-[#A50064] bg-[#A50064] text-white" : `${toneCls} hover:brightness-95`
-                  }`}
-                >
-                  {p.label} ({p.count})
-                </button>
-              );
-            })}
+          <button
+            type="button"
+            onClick={() => setMoreFiltersOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-[#4B5563] hover:text-[#1A0512] cursor-pointer"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Bộ lọc khác
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition ${
+                moreFiltersOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
         </div>
-        {zones.length > 1 && (
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280]">
-            Điểm nhận
-            <select
-              value={zoneFilter}
-              onChange={(e) => setZoneFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-[#1A0512] outline-none cursor-pointer"
-            >
-              <option value="ALL">Tất cả ({zones.length})</option>
-              {zones.map((z) => (
-                <option key={z} value={z}>
-                  {z}
-                </option>
-              ))}
-            </select>
-          </label>
+
+        {moreFiltersOpen && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5">
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#1A0512]">
+                <Layers className="h-3.5 w-3.5 text-[#A50064]" />
+                Theo đợt đơn
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                <BatchPill
+                  active={activeBatchId === ALL_BATCHES}
+                  icon={<Layers className="h-3.5 w-3.5" />}
+                  label="Tất cả đơn"
+                  count={orders.length}
+                  onClick={() => onSelectBatch(ALL_BATCHES)}
+                />
+                {batches.map((b) => (
+                  <BatchPill
+                    key={b.id}
+                    active={activeBatchId === b.id}
+                    icon={BATCH_ICON[b.kind]}
+                    label={b.label}
+                    count={b.count}
+                    onClick={() => onSelectBatch(b.id)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap gap-1.5">
+                {counts.risk > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("RISK")}
+                    className={`rounded-full border px-3 py-1 text-xs font-bold cursor-pointer ${
+                      statusFilter === "RISK"
+                        ? "border-[#EF4444] bg-[#EF4444] text-white"
+                        : "border-rose-300 bg-rose-50 text-[#E11D48]"
+                    }`}
+                  >
+                    Khách từng bom ({counts.risk})
+                  </button>
+                )}
+                {counts.boomed > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("BOOMED")}
+                    className={`rounded-full border px-3 py-1 text-xs font-bold cursor-pointer ${
+                      statusFilter === "BOOMED"
+                        ? "border-slate-700 bg-slate-700 text-white"
+                        : "border-slate-300 bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    Đã bom hàng ({counts.boomed})
+                  </button>
+                )}
+              </div>
+
+              {zones.length > 1 && (
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280]">
+                  Điểm nhận
+                  <select
+                    value={zoneFilter}
+                    onChange={(e) => setZoneFilter(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-[#1A0512] outline-none cursor-pointer"
+                  >
+                    <option value="ALL">Tất cả ({zones.length})</option>
+                    {zones.map((z) => (
+                      <option key={z} value={z}>
+                        {z}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          </div>
         )}
       </div>
 
@@ -521,21 +858,20 @@ export function CondoGateView({
         <div className="space-y-3">
           <div className="flex items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50 px-3.5 py-2 text-xs font-bold text-[#3B82F6]">
             <span className="animate-twinkle text-sm">✦</span>
-            AI đang tách đơn và gom theo điểm nhận...
+            Đang tách đơn và gom theo điểm nhận...
           </div>
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
             {[1, 2, 3].map((k) => (
-              <div key={k} className="h-40 rounded-2xl animate-shimmer border border-slate-200/60" />
+              <div
+                key={k}
+                className="h-40 rounded-2xl animate-shimmer border border-slate-200/60"
+              />
             ))}
           </div>
         </div>
       ) : visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-[#6B7280]">
-          {batchOrders.length === 0
-            ? activeBatch
-              ? `Đợt “${activeBatch.label}” chưa có đơn nào.`
-              : "Chưa có đơn nào. Bấm “Thêm đơn” hoặc bóc comment từ một bài viết ở tab Cộng đồng."
-            : "Không có đơn nào khớp bộ lọc."}
+          Không có đơn nào khớp bộ lọc.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
@@ -560,7 +896,27 @@ export function CondoGateView({
         </div>
       )}
 
-      <ReminderModal order={reminderOrder} onClose={() => setReminderOrder(null)} />
+      <ReminderModal
+        order={reminderOrder}
+        onClose={() => setReminderOrder(null)}
+      />
+      <BulkReminderModal
+        open={bulkReminderOpen}
+        orders={batchOrders}
+        onClose={() => setBulkReminderOpen(false)}
+        onOpenSingleReminder={(o) => setReminderOrder(o)}
+      />
+      <BankConnectModal
+        open={bankModalOpen}
+        config={bankConfig}
+        onSave={(cfg) => {
+          onBankConfigChange(cfg);
+          showToast(
+            `Đã kết nối ${cfg.provider} (${cfg.bankCode} ${cfg.accountNo}) — tiền về sẽ tự khớp`
+          );
+        }}
+        onClose={() => setBankModalOpen(false)}
+      />
       <SendQRModal order={qrOrder} onClose={() => setQrOrder(null)} />
     </div>
   );

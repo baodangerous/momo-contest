@@ -321,6 +321,48 @@ export function listTransactions(): PaymentTransaction[] {
   return getMemoryStore().transactions;
 }
 
+export function listUnmatchedTransactions(): PaymentTransaction[] {
+  return getMemoryStore().transactions.filter(
+    (t) => t.matchStatus === "UNMATCHED" && !t.assignedOrderCode
+  );
+}
+
+export function recordUnmatchedTransaction(
+  tx: PaymentTransaction
+): PaymentTransaction {
+  const store = getMemoryStore();
+  store.transactions.unshift(tx);
+  return tx;
+}
+
+export async function assignUnmatchedTransaction(
+  txId: string,
+  order: Order,
+  updatedOrder: Order
+): Promise<{ order: Order; transaction: PaymentTransaction } | null> {
+  const store = getMemoryStore();
+  const tx = store.transactions.find((t) => t.id === txId);
+  if (!tx) return null;
+
+  tx.orderId = order.id;
+  tx.orderCode = order.orderCode;
+  tx.assignedOrderCode = order.orderCode;
+  tx.matchStatus =
+    updatedOrder.status === "PAID"
+      ? "EXACT"
+      : updatedOrder.status === "PARTIAL"
+        ? "SHORTFALL"
+        : "OVERPAYMENT";
+  tx.diffAmount = updatedOrder.paidAmount - updatedOrder.totalAmount;
+
+  const idx = store.orders.findIndex(
+    (o) => o.id === updatedOrder.id || o.orderCode === updatedOrder.orderCode
+  );
+  if (idx >= 0) store.orders[idx] = updatedOrder;
+
+  return { order: updatedOrder, transaction: tx };
+}
+
 
 export function listCustomerFlags(): CustomerFlag[] {
   return getMemoryStore().customerFlags ?? [];

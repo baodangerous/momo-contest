@@ -124,7 +124,7 @@ export interface PaymentTransaction {
   id: string;
   orderId?: string;
   orderCode?: string;
-  provider: "SEPAY" | "CASSO" | "MOMO" | "DEMO" | "CASH";
+  provider: "SEPAY" | "CASSO" | "PAYOS" | "MOMO" | "DEMO" | "CASH";
   gatewayTransactionId?: string;
   externalTxId: string;
   amount: number;
@@ -132,6 +132,7 @@ export interface PaymentTransaction {
   senderName: string;
   matchStatus: MatchStatus;
   diffAmount: number;
+  assignedOrderCode?: string;
   createdAt: string;
 }
 

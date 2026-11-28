@@ -13,10 +13,11 @@ import {
   restoreOriginalComments,
 } from "@/lib/privacy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import type { CustomerFlag, Order, OrderBatch } from "@/types/khop";
+import type { CustomerFlag, Order, OrderBatch, PaymentTransaction } from "@/types/khop";
 import type { FoodPost } from "@/features/community-feed/types";
 import { AnalyticsView } from "@/features/analytics/AnalyticsView";
 import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
+import type { BankConnectionConfig } from "@/features/condo-gate/BankConnectModal";
 import { ALL_BATCHES, CondoGateView } from "@/features/condo-gate/CondoGateView";
 import { CustomerPayView } from "@/features/customer-pay/CustomerPayView";
 
@@ -26,31 +27,36 @@ const TABS: Array<{
   id: TabId;
   label: string;
   shortLabel: string;
+  roleHint: "SELLER" | "BUYER";
   icon: React.ReactNode;
 }> = [
   {
     id: "CONDO",
-    label: "Bếp & Bóc đơn",
-    shortLabel: "Bếp AI",
+    label: "Bếp & Đơn hàng",
+    shortLabel: "Đơn hàng",
+    roleHint: "SELLER",
     icon: <Building2 className="h-4 w-4" />,
   },
   {
     id: "COMMUNITY",
-    label: "Cộng đồng",
-    shortLabel: "Cộng đồng",
+    label: "Bài gom & Đặt món",
+    shortLabel: "Bài gom",
+    roleHint: "SELLER",
     icon: <Users className="h-4 w-4" />,
   },
   {
-    id: "CUSTOMER",
-    label: "Khách thanh toán",
-    shortLabel: "Thanh toán",
-    icon: <QrCode className="h-4 w-4" />,
+    id: "ANALYTICS",
+    label: "Báo cáo cuối ngày",
+    shortLabel: "Báo cáo",
+    roleHint: "SELLER",
+    icon: <BarChart3 className="h-4 w-4" />,
   },
   {
-    id: "ANALYTICS",
-    label: "Phân tích",
-    shortLabel: "Phân tích",
-    icon: <BarChart3 className="h-4 w-4" />,
+    id: "CUSTOMER",
+    label: "Góc Khách mua",
+    shortLabel: "Khách mua",
+    roleHint: "BUYER",
+    icon: <QrCode className="h-4 w-4" />,
   },
 ];
 
@@ -70,6 +76,16 @@ export default function TinTingAppPage() {
   const [condoOrders, setCondoOrders] = useState<Order[]>(
     INITIAL_DEMO_CONDO_ORDERS
   );
+  const [unmatchedTransactions, setUnmatchedTransactions] = useState<
+    PaymentTransaction[]
+  >([]);
+  const [bankConfig, setBankConfig] = useState<BankConnectionConfig>({
+    provider: "SEPAY",
+    bankCode: "MB",
+    accountNo: "0909123456",
+    accountName: "NGUYEN THI LAN",
+    connected: false,
+  });
   const [customerFlags, setCustomerFlags] = useState<CustomerFlag[]>([]);
   const [realtimeLive, setRealtimeLive] = useState(false);
 
@@ -79,6 +95,9 @@ export default function TinTingAppPage() {
       .then((data) => {
         if (Array.isArray(data.orders) && data.orders.length > 0) {
           setCondoOrders(withDeliveryContacts(data.orders));
+        }
+        if (Array.isArray(data.unmatchedTransactions)) {
+          setUnmatchedTransactions(data.unmatchedTransactions);
         }
       })
       .catch(() => {});
@@ -243,16 +262,26 @@ export default function TinTingAppPage() {
             })}
           </div>
 
-          {/* Right Status Pill */}
+          {/* Right Status Pill (Plain User Language) */}
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 border border-pink-200/80 px-3 py-1 text-xs font-bold text-[#A50064]">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                bankConfig.connected || realtimeLive
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-amber-50 border-amber-200 text-amber-900"
+              }`}
+            >
               <Radio
                 className={`h-3.5 w-3.5 ${
-                  realtimeLive ? "text-[#10B981] animate-pulse" : "text-[#E1147B]"
+                  bankConfig.connected || realtimeLive
+                    ? "text-[#10B981] animate-pulse"
+                    : "text-amber-600"
                 }`}
               />
               <span className="hidden sm:inline">
-                {realtimeLive ? "Realtime Live" : "Webhook Ready"}
+                {bankConfig.connected || realtimeLive
+                  ? "Tự động báo tiền về"
+                  : "Chế độ Demo"}
               </span>
             </span>
           </div>
@@ -297,18 +326,19 @@ export default function TinTingAppPage() {
           className="pointer-events-none absolute -right-12 -top-12 h-60 w-60 rounded-[2.5rem] border border-[#5CA9FB]/30 rotate-12"
         />
 
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 sm:py-7">
-          <div className="space-y-3">
-            <div className="flex items-center gap-3.5">
+        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5 sm:py-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="flex items-center gap-3">
               <TinTingLogo variant="white" size="lg" showWordmark={false} />
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
                 Tin <span className="text-[#6FA0FF]">Ting</span>
               </h1>
             </div>
-            <span className="badge-techday-glow inline-block rounded-full px-5 py-1.5 text-xs sm:text-sm font-bold shadow-xs">
-              <strong className="text-[#7A0047]">Tin:</strong> Tin nhắn &amp;
-              Niềm tin <span className="mx-1 text-[#A50064]">✦</span>{" "}
-              <strong className="text-[#3B82F6]">Ting:</strong> Tiền về tự khớp
+            <p className="text-sm sm:text-base font-bold text-white/95 leading-snug">
+              Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây.
+            </p>
+            <span className="badge-techday-glow inline-block rounded-full px-4 py-1 text-xs font-bold shadow-xs">
+              Không cần ngồi cộng đơn · Không cần dò sao kê · Tiền về tự đánh dấu đã trả
             </span>
           </div>
 
@@ -323,6 +353,18 @@ export default function TinTingAppPage() {
         {activeTab === "CONDO" && (
           <CondoGateView
             orders={condoOrders}
+            unmatchedTransactions={unmatchedTransactions}
+            bankConfig={bankConfig}
+            onBankConfigChange={setBankConfig}
+            onUnmatchedAdded={(tx) =>
+              setUnmatchedTransactions((prev) => [tx, ...prev])
+            }
+            onUnmatchedAssigned={(txId, updatedOrder) => {
+              setUnmatchedTransactions((prev) =>
+                prev.filter((t) => t.id !== txId)
+              );
+              handleOrderUpdated(updatedOrder);
+            }}
             onOrdersParsed={handleOrdersParsed}
             activeBatchId={activeBatchId}
             onSelectBatch={setActiveBatchId}
@@ -370,13 +412,13 @@ export default function TinTingAppPage() {
 
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-pink-200/80">
             <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
-              Privacy-by-Design
+              Tên, SĐT &amp; số phòng khách được ẩn an toàn
             </span>
             <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
-              CSP Hardened
+              Địa chỉ tự xóa sau khi giao
             </span>
             <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
-              Client-Side PII Masking
+              Hỗ trợ SePay · Casso · payOS
             </span>
           </div>
         </div>

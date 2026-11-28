@@ -125,7 +125,7 @@ export function reconcilePayment(
       diffAmount: 0,
       newOrderStatus: "PAID",
       totalPaid,
-      label: "Khớp đủ 100%",
+      label: "Đã khớp đủ",
     };
   }
 
@@ -179,50 +179,100 @@ export interface KitchenSummaryBadge {
   label: string;
   count: number;
   unit?: string;
-  isNote?: boolean;
+  uncertainCount?: number;
+  notes: Array<{ note: string; count: number }>;
 }
 
 /**
- * Aggregates total items to prepare & special notes across all orders,
- * preserving selling units (e.g. "2.5 kg Sầu riêng Ri6", "4 ly Trà sữa", "8 hộp Sườn bì").
+ * Aggregates dishes to prepare with per-dish kitchen notes grouped underneath,
+ * keeping dishes and notes cleanly separated for kitchen staff.
  */
 export function aggregateKitchenItems(orders: Order[]): KitchenSummaryBadge[] {
-  const itemCounts = new Map<string, { label: string; unit?: string; count: number }>();
-  const noteCounts = new Map<string, number>();
+  const itemCounts = new Map<
+    string,
+    {
+      label: string;
+      unit?: string;
+      count: number;
+      uncertainCount: number;
+      notes: Map<string, number>;
+    }
+  >();
 
   for (const order of orders) {
     for (const item of order.items) {
       const unit = item.unit?.trim();
-      const key = `${item.name.trim()}__${unit || ""}`;
-      const existing = itemCounts.get(key);
-      const nextCount = Number(((existing?.count ?? 0) + item.qty).toFixed(2));
-      itemCounts.set(key, {
-        label: item.name.trim(),
+      const cleanLabel = item.name.replace(" (?)", "").trim();
+      const key = `${cleanLabel}__${unit || ""}`;
+      const existing = itemCounts.get(key) ?? {
+        label: cleanLabel,
         unit,
-        count: nextCount,
-      });
+        count: 0,
+        uncertainCount: 0,
+        notes: new Map<string, number>(),
+      };
+
+      existing.count = Number((existing.count + item.qty).toFixed(2));
+      if (item.confidence < 0.8) {
+        existing.uncertainCount = Number((existing.uncertainCount + item.qty).toFixed(2));
+      }
 
       if (item.note && item.note.trim()) {
-        const noteKey = item.note.trim();
-        noteCounts.set(noteKey, Number(((noteCounts.get(noteKey) ?? 0) + item.qty).toFixed(2)));
+        for (const part of item.note.split(",")) {
+          const n = part.trim();
+          if (
+            !n ||
+            n === "Đã xác nhận" ||
+            n.startsWith("AI chưa")
+          ) {
+            continue;
+          }
+          existing.notes.set(
+            n,
+            Number(((existing.notes.get(n) ?? 0) + item.qty).toFixed(2))
+          );
+        }
       }
+
+      itemCounts.set(key, existing);
     }
   }
 
-  const dishBadges: KitchenSummaryBadge[] = Array.from(itemCounts.values())
+  return Array.from(itemCounts.values())
     .sort((a, b) => b.count - a.count)
     .map((entry) => ({
       label: entry.label,
       count: entry.count,
       unit: entry.unit,
-      isNote: false,
+      uncertainCount: entry.uncertainCount,
+      notes: Array.from(entry.notes.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([note, count]) => ({ note, count })),
     }));
+}
 
-  const noteBadges: KitchenSummaryBadge[] = Array.from(noteCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .map(([label, count]) => ({ label, count, isNote: true }));
-
-  return [...dishBadges, ...noteBadges];
+/**
+ * Builds a single group-ready reminder message listing all unpaid / shortfall orders (Zero-Link).
+ */
+export function buildBulkReminderMessage(orders: Order[]): string {
+  const pending = orders.filter(
+    (o) => o.status === "PENDING" || o.status === "PARTIAL"
+  );
+  if (pending.length === 0) return "";
+  const lines = pending.map((o) => {
+    const remaining = Math.max(0, o.totalAmount - o.paidAmount);
+    const code = o.orderCode.replace("#", "");
+    const statusNote =
+      o.status === "PARTIAL"
+        ? `còn thiếu ${formatVND(remaining)}`
+        : formatVND(remaining);
+    return `- ${o.customerAlias} (${o.buildingOrTable}): ${statusNote} · nội dung CK: TINTING ${code}`;
+  });
+  return [
+    "Chào mọi người, bếp đã lên xong danh sách giao hôm nay. Các đơn dưới đây chưa thanh toán đủ:",
+    ...lines,
+    "Mọi người mở app Tin Ting hoặc quét mã VietQR khi nhận hàng giúp quán nhé. Cảm ơn cả nhà!",
+  ].join("\n");
 }
 
 /**

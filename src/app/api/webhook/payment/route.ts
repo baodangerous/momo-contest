@@ -4,6 +4,7 @@ import {
   findOrderByCode,
   findTransactionByGatewayId,
   recordTransactionAndUpdateOrder,
+  recordUnmatchedTransaction,
 } from "@/lib/server-store";
 import type { PaymentTransaction } from "@/types/khop";
 
@@ -86,22 +87,51 @@ export async function POST(request: NextRequest) {
       body.orderCode || extractOrderCodeFromMemo(description) || "";
 
     if (!orderCode) {
+      const unmatchedTx: PaymentTransaction = {
+        id: `tx-unmatched-${Date.now()}`,
+        provider,
+        gatewayTransactionId,
+        externalTxId: gatewayTransactionId,
+        amount,
+        description,
+        senderName,
+        matchStatus: "UNMATCHED",
+        diffAmount: 0,
+        createdAt: new Date().toISOString(),
+      };
+      recordUnmatchedTransaction(unmatchedTx);
       return NextResponse.json({
         ok: true,
         matched: false,
         matchStatus: "UNMATCHED",
-        message: "Không tìm thấy mã đơn trong nội dung chuyển khoản",
+        transaction: unmatchedTx,
+        message: "Chưa thấy mã đơn trong nội dung CK — đã đưa vào hàng chờ gán tay",
       });
     }
 
     const existingOrder = await findOrderByCode(orderCode);
     if (!existingOrder) {
+      const unmatchedTx: PaymentTransaction = {
+        id: `tx-unmatched-${Date.now()}`,
+        orderCode,
+        provider,
+        gatewayTransactionId,
+        externalTxId: gatewayTransactionId,
+        amount,
+        description,
+        senderName,
+        matchStatus: "UNMATCHED",
+        diffAmount: 0,
+        createdAt: new Date().toISOString(),
+      };
+      recordUnmatchedTransaction(unmatchedTx);
       return NextResponse.json({
         ok: true,
         matched: false,
         orderCode,
         matchStatus: "UNMATCHED",
-        message: `Không tìm thấy đơn ${orderCode}`,
+        transaction: unmatchedTx,
+        message: `Không tìm thấy đơn ${orderCode} — đã đưa vào hàng chờ gán tay`,
       });
     }
 

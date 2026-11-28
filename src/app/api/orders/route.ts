@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reconcilePayment } from "@/lib/core-engine";
 import {
-  adoptClientOrder,
   findOrderById,
   listOrders,
   listTransactions,
+  listUnmatchedTransactions,
   markOrderDeliveredAndPurge,
   recordTransactionAndUpdateOrder,
   saveEphemeralDelivery,
@@ -15,7 +16,8 @@ export async function GET(request: NextRequest) {
   const gateParam = request.nextUrl.searchParams.get("gate") as GateType | null;
   const orders = await listOrders(gateParam ?? undefined);
   const transactions = listTransactions();
-  return NextResponse.json({ orders, transactions });
+  const unmatchedTransactions = listUnmatchedTransactions();
+  return NextResponse.json({ orders, transactions, unmatchedTransactions });
 }
 
 export async function POST(request: NextRequest) {
@@ -75,6 +77,31 @@ export async function POST(request: NextRequest) {
     if (body.action === "mark_delivered") {
       const updated = await markOrderDeliveredAndPurge(body.orderId);
       return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (body.action === "assign_unmatched") {
+      const txId = String(body.txId ?? "");
+      const targetOrder = await findOrderById(String(body.orderId ?? ""));
+      const tx = listTransactions().find((t) => t.id === txId);
+      if (!targetOrder || !tx) {
+        return NextResponse.json({ error: "Không tìm thấy đơn hoặc giao dịch" }, { status: 404 });
+      }
+      const rec = reconcilePayment(targetOrder.totalAmount, targetOrder.paidAmount, tx.amount);
+      const updatedOrder: Order = {
+        ...targetOrder,
+        paidAmount: rec.totalPaid,
+        status: rec.newOrderStatus,
+        paymentMethod: "BANK_TRANSFER",
+        lastSenderName: tx.senderName,
+        updatedAt: new Date().toISOString(),
+      };
+      const assigned = await assignUnmatchedTransaction(txId, targetOrder, updatedOrder);
+      return NextResponse.json({
+        ok: true,
+        order: assigned?.order,
+        transaction: assigned?.transaction,
+        reconciliation: rec,
+      });
     }
 
     const incoming: Order[] = Array.isArray(body.orders)
