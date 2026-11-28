@@ -42,7 +42,7 @@ Mỗi ngày có hàng triệu giao dịch mua bán đồ ăn vi mô diễn ra t�
 ---
 
 ## ✦ Mục tiêu sản phẩm
-Xây dựng một sản phẩm **Full-Stack Web App** gọn nhẹ, tối giản chữ, chạy mượt trên cả điện thoại lẫn máy tính với 4 mục tiêu cốt lõi:
+Xây dựng một sản phẩm **Full-Stack Web App** (kèm Chrome Extension) gọn nhẹ, tối giản chữ, chạy mượt trên cả điện thoại lẫn máy tính với 4 mục tiêu cốt lõi:
 - **Bóc đơn đa dữ liệu tức thì:** Tiếp nhận đồng thời Tin nhắn, Ảnh chụp màn hình (Vision AI), Âm thanh (Audio AI), File `CSV`, `JSON`, `TXT`; AI Agent tự nhận diện loại hàng và đơn vị bán (hộp, ly, kg, hũ, chục).
 - **Tự khớp tiền real-time & Cảnh báo đỏ nổi bật:** Gắn mã đơn + VietQR động chuẩn Napas, tự đối soát qua Webhook bảo mật (`EXACT` / `SHORTFALL` / `OVERPAYMENT` / `UNMATCHED`) và làm nổi bật ngay các đơn chưa trả hoặc chuyển thiếu bằng cảnh báo đỏ.
 - **Tạo cộng đồng đặt món khép kín:** Cho phép người bán đăng bài gom kèm ảnh món ăn thật, cư dân bình luận đặt trực tiếp và đẩy 1 chạm sang Bếp AI.
@@ -78,7 +78,7 @@ flowchart LR
 | --- | --- | --- |
 | **1. Bếp & Bóc đơn** | Chủ bếp/người gom nạp đơn từ mọi nguồn, xem tổng món cần nấu và theo dõi tiền về. | Nút **Thêm đơn** mở popup bóc đơn đa dữ liệu (`Tin nhắn / Ảnh Ctrl+V / Audio / CSV / JSON / TXT`), chọn **Loại hàng** (AI tự nhận diện, cơm, trà sữa, trái cây, ăn vặt), chống trùng lặp bằng `comment_hash` (SHA-256). **Đợt đơn** cộng dồn theo từng bài viết/lần dán; **KPI** (đã khớp, `Chưa trả / Thiếu`, tổng món cần nấu, nút **Giả lập tiền về**); **Thẻ đơn** có món vàng chạm sửa, dòng **Giao hàng · Comment gốc** thu gọn, modal **Thu tiền tại chỗ (Zero-Link)**, **Nhận tiền mặt**, **Đã giao xong** (tự hủy SĐT/phòng) và **cảnh báo đỏ khách bom hàng**. |
 | **2. Cộng đồng** | Bảng tin đặt đồ ăn nội khu cho cư dân & sinh viên KTX. | Hỗ trợ đăng bài gom món mới kèm **tải ảnh đồ ăn thật** (có sẵn ảnh minh họa SVG sắc nét), hiển thị badge **Uy tín xanh** / **Người bán mới**, khung bình luận đặt món trực tiếp. **Bấm vào bài viết** để mở tất cả đơn của bài đó ở Tab 1; nút **`Bóc thêm N comment mới`** chỉ bóc comment chưa thành đơn và cộng vào đợt của bài. |
-| **3. Khách thanh toán** | Cổng thanh toán khép kín **Zero-Link** cho người mua (không bấm link lạ dưới comment). | Đóng vai riêng từng khách hàng (chỉ thấy đơn của chính mình, không lộ đơn cư dân khác), hiển thị **Huy hiệu quán xác thực**, **VietQR động** + nút **Giả lập Quét QR & Thanh toán** khớp real-time về Tab 1, **Thẻ giao hàng tự hủy (`TTL 2 giờ`)**, và kịch bản **Cảnh báo lừa cọc + Mini-Escrow**. |
+| **3. Khách thanh toán** | Cổng thanh toán khép kín **Zero-Link** cho người mua (không bấm link lạ dưới comment). | Đóng vai riêng từng khách hàng (chỉ thấy đơn của chính mình, không lộ đơn cư dân khác), hiển thị **Huy hiệu quán xác thực**, **VietQR động** + nút **Giả lập Quét QR & Thanh toán** khớp real-time về Tab 1, **Thẻ giao hàng tự hủy (`TTL 2 giờ`)**, và kịch bản mô phỏng **Cảnh báo lừa cọc + Mini-Escrow** (chỉ minh họa luồng giữ tiền, chưa kết nối cổng giữ tiền thật). |
 | **4. Phân tích** | Dashboard để người bán theo dõi và điều chỉnh việc kinh doanh. | 6 chỉ số (đã thu, còn phải thu, số đơn, giá trị TB/đơn, TB doanh thu/ngày, tỉ lệ bom hàng), biểu đồ **doanh thu 14 ngày** có tooltip, thanh **Chuyển khoản / Tiền mặt / Chưa thu**, **top món**, **doanh thu theo điểm nhận**, bảng khách đặt nhiều, danh sách **khách cần lưu ý** và **gợi ý điều chỉnh**. |
 
 ### Các kỹ thuật cốt lõi đã cài đặt
@@ -92,37 +92,48 @@ flowchart LR
 3. **Core Engine linh hoạt (`src/lib/core-engine.ts`):**
    - Tự suy tiền tố mã đơn theo điểm nhận (`#S2-09`, `#RC-01`, `#CC-01`, `#BA4-01`, `#LT-01`) và trích ngược từ nội dung chuyển khoản lộn xộn (`NGUYEN THI HOA CK S209`).
    - Thuật toán đối soát 4 trạng thái (`EXACT`, `SHORTFALL`, `OVERPAYMENT`, `UNMATCHED`).
+   - Mỗi đơn có mã QR riêng với nội dung `TINTING <mã đơn>`, nên shipper giao nhiều đơn cùng giá trong một chuyến vẫn khớp đúng người chuyển.
 4. **Bảo mật tầng ứng dụng (`next.config.ts` & `src/app/api/webhook/payment/route.ts`):**
    - HTTP Security Headers chuẩn Production: `Content-Security-Policy` (`frame-ancestors 'none'`, `base-uri 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`.
    - Webhook `/api/webhook/payment` bắt buộc xác thực `x-api-key` / `Authorization: Apikey` / `secure-token` (tương thích SePay, Casso, MoMo); không bao giờ tin ảnh chụp bill.
-5. **Trải nghiệm UI hiện đại & tiết chế:**
+   - **Idempotent:** giao dịch trùng `gateway_transaction_id` (cổng thanh toán gửi lại webhook) bị bỏ qua, không cộng doanh thu hai lần.
+   - **Chống trùng đơn (`src/app/api/parse-order/route.ts`):** mỗi comment được băm `comment_hash` (SHA-256); comment đã thành đơn sẽ không bị tạo đơn lần nữa khi bóc lại.
+5. **Chrome Extension (`extension/`):**
+   - Popup *"1-Click Bóc Comment"* đọc nội dung tab đang mở (nhóm Facebook/Zalo web), **che SĐT/phòng ngay trong trình duyệt** rồi gửi bản đã che tới `/api/parse-order`.
+6. **Trải nghiệm UI hiện đại & tiết chế:**
+   - Logo Tin Ting dạng bong bóng ví ([TinTingLogo.tsx](src/components/ui/TinTingLogo.tsx)) dùng chung cho app, favicon, README và extension.
    - Top Navbar trắng sạch có badge đỏ đếm đơn chưa trả, **Scroll Progress Bar**, Hero Neon Glassmorphism với cụm sao 2 tầng [SparkleField.tsx](src/components/ui/SparkleField.tsx) (Seeded Random chống lỗi Hydration) và cặp phím cơ 3D acrylic [KeycapPair.tsx](src/components/ui/KeycapPair.tsx).
 
 ### Cấu trúc mã nguồn
 ```text
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx                  # Shell 3 Tab + Top Navbar trắng + Hero + Dark Wine Footer
+│   │   ├── page.tsx                  # Shell 4 Tab + Top Navbar + Hero + Footer, Supabase Realtime
 │   │   ├── layout.tsx                # Metadata, OpenGraph, themeColor, WCAG skip-link
+│   │   ├── icon.svg                  # Favicon logo Tin Ting
 │   │   └── api/
-│   │       ├── parse-order/route.ts  # Gemini 2.0 Flash (Text/Image/Audio) + Hybrid fallback parser
-│   │       ├── webhook/payment/      # Webhook bảo mật x-api-key + đối soát 4 trạng thái
+│   │       ├── parse-order/route.ts  # Gemini 2.5 Flash (Text/Image/Audio) + parser dự phòng + comment_hash
+│   │       ├── webhook/payment/      # Webhook x-api-key, idempotent, đối soát 4 trạng thái
 │   │       ├── orders/route.ts       # Quản lý đơn, thu tiền mặt (collect_cash), đã giao & tự hủy
 │   │       ├── customers/route.ts    # Cảnh báo khách bom hàng (mark_boom, update_note, clear)
 │   │       └── datasets/route.ts     # API nạp nhanh kho dữ liệu 10 / 30 / 50 / 100 đơn
-│   ├── components/ui/                # Button, Card, StatusBadge, QRCard, CountUpNumber,
+│   ├── components/ui/                # Button, Card, StatusBadge, QRCard, CountUpNumber, TinTingLogo,
 │   │                                 # SparkleField, KeycapPair, ScrollProgress
 │   ├── features/
-│   │   ├── condo-gate/               # Tab 1: Khung bóc đơn, đợt đơn, KPI, thẻ đơn, QR
+│   │   ├── condo-gate/               # Tab 1: Popup Thêm đơn, đợt đơn, KPI, thẻ đơn, gửi QR
 │   │   ├── community-feed/           # Tab 2: Cộng đồng đăng bài kèm ảnh món & bình luận đặt món
-│   │   └── analytics/                # Tab 3: Dashboard phân tích doanh thu & khách hàng
-│   └── lib/                          # privacy.ts, merchant-agent.ts, core-engine.ts, multidata-parser.ts,
-│                                     # analytics.ts, image-crop.ts, server-store.ts, demo-data.ts, supabase.ts
-├── supabase/schema.sql               # 5 bảng (thêm customer_flags) + Trigger tự hủy + Supabase Realtime
+│   │   ├── customer-pay/             # Tab 3: Cổng khách thanh toán Zero-Link, thẻ giao hàng tự hủy
+│   │   └── analytics/                # Tab 4: Dashboard phân tích doanh thu & khách hàng
+│   ├── lib/                          # privacy.ts, merchant-agent.ts, core-engine.ts, multidata-parser.ts,
+│   │                                 # analytics.ts, image-crop.ts, server-store.ts, demo-data.ts, supabase.ts
+│   └── types/khop.ts                 # Kiểu dữ liệu đơn, giao dịch, đợt đơn, cờ khách hàng
+├── extension/                        # Chrome Extension (Manifest V3): popup bóc comment từ tab hiện tại
+├── supabase/schema.sql               # 5 bảng (sellers, orders, transactions, customer_flags,
+│                                     # ephemeral_delivery_info) + Trigger tự hủy + Realtime
 ├── scripts/                          # generate-dataset.mjs (460 bản ghi) & benchmark-khop.mjs
 ├── data/                             # Kho dữ liệu synthetic tiếng Việt đa cấu trúc chỗ ở
-├── public/images/                    # Ảnh món ăn minh họa (food-comtam.svg, food-bundau.svg)
-└── docs/                             # hero-banner.svg & footer-banner.svg (Astroid SVG động)
+├── public/                           # logo.svg, images/food-comtam.svg, images/food-bundau.svg
+└── docs/                             # hero-banner.svg & footer-banner.svg
 ```
 
 ---
@@ -142,12 +153,13 @@ Hệ thống được kiểm thử tự động bằng bộ **460 bản ghi ti�
 > Số liệu đo ngày 27/11/2026 bằng `npm run data:benchmark` trên máy local, **không gắn `GEMINI_API_KEY`** (bóc đơn bằng parser dự phòng). Khi bật Gemini, thời gian bóc đơn phụ thuộc độ trễ của API.
 
 <details>
-<summary><b>Xem kịch bản Demo 60 giây cho Ban Giám Khảo (3 Tab — 1-Click)</b></summary>
+<summary><b>Xem kịch bản Demo 75 giây cho Ban Giám Khảo (4 Tab)</b></summary>
 
 1. **Tab 1 — Bếp & Bóc đơn (20s):** Bấm **`Thêm đơn`** → mở **`Dữ liệu mẫu`** → chọn `10 đơn cơm tấm` (hoặc `Ảnh chụp nhóm Zalo`) → thấy đợt mới xuất hiện cạnh `Đơn demo ban đầu` → sửa 1 món màu vàng → bấm **`Giả lập tiền về`** xem doanh thu nhảy và đơn thiếu bật cảnh báo đỏ.
 2. **Tab 2 — Cộng đồng (15s):** Bấm **`Bóc 3 comment thành đơn`** ở bài Cơm Tấm → mở đúng đợt của bài ở Tab 1 → quay lại thêm 1 bình luận → **`Bóc thêm 1 comment mới`** → đợt của bài tăng lên 4 đơn.
-3. **Thẻ đơn (15s):** Ở thẻ **Hoàng Nam** xem cảnh báo đỏ "Khách từng bom 2 đơn" → ở một thẻ khác bấm **`Gửi QR`**, rồi **`Nhận tiền mặt`** → **`Đã giao`** để thấy phòng/SĐT tự hủy → bấm biểu tượng **khách bom hàng** và ghi lưu ý.
-4. **Tab 3 — Phân tích (10s):** Rê chuột trên biểu đồ doanh thu 14 ngày, xem tỉ lệ chuyển khoản / tiền mặt / chưa thu và các gợi ý điều chỉnh.
+3. **Thẻ đơn (15s):** Ở thẻ **Hoàng Nam** xem cảnh báo đỏ "Khách từng bom 2 đơn" → ở một thẻ khác bấm **`Gửi QR`**, rồi **`Nhận tiền mặt`** → **`Đã giao`** để thấy phòng/SĐT tự hủy → mở menu **⋯** chọn **`Khách bom hàng`** và ghi lưu ý.
+4. **Tab 3 — Khách thanh toán (15s):** Ở thanh **Đang đăng nhập (Demo khách)** chọn tên một khách → chỉ thấy đơn của khách đó → bấm **`Giả lập Quét QR & Thanh toán`** → quay lại Tab 1 thấy đơn chuyển sang đã trả. Bấm **`Test Cảnh báo Lừa cọc (Mini-Escrow)`** để xem kịch bản mô phỏng.
+5. **Tab 4 — Phân tích (10s):** Rê chuột trên biểu đồ doanh thu 14 ngày (13 ngày trước là dữ liệu mẫu, hôm nay là số liệu thật), xem tỉ lệ chuyển khoản / tiền mặt / chưa thu và các gợi ý điều chỉnh.
 
 </details>
 
@@ -173,6 +185,17 @@ npm run data:benchmark
 ```
 
 Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin Ting**.
+
+**Biến môi trường** (xem `.env.example`):
+
+| Biến | Bắt buộc | Dùng để |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Nên có | Bóc đơn bằng Gemini (thiếu thì dùng parser dự phòng) |
+| `GEMINI_MODEL` | Không | Đổi model, mặc định `gemini-2.5-flash` |
+| `WEBHOOK_SECRET_KEY`, `NEXT_PUBLIC_DEMO_WEBHOOK_KEY` | Nên có | Xác thực webhook thanh toán và nút giả lập tiền về |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Không | Lưu dữ liệu bền vững + Realtime (thiếu thì lưu trong bộ nhớ server) |
+
+**Cài Chrome Extension (tùy chọn):** mở `chrome://extensions` → bật *Developer mode* → **Load unpacked** → chọn thư mục `extension/`. Extension mặc định gửi về `http://localhost:3000`; khi dùng bản deploy, nhập địa chỉ web vào ô endpoint của popup và thêm domain đó vào `host_permissions` trong `extension/manifest.json`.
 
 ---
 
