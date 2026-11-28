@@ -12,7 +12,9 @@ import type { SocialComment, SocialPost } from "@/features/connect/types";
  * muốn cho người bán bất kỳ dùng thì phải qua App Review của Meta.
  */
 
-export const FB_SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_user_content"];
+export const FB_SCOPES = process.env.FACEBOOK_SCOPES
+  ? process.env.FACEBOOK_SCOPES.split(",").map((s) => s.trim()).filter(Boolean)
+  : ["public_profile"];
 export const FB_TOKEN_COOKIE = "tt_fb_token";
 export const FB_STATE_COOKIE = "tt_fb_state";
 

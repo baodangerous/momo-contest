@@ -65,6 +65,7 @@ interface CondoGateViewProps {
   customerFlags: CustomerFlag[];
   onFlagsChanged: (flags: CustomerFlag[]) => void;
   onResetDemo?: () => Promise<void>;
+  isLiveMode?: boolean;
 }
 
 
@@ -108,6 +109,7 @@ export function CondoGateView({
   customerFlags,
   onFlagsChanged,
   onResetDemo,
+  isLiveMode = false,
 }: CondoGateViewProps) {
   const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -637,8 +639,8 @@ export function CondoGateView({
         onOpenBulkReminder={() => setBulkReminderOpen(true)}
       />
 
-      {/* Thử nghiệm khi chưa nối ngân hàng thật */}
-      {!bankConfig.connected && (
+      {/* Thử nghiệm khi chưa nối ngân hàng thật (chỉ hiện ở Chế độ Demo) */}
+      {!isLiveMode && !bankConfig.connected && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950">
             <FlaskConical className="h-3 w-3" /> Demo

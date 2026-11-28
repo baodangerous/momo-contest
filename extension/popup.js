@@ -27,12 +27,70 @@ document.getElementById("syncBtn").addEventListener("click", async () => {
       target: { tabId: tab.id },
       func: () => {
         const sel = window.getSelection()?.toString()?.trim();
-        return sel || document.body.innerText.slice(0, 6000);
+        if (sel) return { text: sel, source: "selection" };
+
+        const noiseRe =
+          /^(thích|like|phản hồi|reply|chia sẻ|share|đã chỉnh sửa|edited|tác giả|author|fan cứng|top fan|quản trị viên|admin|người đóng góp|theo dõi|follow|xem thêm|see more|ẩn|hide|báo cáo|report|viết bình luận|write a comment|\d+\s*(giờ|phút|ngày|tuần|tháng|năm|h|m|d|w)|vừa xong|just now|\d+)$/i;
+
+        const isFacebook = /facebook\.com$/i.test(window.location.hostname);
+        if (isFacebook) {
+          // Tìm các khối bình luận thực tế trên Facebook (hỗ trợ cả tiếng Việt & tiếng Anh)
+          const commentNodes = Array.from(
+            document.querySelectorAll(
+              'div[role="article"][aria-label*="Bình luận" i], div[role="article"][aria-label*="Comment" i], ul li div[role="article"]'
+            )
+          );
+
+          const extracted = [];
+          const seen = new Set();
+
+          for (const node of commentNodes) {
+            // Bỏ qua bài viết gốc (chỉ lấy comment)
+            if (node.querySelector('div[role="article"]')) continue;
+
+            const textBlocks = Array.from(
+              node.querySelectorAll('div[dir="auto"], span[dir="auto"]')
+            )
+              .map((el) => el.innerText.trim())
+              .filter((t) => t.length >= 2 && !noiseRe.test(t));
+
+            if (textBlocks.length === 0) continue;
+
+            // Tên người bình luận thường là link đầu tiên hoặc span đầu tiên trong article
+            const authorEl = node.querySelector('a[role="link"] span, a span[dir="auto"]');
+            const author = authorEl ? authorEl.innerText.trim() : "";
+
+            const body = textBlocks
+              .filter((t) => t !== author)
+              .filter((t, idx, arr) => arr.indexOf(t) === idx)
+              .join(" ");
+
+            if (!body || body.length < 2 || noiseRe.test(body)) continue;
+            const line = author ? `${author}: ${body}` : body;
+            if (!seen.has(line)) {
+              seen.add(line);
+              extracted.push(line);
+            }
+          }
+
+          if (extracted.length > 0) {
+            return { text: extracted.join("\n"), source: "fb_comments", count: extracted.length };
+          }
+          return { text: "", source: "fb_empty" };
+        }
+
+        return { text: document.body.innerText.slice(0, 4000), source: "body" };
       },
     });
 
-    const { masked, p, u } = maskPII(String(result || ""));
-    status.textContent = `Đã ẩn danh ${p} SĐT & ${u} phòng. Đang gửi Tin Ting AI...`;
+    if (!result?.text) {
+      throw new Error(
+        "Chưa tìm thấy bình luận trên trang Facebook này. Hãy mở bài viết (hoặc bôi đen đoạn comment) rồi bấm lại."
+      );
+    }
+
+    const { masked, p, u } = maskPII(String(result.text || ""));
+    status.textContent = `Đã lọc ${result.count ? result.count + " bình luận, " : ""}ẩn danh ${p} SĐT & ${u} phòng. Đang gửi Tin Ting AI...`;
 
     const res = await fetch(`${baseUrl}/api/parse-order`, {
       method: "POST",

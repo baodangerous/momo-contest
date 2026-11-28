@@ -685,7 +685,14 @@ export default function TinTingAppPage() {
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12">
         {activeTab === "CONDO" && (
           <CondoGateView
-            orders={condoOrders}
+            orders={
+              session?.connections.some((c) => c.mode === "LIVE")
+                ? condoOrders.filter((o) => o.batchId !== "demo")
+                : condoOrders
+            }
+            isLiveMode={Boolean(
+              session?.connections.some((c) => c.mode === "LIVE")
+            )}
             unmatchedTransactions={unmatchedTransactions}
             bankConfig={bankConfig}
             onBankConfigChange={setBankConfig}
