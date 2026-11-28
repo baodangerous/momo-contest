@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Tin_Ting-AI_Order_&_Payment_Sync-A50064?style=for-the-badge&logoColor=white" alt="Tin Ting" />
   <img src="https://img.shields.io/badge/Team-Frozen_III-3B82F6?style=for-the-badge&logoColor=white" alt="Team Frozen III" />
   <img src="https://img.shields.io/badge/Next.js-15_App_Router-1A0512?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
-  <img src="https://img.shields.io/badge/Gemini_2.5-Flash_Multimodal-5CA9FB?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 2.5 Flash" />
+  <img src="https://img.shields.io/badge/Groq-Llama_·_Qwen_Vision_·_Whisper-F55036?style=for-the-badge&logoColor=white" alt="Groq" />
   <img src="https://img.shields.io/badge/Supabase-PostgreSQL_Realtime-10B981?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
   <img src="https://img.shields.io/badge/PII_Masking-100%25_Recall-059669?style=for-the-badge" alt="100% PII Recall" />
 </p>
@@ -63,7 +63,7 @@ flowchart LR
   end
 
   M1 & M3 & M4 --> PII["Privacy Shield (Client-Side)\nChe SĐT, phòng, tầng, hẻm"]
-  PII & M2 --> AI["Tin Ting AI Engine\nMerchant Agent • Gemini 2.5 Flash\nSHA-256 comment_hash chống trùng"]
+  PII & M2 --> AI["Tin Ting AI Engine\nMerchant Agent • Groq (Gemini dự phòng)\nSHA-256 comment_hash chống trùng"]
 
   AI --> CORE["Core Engine\nMã vùng linh hoạt (#S2-09, #RC-01, #BA4-01)\n+ VietQR Động Napas"]
   CORE --> UI["Dashboard Bento 3 cột\nKPI Count-Up • Cảnh báo Đỏ • Sửa món vàng"]
@@ -88,7 +88,8 @@ flowchart LR
 2. **Adaptive Merchant AI Agent (`src/lib/merchant-agent.ts`):**
    - 4 hồ sơ người bán: `FOOD_BOX` (cơm, đồ ăn), `DRINK_CAFE` (trà sữa, cà phê), `FRUIT_PRODUCE` (trái cây theo kg/trái/thùng), `SNACK_GROCERY` (ăn vặt theo hũ/bịch/chục). Chế độ `AUTO` tự chọn hồ sơ theo từ khóa trong tin nhắn.
    - Hiểu số lượng thập phân và đơn vị tiếng Việt: `2.5kg`, `nửa ký` → 0.5 kg, `1 chục` → 10 quả, `2 ly size L` → ghi chú `Size L`.
-   - Dựng prompt Gemini riêng cho từng hồ sơ (kèm thực đơn & đơn giá tham khảo); câu mơ hồ (`như cũ`, `không rõ`) được gắn độ tin cậy thấp để người bán kiểm tra.
+   - Dựng prompt riêng cho từng hồ sơ (kèm thực đơn & đơn giá tham khảo); câu mơ hồ (`như cũ`, `không rõ`) được gắn độ tin cậy thấp để người bán kiểm tra.
+   - **AI qua Groq (gói miễn phí):** văn bản dùng `openai/gpt-oss-120b`, ảnh dùng `qwen/qwen3.8-27b`, ghi âm được Whisper chép lời rồi **che SĐT/phòng trên server** trước khi bóc đơn. Hết lượt thì tự chuyển model hoặc về parser dự phòng. Comment nào AI bỏ sót được bóc bổ sung và gắn "cần kiểm tra", nên không mất đơn.
 3. **Core Engine linh hoạt (`src/lib/core-engine.ts`):**
    - Tự suy tiền tố mã đơn theo điểm nhận (`#S2-09`, `#RC-01`, `#CC-01`, `#BA4-01`, `#LT-01`) và trích ngược từ nội dung chuyển khoản lộn xộn (`NGUYEN THI HOA CK S209`).
    - Thuật toán đối soát 4 trạng thái (`EXACT`, `SHORTFALL`, `OVERPAYMENT`, `UNMATCHED`).
@@ -112,7 +113,7 @@ flowchart LR
 │   │   ├── layout.tsx                # Metadata, OpenGraph, themeColor, WCAG skip-link
 │   │   ├── icon.svg                  # Favicon logo Tin Ting
 │   │   └── api/
-│   │       ├── parse-order/route.ts  # Gemini 2.5 Flash (Text/Image/Audio) + parser dự phòng + comment_hash
+│   │       ├── parse-order/route.ts  # Groq → Gemini → parser dự phòng, comment_hash
 │   │       ├── webhook/payment/      # Webhook x-api-key, idempotent, đối soát 4 trạng thái
 │   │       ├── orders/route.ts       # Quản lý đơn, thu tiền mặt (collect_cash), đã giao & tự hủy
 │   │       ├── customers/route.ts    # Cảnh báo khách bom hàng (mark_boom, update_note, clear)
@@ -150,7 +151,7 @@ Hệ thống được kiểm thử tự động bằng bộ **460 bản ghi ti�
 | **Đối soát đa kịch bản (Giả lập tiền về)** | Khớp đủ **4 trạng thái** (`EXACT`, `SHORTFALL`, `OVERPAYMENT`, `UNMATCHED`) | Bắt chính xác chuyển thiếu, thẻ đơn rung đỏ |
 | **Build & kiểm tra kiểu** | `tsc --noEmit` & `next build` pass | Sẵn sàng deploy |
 
-> Số liệu đo ngày 27/11/2026 bằng `npm run data:benchmark` trên máy local, **không gắn `GEMINI_API_KEY`** (bóc đơn bằng parser dự phòng). Khi bật Gemini, thời gian bóc đơn phụ thuộc độ trễ của API.
+> Số liệu đo ngày 27/11/2026 bằng `npm run data:benchmark` trên máy local, **không gắn key AI** (bóc đơn bằng parser dự phòng). Khi bật Groq/Gemini, thời gian bóc đơn phụ thuộc độ trễ của API.
 
 <details>
 <summary><b>Xem kịch bản Demo 75 giây cho Ban Giám Khảo (4 Tab)</b></summary>
@@ -171,7 +172,7 @@ Hệ thống được kiểm thử tự động bằng bộ **460 bản ghi ti�
 # 1. Cài đặt dependencies
 npm install
 
-# 2. (Tùy chọn) Gắn GEMINI_API_KEY, WEBHOOK_SECRET_KEY & Supabase
+# 2. (Tùy chọn) Gắn GROQ_API_KEY, WEBHOOK_SECRET_KEY & Supabase
 #    Không có key: văn bản được bóc bằng parser dự phòng, ảnh/audio trả về đơn mẫu,
 #    đơn lưu trong bộ nhớ server (mất khi khởi động lại)
 cp .env.example .env.local
@@ -190,8 +191,9 @@ Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin 
 
 | Biến | Bắt buộc | Dùng để |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Nên có | Bóc đơn bằng Gemini (thiếu thì dùng parser dự phòng) |
-| `GEMINI_MODEL` | Không | Đổi model, mặc định `gemini-2.5-flash` |
+| `GROQ_API_KEY` | Nên có | AI chính: bóc đơn từ văn bản, ảnh, ghi âm (gói miễn phí) |
+| `GROQ_TEXT_MODEL`, `GROQ_VISION_MODEL`, `GROQ_AUDIO_MODEL` | Không | Đổi model Groq (mặc định `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `whisper-large-v3-turbo`) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Không | AI thay thế khi không có Groq (mặc định `gemini-2.5-flash`) |
 | `WEBHOOK_SECRET_KEY`, `NEXT_PUBLIC_DEMO_WEBHOOK_KEY` | Nên có | Xác thực webhook thanh toán và nút giả lập tiền về |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Không | Lưu dữ liệu bền vững + Realtime (thiếu thì lưu trong bộ nhớ server) |
 
@@ -217,7 +219,8 @@ Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin 
 
 | Thành phần | Dùng để |
 | --- | --- |
-| Google Gemini 2.5 Flash API | AI bóc đơn từ văn bản, ảnh, âm thanh |
+| [Groq API](https://console.groq.com) | AI chính: `openai/gpt-oss-120b` bóc đơn từ văn bản, `qwen/qwen3.8-27b` đọc ảnh chụp, `whisper-large-v3-turbo` chép lời ghi âm |
+| Google Gemini API | AI thay thế khi không có Groq |
 | Supabase (PostgreSQL + Realtime) | Lưu đơn, giao dịch; đẩy cập nhật trạng thái real-time |
 | [VietQR](https://vietqr.io) (`img.vietqr.io`) | Sinh ảnh mã QR chuyển khoản theo chuẩn Napas |
 | SePay / Casso | Cổng báo giao dịch ngân hàng qua webhook |

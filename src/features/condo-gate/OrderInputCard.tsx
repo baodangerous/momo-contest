@@ -92,7 +92,13 @@ export function OrderInputCard({
   }, [open, onClose]);
 
   const attachFile = async (f: File) => {
-    const extracted = await readFileAsExtracted(f);
+    let extracted: ExtractedFileData;
+    try {
+      extracted = await readFileAsExtracted(f);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Không đọc được file này.");
+      return;
+    }
     setFile(extracted);
     if (extracted.textContent) setText(extracted.textContent);
   };

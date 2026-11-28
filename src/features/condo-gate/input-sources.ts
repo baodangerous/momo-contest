@@ -9,6 +9,37 @@ import {
 
 export type DatasetPreset = "comtam_10" | "ktx_30" | "comtam_50" | "stress_100";
 
+/**
+ * Vercel giới hạn mỗi request 4.5 MB, và base64 làm file nặng thêm ~33%.
+ * Ảnh chụp từ điện thoại được thu nhỏ còn cạnh dài tối đa 2000px (vẫn đủ nét để AI đọc chữ).
+ */
+const MAX_IMAGE_EDGE = 2000;
+const MAX_IMAGE_DATA_URL_CHARS = 1_500_000; // ~1.1 MB: ảnh nhỏ hơn thì giữ nguyên
+const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
+
+function shrinkImageDataUrl(dataUrl: string): Promise<string | null> {
+  if (typeof document === "undefined" || dataUrl.length <= MAX_IMAGE_DATA_URL_CHARS) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
 /** Đọc một file người dùng tải lên thành dữ liệu cho AI bóc đơn. */
 export function readFileAsExtracted(file: File): Promise<ExtractedFileData> {
   const kind = detectFileKind(file);
@@ -16,13 +47,32 @@ export function readFileAsExtracted(file: File): Promise<ExtractedFileData> {
     const reader = new FileReader();
     reader.onerror = () => reject(reader.error);
 
-    if (kind === "IMAGE" || kind === "AUDIO") {
+    if (kind === "IMAGE") {
+      reader.onload = async () => {
+        const original = String(reader.result || "");
+        const shrunk = await shrinkImageDataUrl(original);
+        resolve({
+          kind,
+          fileName: file.name,
+          base64Data: shrunk ?? original,
+          mimeType: shrunk ? "image/jpeg" : file.type || "image/png",
+        });
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    if (kind === "AUDIO") {
+      if (file.size > MAX_AUDIO_BYTES) {
+        reject(new Error("File ghi âm quá lớn (tối đa 3 MB). Hãy cắt ngắn đoạn ghi âm."));
+        return;
+      }
       reader.onload = () =>
         resolve({
           kind,
           fileName: file.name,
           base64Data: String(reader.result || ""),
-          mimeType: file.type || (kind === "IMAGE" ? "image/png" : "audio/webm"),
+          mimeType: file.type || "audio/webm",
         });
       reader.readAsDataURL(file);
       return;

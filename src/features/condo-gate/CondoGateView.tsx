@@ -198,7 +198,15 @@ export function CondoGateView({
         if (data.agentMeta) setAgentMeta(data.agentMeta);
         setStatusFilter("ALL");
         setZoneFilter("ALL");
-        showToast(`Đã bóc ${data.orders.length} đơn mới vào đợt “${batch.label}”`);
+        const engineNote =
+          data.engine === "groq"
+            ? " · AI Groq"
+            : data.engine === "gemini"
+              ? " · AI Gemini"
+              : data.aiFallback
+                ? " · AI đang bận, đã dùng bộ bóc dự phòng"
+                : " · bộ bóc dự phòng";
+        showToast(`Đã bóc ${data.orders.length} đơn mới vào đợt “${batch.label}”${engineNote}`);
       }
     } finally {
       setIsParsing(false);
