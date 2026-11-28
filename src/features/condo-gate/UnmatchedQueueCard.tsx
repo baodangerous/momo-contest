@@ -40,11 +40,8 @@ export function UnmatchedQueueCard({
           <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" />
           <div>
             <h3 className="text-sm font-extrabold text-amber-950">
-              Tiền về chưa khớp ({transactions.length} giao dịch)
+              Tiền về chưa rõ đơn ({transactions.length})
             </h3>
-            <p className="text-xs text-amber-800">
-              Khách chuyển thiếu mã đơn hoặc gõ sai nội dung — chọn đúng đơn để gán tay
-            </p>
           </div>
         </div>
       </div>

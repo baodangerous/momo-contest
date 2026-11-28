@@ -4,14 +4,16 @@ import { toServerSnapshot } from "@/lib/order-snapshot";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Bot,
+  RotateCcw,
+  Shuffle as ShuffleIcon,
   ChevronDown,
   FlaskConical,
   Landmark,
   Layers,
+  MapPin,
   MessageSquareText,
   Paperclip,
   Plus,
-  SlidersHorizontal,
   Sparkles,
   Users,
   Wand2,
@@ -59,6 +61,7 @@ interface CondoGateViewProps {
   onOrderUpdated: (order: Order) => void;
   customerFlags: CustomerFlag[];
   onFlagsChanged: (flags: CustomerFlag[]) => void;
+  onResetDemo?: () => Promise<void>;
 }
 
 
@@ -82,9 +85,6 @@ type StatusFilter =
 const isPaidStatus = (o: Order) =>
   o.status === "PAID" || o.status === "OVERPAID" || o.status === "DELIVERED";
 
-const QUICK_TRY_SAMPLE =
-  "Mèo Ú: Sảnh S2 tầng 12 p.1204 1 hộp sườn bì chả + 1 trứng ốp la không hành, sdt 0912345678\nTuấn Anh: Rào cổng sau Khu B 1 phần đặc biệt như cũ (chưa rõ có trứng)";
-
 export function CondoGateView({
   orders,
   unmatchedTransactions,
@@ -98,6 +98,7 @@ export function CondoGateView({
   onOrderUpdated,
   customerFlags,
   onFlagsChanged,
+  onResetDemo,
 }: CondoGateViewProps) {
   const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -111,9 +112,7 @@ export function CondoGateView({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [zoneFilter, setZoneFilter] = useState<string>("ALL");
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(true);
-  const [quickTryText, setQuickTryText] = useState("");
+  const [listOpen, setListOpen] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [inputOpen, setInputOpen] = useState(false);
   const closeInput = useCallback(() => setInputOpen(false), []);
@@ -244,39 +243,21 @@ export function CondoGateView({
         if (data.agentMeta) setAgentMeta(data.agentMeta);
         setStatusFilter("ALL");
         setZoneFilter("ALL");
-<<<<<<< HEAD
         const engineNote =
           data.engine === "groq"
             ? " · AI Groq"
             : data.engine === "gemini"
               ? " · AI Gemini"
-              : data.aiFallback
+              : data.fastPath
+                ? " · bộ bóc nhanh (danh sách dài)"
+                : data.aiFallback
                 ? " · AI đang bận, đã dùng bộ bóc dự phòng"
                 : " · bộ bóc dự phòng";
         showToast(`Đã bóc ${data.orders.length} đơn mới vào đợt “${batch.label}”${engineNote}`);
-=======
-        showToast(
-          `Đã tách ${data.orders.length} đơn mới vào “${batch.label}” (ẩn SĐT/phòng khách an toàn)`
-        );
->>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       }
     } finally {
       setIsParsing(false);
     }
-  };
-
-  const handleQuickTrySubmit = async (textOverride?: string) => {
-    const text = (textOverride ?? quickTryText).trim();
-    if (!text) return;
-    await runParse({
-      text,
-      file: null,
-      profile: "AUTO",
-      batchLabel: "Dán thử ngay",
-      batchKind: "PASTE",
-    });
-    setQuickTryText("");
-    setShowOnboarding(false);
   };
 
   const handleLoadDataset = async (preset: DatasetPreset, label: string) => {
@@ -307,12 +288,6 @@ export function CondoGateView({
     return res.json();
   };
 
-<<<<<<< HEAD
-  const sendWebhook = (order: Order, amount: number, sender: string, provider: string) =>
-    fetch("/api/demo/simulate-payment", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-=======
   const sendWebhook = (
     order: Order | null,
     amount: number,
@@ -320,15 +295,11 @@ export function CondoGateView({
     provider: string,
     customContent?: string
   ) =>
-    fetch("/api/webhook/payment", {
+    fetch("/api/demo/simulate-payment", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": DEMO_WEBHOOK_KEY,
-      },
->>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        order: toServerSnapshot(order),
+        order: order ? toServerSnapshot(order) : undefined,
         provider,
         orderCode: order?.orderCode,
         transferAmount: amount,
@@ -435,10 +406,7 @@ export function CondoGateView({
       const data = await postJSON("/api/orders", {
         action: "collect_cash",
         orderId: order.id,
-<<<<<<< HEAD
         order: toServerSnapshot(order),
-=======
->>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       });
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
@@ -479,10 +447,7 @@ export function CondoGateView({
       const data = await postJSON("/api/orders", {
         action: "mark_delivered",
         orderId: order.id,
-<<<<<<< HEAD
         order: toServerSnapshot(order),
-=======
->>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
       });
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
@@ -498,10 +463,7 @@ export function CondoGateView({
       action: "update_note",
       customerKey,
       note,
-<<<<<<< HEAD
       flags: customerFlags,
-=======
->>>>>>> 8c409ea (feat(ux): improve onboarding, bank connect, unmatched queue, and mobile UX)
     });
     if (data.ok) onFlagsChanged(data.flags);
   };
@@ -528,14 +490,18 @@ export function CondoGateView({
     id: StatusFilter;
     label: string;
     count: number;
-    tone?: "red" | "amber" | "rose";
+    tone?: "red" | "amber" | "rose" | "slate";
   }> = [
     { id: "ALL", label: "Hôm nay", count: counts.all },
     { id: "PENDING", label: "Chưa trả", count: counts.pending, tone: "rose" },
     { id: "PARTIAL", label: "Thiếu tiền", count: counts.partial, tone: "red" },
     { id: "PAID", label: "Đã trả", count: counts.paid },
     { id: "LOW_CONF", label: "Cần chọn giúp", count: counts.lowConf, tone: "amber" },
+    { id: "RISK", label: "Khách từng bom", count: counts.risk, tone: "red" },
+    { id: "BOOMED", label: "Đã bom", count: counts.boomed, tone: "slate" },
   ];
+
+  const activeBatch = batches.find((b) => b.id === activeBatchId);
 
   const unpaidQueue = batchOrders.filter(
     (o) => o.status === "PENDING" || o.status === "PARTIAL"
@@ -543,94 +509,42 @@ export function CondoGateView({
 
   return (
     <div className="space-y-4">
-      {/* Onboarding 1-Screen Try-It Box ("Dán thử 1 đoạn comment của bạn trong 10 giây") */}
-      {showOnboarding && (
-        <div className="rounded-2xl border border-pink-200 bg-gradient-to-r from-white via-pink-50/40 to-blue-50/40 p-4 shadow-xs">
-          <div className="flex items-start justify-between gap-2 mb-2.5">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#A50064] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
-                  Thử ngay trong 10 giây
-                </span>
-                <h3 className="text-sm font-extrabold text-[#1A0512]">
-                  Dán thử 1 đoạn comment nhóm chat của bạn → ra danh sách nấu &amp; QR thu tiền
-                </h3>
-              </div>
-              <p className="mt-1 text-xs text-[#6B7280]">
-                1. Dán comment khách đặt · 2. Chọn nhanh món chưa rõ · 3. Tiền về tự đánh dấu Đã trả
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowOnboarding(false)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-white cursor-pointer"
-              title="Thu gọn hướng dẫn"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              value={quickTryText}
-              onChange={(e) => setQuickTryText(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleQuickTrySubmit()}
-              placeholder="VD: Mèo Ú: Sảnh S2 1 hộp sườn bì không hành, Tuấn Anh: 1 đặc biệt như cũ..."
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#A50064]"
-            />
-            <div className="flex gap-1.5 shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
-                icon={<Wand2 className="h-3.5 w-3.5 text-[#3B82F6]" />}
-                onClick={() => {
-                  setQuickTryText(QUICK_TRY_SAMPLE);
-                  handleQuickTrySubmit(QUICK_TRY_SAMPLE);
-                }}
-              >
-                Dán thử mẫu
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={isParsing}
-                icon={<Sparkles className="h-3.5 w-3.5" />}
-                onClick={() => handleQuickTrySubmit()}
-              >
-                Chốt đơn ngay
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Header Actions */}
+      {/* Tiêu đề + thao tác chính */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-extrabold text-[#1A0512]">
-            Đơn hàng hôm nay
-          </h2>
-          <p className="text-xs text-[#6B7280]">
-            Tên, SĐT và số phòng khách được ẩn an toàn · chủ quán kiểm tra lại món màu vàng trước khi chốt
-          </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-xl font-extrabold tracking-tight text-[#1A0512]">Đơn hàng</h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-[#4B5563]">
+            {batchOrders.length}
+          </span>
+          {agentMeta && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#3B82F6]"
+              title={`AI nhận diện: ${agentMeta.profileName} · đơn vị ${agentMeta.detectedUnits.join(", ")}`}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              {agentMeta.profileName}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="sm"
+            size="md"
             icon={
-              <Landmark
-                className={`h-3.5 w-3.5 ${
-                  bankConfig.connected ? "text-[#10B981]" : "text-[#A50064]"
-                }`}
-              />
+              <span className="relative">
+                <Landmark className="h-4 w-4 text-[#A50064]" />
+                <span
+                  className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                    bankConfig.connected ? "bg-[#10B981]" : "bg-amber-400"
+                  }`}
+                />
+              </span>
             }
             onClick={() => setBankModalOpen(true)}
+            title={bankConfig.connected ? `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})` : "Chưa nối ngân hàng"}
           >
-            {bankConfig.connected
-              ? `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})`
-              : "Kết nối ngân hàng (3 chạm)"}
+            {bankConfig.connected ? bankConfig.provider : "Nối ngân hàng"}
           </Button>
           <Button
             variant="primary"
@@ -649,44 +563,57 @@ export function CondoGateView({
         onOpenBulkReminder={() => setBulkReminderOpen(true)}
       />
 
-      {/* Clearly Separated Demo Sandbox Banner (Never Mixed with Real Actions) */}
-      <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-950">
-            <FlaskConical className="h-3 w-3" />
-            Chế độ Demo
+      {/* Thử nghiệm khi chưa nối ngân hàng thật */}
+      {!bankConfig.connected && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950">
+            <FlaskConical className="h-3 w-3" /> Demo
           </span>
-          <span className="text-amber-900 font-medium">
-            Dùng thử khi chưa nối ngân hàng thật:
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
           {counts.pending > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="!bg-white !border-amber-300 !text-amber-950"
-              loading={isStorming}
-              icon={<Zap className="h-3.5 w-3.5 text-[#A50064]" />}
+            <button
+              type="button"
+              disabled={isStorming}
               onClick={handleRunWebhookStorm}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-amber-950 shadow-2xs hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
             >
-              Giả lập tiền về ({Math.min(10, counts.pending)} đơn)
-            </Button>
+              <Zap className="h-3.5 w-3.5 text-[#A50064]" />
+              Giả lập tiền về
+            </button>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="!bg-white !border-amber-300 !text-amber-950"
-            loading={isStorming}
+          <button
+            type="button"
+            disabled={isStorming}
             onClick={handleSimulateUnmatched}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-amber-950 shadow-2xs hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
           >
-            Giả lập CK sai nội dung
-          </Button>
+            <ShuffleIcon className="h-3.5 w-3.5 text-amber-700" />
+            CK sai nội dung
+          </button>
+          {onResetDemo && (
+            <button
+              type="button"
+              disabled={isStorming}
+              onClick={async () => {
+                if (!window.confirm("Xóa các đơn đã thêm và quay về dữ liệu demo ban đầu?")) return;
+                setIsStorming(true);
+                try {
+                  await onResetDemo();
+                  setStatusFilter("ALL");
+                  setZoneFilter("ALL");
+                  showToast("Đã làm mới dữ liệu demo");
+                } finally {
+                  setIsStorming(false);
+                }
+              }}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Làm mới demo
+            </button>
+          )}
         </div>
-      </div>
+      )}
 
-      {/* Unmatched Bank Transfers Queue */}
       <UnmatchedQueueCard
         transactions={unmatchedTransactions}
         unpaidOrders={unpaidQueue}
@@ -701,164 +628,128 @@ export function CondoGateView({
         onLoadDataset={handleLoadDataset}
       />
 
-      {agentMeta && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50/60 px-3.5 py-2 text-xs">
-          <Bot className="h-4 w-4 text-[#3B82F6]" />
-          <span className="text-[#4B5563]">Nhận diện loại hàng:</span>
-          <b className="text-[#1A0512]">{agentMeta.profileName}</b>
-          <span className="text-[#6B7280]">· đơn vị</span>
-          {agentMeta.detectedUnits.map((u) => (
-            <span
-              key={u}
-              className="rounded-md border border-blue-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#3B82F6]"
-            >
-              {u}
-            </span>
-          ))}
-        </div>
-      )}
-
       {toast && (
-        <div className="rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-md">
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
+        >
           ✓ {toast}
         </div>
       )}
 
-      {/* Simplified Primary Filter Row + Collapsible Secondary Filters ("Bộ lọc khác") */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+      {/* Danh sách đơn: thu gọn / mở rộng */}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setListOpen((v) => !v)}
+          aria-expanded={listOpen}
+          aria-controls="order-list"
+          className="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-base font-extrabold text-[#1A0512] hover:text-[#A50064] cursor-pointer"
+        >
+          <ChevronDown className={`h-5 w-5 transition-transform ${listOpen ? "" : "-rotate-90"}`} />
+          Danh sách đơn
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-[#4B5563]">
+            {visibleOrders.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setListOpen((v) => !v)}
+          className="rounded-lg px-2.5 py-1 text-xs font-bold text-[#A50064] hover:bg-pink-50 cursor-pointer"
+        >
+          {listOpen ? "Thu gọn" : "Mở danh sách"}
+        </button>
+      </div>
+
+      {listOpen && (
+      <div id="order-list" className="space-y-4">
+      {/* Đợt đơn + bộ lọc */}
+      <div className="rounded-2xl border border-slate-200 bg-white">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2.5">
+          <Layers className="h-4 w-4 shrink-0 text-[#A50064]" aria-label="Đợt đơn" />
+          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+            <BatchPill
+              active={activeBatchId === ALL_BATCHES}
+              icon={null}
+              label="Tất cả"
+              count={orders.length}
+              onClick={() => onSelectBatch(ALL_BATCHES)}
+            />
+            {batches.map((b) => (
+              <BatchPill
+                key={b.id}
+                active={activeBatchId === b.id}
+                icon={BATCH_ICON[b.kind]}
+                label={b.label}
+                count={b.count}
+                onClick={() => onSelectBatch(b.id)}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc trạng thái">
             {primaryPills
               .filter((p) => p.id === "ALL" || p.count > 0)
               .map((p) => {
                 const active = statusFilter === p.id;
-                const toneCls =
+                const dot =
                   p.tone === "red"
-                    ? "border-red-400 text-[#DC2626] bg-red-50"
+                    ? "bg-[#EF4444]"
                     : p.tone === "rose"
-                      ? "border-rose-300 text-[#E11D48] bg-rose-50"
+                      ? "bg-rose-400"
                       : p.tone === "amber"
-                        ? "border-amber-200 text-amber-800 bg-amber-50"
-                        : "border-slate-200 text-[#6B7280] bg-white";
+                      ? "bg-amber-400"
+                      : p.tone === "slate"
+                        ? "bg-slate-500"
+                        : p.id === "PAID"
+                          ? "bg-[#10B981]"
+                          : "";
                 return (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => setStatusFilter(p.id)}
-                    className={`rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                    aria-pressed={active}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                       active
-                        ? p.tone === "red"
-                          ? "border-[#EF4444] bg-[#EF4444] text-white"
-                          : "border-[#A50064] bg-[#A50064] text-white"
-                        : `${toneCls} hover:brightness-95`
+                        ? "bg-[#1A0512] text-white"
+                        : "text-[#4B5563] hover:bg-slate-100"
                     }`}
                   >
-                    {p.label} ({p.count})
+                    {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
+                    {p.label}
+                    <span className={active ? "text-white/70" : "text-[#9CA3AF]"}>{p.count}</span>
                   </button>
                 );
               })}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setMoreFiltersOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-[#4B5563] hover:text-[#1A0512] cursor-pointer"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Bộ lọc khác
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition ${
-                moreFiltersOpen ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-        </div>
-
-        {moreFiltersOpen && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5">
-            <div>
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#1A0512]">
-                <Layers className="h-3.5 w-3.5 text-[#A50064]" />
-                Theo đợt đơn
-              </div>
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                <BatchPill
-                  active={activeBatchId === ALL_BATCHES}
-                  icon={<Layers className="h-3.5 w-3.5" />}
-                  label="Tất cả đơn"
-                  count={orders.length}
-                  onClick={() => onSelectBatch(ALL_BATCHES)}
-                />
-                {batches.map((b) => (
-                  <BatchPill
-                    key={b.id}
-                    active={activeBatchId === b.id}
-                    icon={BATCH_ICON[b.kind]}
-                    label={b.label}
-                    count={b.count}
-                    onClick={() => onSelectBatch(b.id)}
-                  />
+          {zones.length > 1 && (
+            <label className="relative inline-flex items-center">
+              <MapPin className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-[#9CA3AF]" />
+              <select
+                value={zoneFilter}
+                onChange={(e) => setZoneFilter(e.target.value)}
+                aria-label="Lọc theo điểm giao"
+                className="rounded-lg border border-slate-200 bg-white py-1 pl-7 pr-2 text-xs font-semibold text-[#1A0512] outline-none cursor-pointer"
+              >
+                <option value="ALL">Mọi điểm giao</option>
+                {zones.map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
                 ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-              <div className="flex flex-wrap gap-1.5">
-                {counts.risk > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setStatusFilter("RISK")}
-                    className={`rounded-full border px-3 py-1 text-xs font-bold cursor-pointer ${
-                      statusFilter === "RISK"
-                        ? "border-[#EF4444] bg-[#EF4444] text-white"
-                        : "border-rose-300 bg-rose-50 text-[#E11D48]"
-                    }`}
-                  >
-                    Khách từng bom ({counts.risk})
-                  </button>
-                )}
-                {counts.boomed > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setStatusFilter("BOOMED")}
-                    className={`rounded-full border px-3 py-1 text-xs font-bold cursor-pointer ${
-                      statusFilter === "BOOMED"
-                        ? "border-slate-700 bg-slate-700 text-white"
-                        : "border-slate-300 bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    Đã bom hàng ({counts.boomed})
-                  </button>
-                )}
-              </div>
-
-              {zones.length > 1 && (
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280]">
-                  Điểm nhận
-                  <select
-                    value={zoneFilter}
-                    onChange={(e) => setZoneFilter(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-[#1A0512] outline-none cursor-pointer"
-                  >
-                    <option value="ALL">Tất cả ({zones.length})</option>
-                    {zones.map((z) => (
-                      <option key={z} value={z}>
-                        {z}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          </div>
-        )}
+              </select>
+            </label>
+          )}
+        </div>
       </div>
 
       {isParsing ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50 px-3.5 py-2 text-xs font-bold text-[#3B82F6]">
             <span className="animate-twinkle text-sm">✦</span>
-            Đang tách đơn và gom theo điểm nhận...
+            AI đang bóc đơn…
           </div>
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
             {[1, 2, 3].map((k) => (
@@ -871,7 +762,11 @@ export function CondoGateView({
         </div>
       ) : visibleOrders.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-[#6B7280]">
-          Không có đơn nào khớp bộ lọc.
+          {batchOrders.length === 0
+            ? activeBatch
+              ? "Đợt này chưa có đơn"
+              : "Chưa có đơn"
+            : "Không có đơn khớp bộ lọc"}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
@@ -894,6 +789,9 @@ export function CondoGateView({
             />
           ))}
         </div>
+      )}
+
+      </div>
       )}
 
       <ReminderModal
@@ -930,7 +828,7 @@ function BatchPill({
   onClick,
 }: {
   active: boolean;
-  icon: React.ReactNode;
+  icon: React.ReactNode | null;
   label: string;
   count: number;
   onClick: () => void;
@@ -940,17 +838,18 @@ function BatchPill({
       type="button"
       onClick={onClick}
       title={label}
-      className={`inline-flex max-w-[260px] shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+      aria-pressed={active}
+      className={`inline-flex max-w-[240px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
         active
-          ? "border-[#A50064] bg-[#A50064]/8 text-[#A50064]"
-          : "border-slate-200 bg-white text-[#4B5563] hover:border-slate-300 hover:text-[#1A0512]"
+          ? "bg-[#A50064] text-white shadow-xs"
+          : "bg-slate-50 text-[#4B5563] hover:bg-pink-50 hover:text-[#A50064]"
       }`}
     >
       {icon}
       <span className="truncate">{label}</span>
       <span
         className={`rounded-full px-1.5 text-[10px] font-bold ${
-          active ? "bg-[#A50064] text-white" : "bg-slate-100 text-[#6B7280]"
+          active ? "bg-white/25 text-white" : "bg-white text-[#6B7280]"
         }`}
       >
         {count}

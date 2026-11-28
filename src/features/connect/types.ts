@@ -1,0 +1,51 @@
+export type SocialPlatform = "FACEBOOK" | "ZALO" | "INSTAGRAM" | "TIKTOK";
+
+/**
+ * Bài viết lấy về bằng cách nào:
+ * - PAGE: bài trên Trang (fanpage) — đọc qua Graph API sau khi người bán cấp quyền
+ * - GROUP: bài trong nhóm — Meta đã đóng Groups API (v19, 2024), nên đồng bộ qua tiện ích Chrome
+ * - PROFILE: trang cá nhân — chỉ để người bán thấy đủ bài, thường không phải bài bán hàng
+ */
+export type PostSourceType = "PAGE" | "GROUP" | "PROFILE";
+
+export interface MomoUser {
+  name: string;
+  phoneMasked: string;
+  shopName: string;
+}
+
+export interface SocialConnection {
+  platform: SocialPlatform;
+  accountName: string;
+  /** MOCK: dữ liệu giả lập để demo; LIVE: đã đăng nhập Facebook thật qua OAuth */
+  mode: "MOCK" | "LIVE";
+  connectedAt: string;
+}
+
+export interface SocialComment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface SocialPost {
+  id: string;
+  platform: SocialPlatform;
+  sourceType: PostSourceType;
+  sourceName: string;
+  sourceDetail?: string; // VD: "12K thành viên"
+  message: string;
+  createdAt: string; // ISO
+  permalink?: string;
+  imageUrl?: string;
+  commentCount: number;
+  reactionCount: number;
+  /** Có sẵn với dữ liệu giả lập; với dữ liệu thật thì tải khi nhập bài */
+  comments?: SocialComment[];
+}
+
+export interface TinTingSession {
+  momoUser: MomoUser;
+  connections: SocialConnection[];
+}

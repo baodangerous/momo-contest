@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { reconcilePayment } from "@/lib/core-engine";
 import {
+  adoptClientOrder,
+  listCustomerFlags,
+  resetDemoStore,
+  assignUnmatchedTransaction,
   findOrderById,
   listOrders,
   listTransactions,
@@ -24,6 +28,18 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     if (body.action) adoptClientOrder(body.order);
+
+    if (body.action === "reset_demo") {
+      if (process.env.DISABLE_DEMO_PAYMENTS === "1") {
+        return NextResponse.json({ error: "Đã tắt chế độ demo" }, { status: 403 });
+      }
+      resetDemoStore();
+      return NextResponse.json({
+        ok: true,
+        orders: await listOrders(),
+        flags: listCustomerFlags(),
+      });
+    }
 
     if (body.action === "save_delivery") {
       const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();

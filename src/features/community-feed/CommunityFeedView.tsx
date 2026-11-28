@@ -55,10 +55,6 @@ export function CommunityFeedView({
             <h2 className="text-sm font-extrabold text-[#1A0512]">
               Cộng đồng Đặt món Cư dân &amp; KTX
             </h2>
-            <p className="text-xs text-[#6B7280]">
-              Bấm vào một bài để xem tất cả đơn của bài đó. Comment mới thì bấm
-              “Bóc thêm” để cộng vào đơn cũ.
-            </p>
           </div>
         </div>
 

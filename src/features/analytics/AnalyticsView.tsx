@@ -4,17 +4,28 @@ import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   BarChart3,
+  ChevronRight,
+  Download,
+  FileText,
   Lightbulb,
   MapPin,
+  Megaphone,
   ShieldAlert,
   Users,
   UtensilsCrossed,
   Wallet,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { computeAnalytics, type DailyRevenue, type RankedRow } from "@/lib/analytics";
+import {
+  computeAnalytics,
+  computePostAnalytics,
+  type DailyRevenue,
+  type PostAnalytics,
+  type RankedRow,
+} from "@/lib/analytics";
+import { relativeTime } from "@/features/connect/utils";
 import { formatVND } from "@/lib/core-engine";
-import type { CustomerFlag, Order } from "@/types/khop";
+import type { CustomerFlag, Order, OrderBatchSource } from "@/types/khop";
 
 // Màu theo vai trò (đã chạy validate_palette: 2 màu phân loại đạt các ngưỡng CVD).
 const COLOR = {
@@ -32,6 +43,9 @@ const COLOR = {
 interface AnalyticsViewProps {
   orders: Order[];
   customerFlags: CustomerFlag[];
+  batchSources?: Record<string, OrderBatchSource>;
+  onOpenBatch?: (batchId: string) => void;
+  onImportPosts?: () => void;
 }
 
 function shortMoney(v: number): string {
@@ -47,10 +61,20 @@ function dayLabel(iso: string): string {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
-export function AnalyticsView({ orders, customerFlags }: AnalyticsViewProps) {
+export function AnalyticsView({
+  orders,
+  customerFlags,
+  batchSources = {},
+  onOpenBatch,
+  onImportPosts,
+}: AnalyticsViewProps) {
   const a = useMemo(
     () => computeAnalytics(orders, customerFlags),
     [orders, customerFlags]
+  );
+  const postStats = useMemo(
+    () => computePostAnalytics(orders, batchSources),
+    [orders, batchSources]
   );
   const t = a.today;
   const collectedPct = t.expected > 0 ? Math.round((t.collected / t.expected) * 100) : 0;
@@ -63,10 +87,9 @@ export function AnalyticsView({ orders, customerFlags }: AnalyticsViewProps) {
             <BarChart3 className="h-5 w-5 text-[#A50064]" />
             Phân tích kinh doanh
           </h2>
-          <p className="text-xs text-[#6B7280]">
-            Hôm nay tính từ các đơn đang có trên tab Bếp. 13 ngày trước là{" "}
-            <b>dữ liệu mẫu</b> để minh họa xu hướng.
-          </p>
+          <span className="mt-1 inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+            13 ngày trước là dữ liệu mẫu
+          </span>
         </div>
       </div>
 
@@ -112,6 +135,8 @@ export function AnalyticsView({ orders, customerFlags }: AnalyticsViewProps) {
           <PaymentMix bank={t.bank} cash={t.cash} uncollected={t.uncollected} />
         </Card>
       </div>
+
+      <PostPerformance stats={postStats} onOpenBatch={onOpenBatch} onImportPosts={onImportPosts} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-4">
@@ -475,9 +500,6 @@ function PaymentMix({
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[11px] leading-relaxed text-[#6B7280]">
-        Tiền mặt không qua ngân hàng, nên cần đối chiếu với shipper cuối ca.
-      </p>
     </div>
   );
 }
@@ -505,5 +527,180 @@ function RankedBars({ rows, empty }: { rows: RankedRow[]; empty: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const SOURCE_TYPE_LABEL: Record<OrderBatchSource["sourceType"], string> = {
+  GROUP: "Nhóm",
+  PAGE: "Trang",
+  PROFILE: "Cá nhân",
+  COMMUNITY: "Tin Ting",
+};
+
+function pct(v: number): string {
+  return `${Math.round(v * 100)}%`;
+}
+
+function PostPerformance({
+  stats,
+  onOpenBatch,
+  onImportPosts,
+}: {
+  stats: PostAnalytics;
+  onOpenBatch?: (batchId: string) => void;
+  onImportPosts?: () => void;
+}) {
+  const maxRevenue = Math.max(...stats.sources.map((s) => s.revenue), 1);
+  const shownPosts = stats.posts.slice(0, 8);
+
+  return (
+    <Card>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <PanelTitle icon={<Megaphone className="h-4 w-4" />} title="Đăng bán ở đâu ra nhiều đơn" />
+        {onImportPosts && (
+          <button
+            type="button"
+            onClick={onImportPosts}
+            className="-mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-[#A50064] hover:bg-pink-50 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" /> Nhập thêm bài
+          </button>
+        )}
+      </div>
+
+      {stats.posts.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm text-[#6B7280]">
+          Chưa có đơn từ bài viết
+        </div>
+      ) : (
+        <>
+          {stats.insights.length > 0 && (
+            <ul className="mb-4 grid gap-2 md:grid-cols-2">
+              {stats.insights.slice(0, 4).map((text) => (
+                <li
+                  key={text}
+                  className="flex gap-2 rounded-xl bg-pink-50/60 px-3 py-2 text-xs leading-relaxed text-[#1A0512]"
+                >
+                  <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A50064]" />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <section className="lg:col-span-5">
+              <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[#6B7280]">
+                Theo nơi đăng
+              </h4>
+              <ul className="space-y-3">
+                {stats.sources.map((src) => (
+                  <li
+                    key={src.sourceName}
+                    title={`${src.sourceName}: ${formatVND(src.revenue)} · ${src.orders} đơn · ${src.posts} bài`}
+                  >
+                    <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-[#4B5563]">
+                          {SOURCE_TYPE_LABEL[src.sourceType]}
+                        </span>
+                        <span className="truncate font-semibold text-[#1A0512]">{src.sourceName}</span>
+                      </span>
+                      <b className="shrink-0 text-[#1A0512]">{formatVND(src.revenue)}</b>
+                    </div>
+                    <div className="h-3 w-full rounded-r-[4px] bg-slate-50">
+                      <div
+                        className="h-full rounded-r-[4px]"
+                        style={{
+                          width: `${Math.max(2, (src.revenue / maxRevenue) * 100)}%`,
+                          background: COLOR.series,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#6B7280]">
+                      {src.orders} đơn · {src.posts} bài ·{" "}
+                      <b className="text-[#1A0512]">{src.ordersPerPost.toFixed(1).replace(".", ",")}</b> đơn/bài · chốt{" "}
+                      <b className="text-[#1A0512]">{pct(src.conversion)}</b>
+                      {src.booms > 0 && <span className="text-[#B91C1C]"> · {src.booms} bom</span>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="min-w-0 lg:col-span-7">
+              <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wide text-[#6B7280]">
+                Từng bài viết
+              </h4>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[480px] text-xs">
+                  <thead>
+                    <tr className="text-left text-[11px] text-[#6B7280]">
+                      <th className="pb-1.5 font-semibold">Bài viết</th>
+                      <th className="pb-1.5 text-right font-semibold">Bình luận</th>
+                      <th className="pb-1.5 text-right font-semibold">Đơn</th>
+                      <th className="pb-1.5 pl-3 font-semibold" title="Số đơn / số bình luận">
+                        Tỉ lệ chốt
+                      </th>
+                      <th className="pb-1.5 text-right font-semibold">Doanh thu</th>
+                      <th className="w-5" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shownPosts.map((p) => (
+                      <tr
+                        key={p.batchId}
+                        onClick={() => onOpenBatch?.(p.batchId)}
+                        className={`border-t border-slate-100 ${
+                          onOpenBatch ? "cursor-pointer hover:bg-pink-50/40" : ""
+                        }`}
+                      >
+                        <td className="max-w-[240px] py-2 pr-2">
+                          <div className="flex items-center gap-1.5">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
+                            <span className="truncate font-semibold text-[#1A0512]">{p.title}</span>
+                          </div>
+                          <div className="truncate pl-5 text-[11px] text-[#6B7280]">
+                            {p.sourceName}
+                            {p.postedAt ? ` · ${relativeTime(p.postedAt)}` : ""}
+                          </div>
+                        </td>
+                        <td className="py-2 text-right text-[#4B5563]">{p.comments}</td>
+                        <td className="py-2 text-right font-bold text-[#1A0512]">
+                          {p.orders}
+                          {p.booms > 0 && (
+                            <span className="ml-1 font-semibold text-[#B91C1C]">+{p.booms} bom</span>
+                          )}
+                        </td>
+                        <td className="py-2 pl-3">
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-12 overflow-hidden rounded-full bg-slate-100">
+                              <span
+                                className="block h-full rounded-full"
+                                style={{ width: `${Math.min(100, p.conversion * 100)}%`, background: COLOR.series }}
+                              />
+                            </span>
+                            <span className="font-semibold text-[#1A0512]">{pct(p.conversion)}</span>
+                          </span>
+                        </td>
+                        <td className="py-2 text-right font-bold text-[#1A0512]">{formatVND(p.revenue)}</td>
+                        <td className="py-2 text-right text-[#CBD5E1]">
+                          {onOpenBatch && <ChevronRight className="ml-auto h-4 w-4" />}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {stats.posts.length > shownPosts.length && (
+                <p className="mt-2 text-[11px] text-[#9CA3AF]">
+                  +{stats.posts.length - shownPosts.length} bài khác
+                </p>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }

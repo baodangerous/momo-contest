@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { BellRing, Check, Copy, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useEscapeToClose } from "@/components/ui/useEscapeToClose";
 import { buildBulkReminderMessage, formatVND } from "@/lib/core-engine";
 import type { Order } from "@/types/khop";
 
@@ -20,6 +21,7 @@ export function BulkReminderModal({
   onOpenSingleReminder,
 }: BulkReminderModalProps) {
   const [copiedAll, setCopiedAll] = useState(false);
+  useEscapeToClose(open, onClose);
 
   if (!open) return null;
 
@@ -37,6 +39,8 @@ export function BulkReminderModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
       onClick={onClose}
     >

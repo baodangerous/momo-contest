@@ -312,3 +312,133 @@ export function buildPoliteReminderMessage(
   return `Chào ${order.customerAlias} (${order.buildingOrTable}), đơn ${order.orderCode} (${itemsText}) tổng ${formatVND(order.totalAmount)} đã sẵn sàng giao. Bạn vui lòng mở Tin Ting để xem đơn chờ thanh toán có huy hiệu quán xác thực hoặc quét VietQR trực tiếp từ shipper (nội dung CK: TINTING ${code}). Quán áp dụng Zero-Link nên không gửi đường link lạ dưới bình luận.`;
 }
 
+
+function foldZone(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * Khách hay viết tắt điểm giao: "S2" / "Sảnh S2", "BA4" / "Tòa BA4", "Khu A" / "Hàng rào Khu A".
+ * Gộp tên ngắn vào tên đầy đủ khi tên ngắn là phần cuối của đúng MỘT tên dài hơn.
+ */
+export function buildZoneAliases(zones: string[]): Map<string, string> {
+  const unique = Array.from(new Set(zones.filter(Boolean)));
+  const aliases = new Map<string, string>();
+  for (const z of unique) {
+    const fz = foldZone(z);
+    if (!fz) continue;
+    const longer = unique.filter((other) => {
+      const fo = foldZone(other);
+      return fo !== fz && fo.length > fz.length && (fo.endsWith(` ${fz}`) || fo === fz);
+    });
+    const sameFold = unique.filter((other) => other !== z && foldZone(other) === fz);
+    if (longer.length === 1) aliases.set(z, longer[0]);
+    else if (sameFold.length > 0) aliases.set(z, [z, ...sameFold].sort()[0]);
+  }
+  return aliases;
+}
+
+export function canonicalZone(zone: string, aliases: Map<string, string>): string {
+  return aliases.get(zone) ?? zone;
+}
+
+/** Viết hoa chữ cái đầu tên món: "cơm gà" → "Cơm gà" */
+export function tidyDishName(name: string): string {
+  const t = name.trim().replace(/\s+/g, " ");
+  return t.charAt(0).toLocaleUpperCase("vi") + t.slice(1);
+}
+
+export interface PrepDish {
+  key: string;
+  name: string;
+  qty: number;
+  unit?: string;
+  /** Ghi chú của khách gom theo món: "không hành" × 2, "ít cơm" × 1 */
+  notes: Array<{ label: string; qty: number }>;
+  /** Số phần AI chưa chắc món (cần người bán xác nhận) */
+  unsureQty: number;
+}
+
+export interface PrepZone {
+  zone: string;
+  orders: number;
+  qty: number;
+}
+
+const UNSURE_NOTE = /(ai chưa chắc|chưa rõ|không rõ|như cũ)/i;
+
+function normalizeDishKey(name: string): string {
+  return name.replace(/\s*\(\?\)\s*$/, "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function tidyNote(note: string): string {
+  const t = note.trim().replace(/\s+/g, " ");
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
+/**
+ * Danh sách cần nấu cho bếp: gộp món trùng tên (khác hoa/thường, có hậu tố "(?)"),
+ * đơn vị lấy theo đơn vị xuất hiện nhiều nhất, ghi chú tách theo dấu phẩy và gắn vào đúng món.
+ */
+export function buildPrepList(orders: Order[]): { dishes: PrepDish[]; zones: PrepZone[] } {
+  const dishes = new Map<
+    string,
+    { name: string; qty: number; units: Map<string, number>; notes: Map<string, number>; unsure: number }
+  >();
+  const zones = new Map<string, PrepZone>();
+  const zoneAliases = buildZoneAliases(orders.map((o) => o.buildingOrTable));
+
+  for (const order of orders) {
+    let orderQty = 0;
+    for (const item of order.items) {
+      const key = normalizeDishKey(item.name);
+      if (!key) continue;
+      const entry =
+        dishes.get(key) ??
+        { name: tidyDishName(item.name.replace(/\s*\(\?\)\s*$/, "")), qty: 0, units: new Map(), notes: new Map(), unsure: 0 };
+      entry.qty += item.qty;
+      orderQty += item.qty;
+      const unit = item.unit?.trim().toLowerCase();
+      if (unit) entry.units.set(unit, (entry.units.get(unit) ?? 0) + item.qty);
+
+      const unsure = item.confidence < 0.75 || item.name.endsWith("(?)");
+      if (unsure) entry.unsure += item.qty;
+      for (const raw of (item.note ?? "").split(/[,;]/)) {
+        const note = tidyNote(raw);
+        if (!note || UNSURE_NOTE.test(note)) continue;
+        entry.notes.set(note, (entry.notes.get(note) ?? 0) + item.qty);
+      }
+      dishes.set(key, entry);
+    }
+    const zoneName = canonicalZone(order.buildingOrTable, zoneAliases) || "Điểm giao chung";
+    const zone = zones.get(zoneName) ?? { zone: zoneName, orders: 0, qty: 0 };
+    zone.orders += 1;
+    zone.qty += orderQty;
+    zones.set(zoneName, zone);
+  }
+
+  const round = (n: number) => Number(n.toFixed(2));
+  return {
+    dishes: Array.from(dishes.entries())
+      .map(([key, d]) => ({
+        key,
+        name: d.name,
+        qty: round(d.qty),
+        unit: Array.from(d.units.entries()).sort((a, b) => b[1] - a[1])[0]?.[0],
+        notes: Array.from(d.notes.entries())
+          .sort((a, b) => b[1] - a[1])
+          .map(([label, qty]) => ({ label, qty: round(qty) })),
+        unsureQty: round(d.unsure),
+      }))
+      .sort((a, b) => b.qty - a.qty),
+    zones: Array.from(zones.values())
+      .map((z) => ({ ...z, qty: round(z.qty) }))
+      .sort((a, b) => b.orders - a.orders),
+  };
+}

@@ -1,5 +1,5 @@
 import { formatVND, normalizeCustomerKey } from "@/lib/core-engine";
-import type { CustomerFlag, Order } from "@/types/khop";
+import type { CustomerFlag, Order, OrderBatchSource } from "@/types/khop";
 
 export interface DailyRevenue {
   date: string; // YYYY-MM-DD
@@ -264,4 +264,174 @@ export function computeAnalytics(
     customers,
     insights,
   };
+}
+
+// ───────────────────────── Đăng bán ở đâu ra nhiều đơn ─────────────────────────
+
+export interface PostStat {
+  batchId: string;
+  title: string;
+  sourceName: string;
+  sourceType: OrderBatchSource["sourceType"];
+  postedAt?: string;
+  comments: number;
+  orders: number;
+  booms: number;
+  revenue: number;
+  /** Đơn / bình luận: bao nhiêu bình luận thành đơn */
+  conversion: number;
+}
+
+export interface SourceStat {
+  sourceName: string;
+  sourceType: OrderBatchSource["sourceType"];
+  posts: number;
+  orders: number;
+  revenue: number;
+  ordersPerPost: number;
+  conversion: number;
+  booms: number;
+}
+
+export interface PostAnalytics {
+  posts: PostStat[];
+  sources: SourceStat[];
+  insights: string[];
+}
+
+const TIME_SLOTS: Array<{ label: string; from: number; to: number }> = [
+  { label: "sáng (6–10h)", from: 6, to: 10 },
+  { label: "trưa (10–14h)", from: 10, to: 14 },
+  { label: "chiều (14–18h)", from: 14, to: 18 },
+  { label: "tối (18–23h)", from: 18, to: 23 },
+];
+
+function slotOf(iso?: string): string | null {
+  if (!iso) return null;
+  const h = new Date(iso).getHours();
+  return TIME_SLOTS.find((s) => h >= s.from && h < s.to)?.label ?? null;
+}
+
+/**
+ * Gom đơn theo bài viết gốc (đợt đơn có nguồn) và theo nơi đăng (nhóm / Trang).
+ * Tỉ lệ chốt = số đơn / số bình luận đã bóc của bài.
+ */
+export function computePostAnalytics(
+  orders: Order[],
+  sources: Record<string, OrderBatchSource>
+): PostAnalytics {
+  const byBatch = new Map<string, Order[]>();
+  for (const o of orders) {
+    if (!o.batchId || !sources[o.batchId]) continue;
+    const list = byBatch.get(o.batchId) ?? [];
+    list.push(o);
+    byBatch.set(o.batchId, list);
+  }
+
+  const posts: PostStat[] = Object.values(sources)
+    .map((src) => {
+      const list = byBatch.get(src.batchId) ?? [];
+      const active = list.filter((o) => o.status !== "BOOMED");
+      const revenue = active.reduce((s, o) => s + o.totalAmount, 0);
+      return {
+        batchId: src.batchId,
+        title: src.title,
+        sourceName: src.sourceName,
+        sourceType: src.sourceType,
+        postedAt: src.postedAt,
+        comments: src.commentCount,
+        orders: active.length,
+        booms: list.length - active.length,
+        revenue,
+        // Một bình luận có thể bị tách thành 2 đơn: giới hạn 100% để không gây hiểu nhầm
+        conversion: src.commentCount > 0 ? Math.min(1, active.length / src.commentCount) : 0,
+      };
+    })
+    .sort((a, b) => b.revenue - a.revenue || b.orders - a.orders);
+
+  const sourceMap = new Map<string, SourceStat & { comments: number }>();
+  for (const p of posts) {
+    const cur =
+      sourceMap.get(p.sourceName) ??
+      {
+        sourceName: p.sourceName,
+        sourceType: p.sourceType,
+        posts: 0,
+        orders: 0,
+        revenue: 0,
+        ordersPerPost: 0,
+        conversion: 0,
+        booms: 0,
+        comments: 0,
+      };
+    cur.posts += 1;
+    cur.orders += p.orders;
+    cur.revenue += p.revenue;
+    cur.booms += p.booms;
+    cur.comments += p.comments;
+    sourceMap.set(p.sourceName, cur);
+  }
+  const sourcesOut: SourceStat[] = Array.from(sourceMap.values())
+    .map(({ comments, ...s }) => ({
+      ...s,
+      ordersPerPost: s.posts > 0 ? s.orders / s.posts : 0,
+      conversion: comments > 0 ? Math.min(1, s.orders / comments) : 0,
+    }))
+    .sort((a, b) => b.revenue - a.revenue);
+
+  // Gợi ý chỉ đưa ra khi đủ dữ liệu để so sánh
+  const insights: string[] = [];
+  const withOrders = posts.filter((p) => p.orders > 0);
+  if (sourcesOut.length >= 2 && sourcesOut[0].revenue > 0) {
+    const best = sourcesOut[0];
+    insights.push(
+      `${best.sourceName} mang về nhiều tiền nhất: ${formatVND(best.revenue)} từ ${best.posts} bài (${best.ordersPerPost.toFixed(1).replace(".", ",")} đơn/bài). Ưu tiên đăng ở đây.`
+    );
+  }
+  const convSources = sourcesOut.filter((s) => s.posts > 0 && s.orders > 0);
+  if (convSources.length >= 2) {
+    const top = [...convSources].sort((a, b) => b.conversion - a.conversion)[0];
+    if (top.sourceName !== sourcesOut[0]?.sourceName) {
+      insights.push(
+        `${top.sourceName} có tỉ lệ chốt cao nhất (${Math.round(top.conversion * 100)}% bình luận thành đơn): khách ở đây đặt dứt khoát, nên đăng đều hơn.`
+      );
+    }
+  }
+  if (convSources.length >= 2) {
+    const low = [...convSources].sort((a, b) => a.conversion - b.conversion)[0];
+    if (low.conversion < 0.5) {
+      insights.push(
+        `${low.sourceName} chỉ ${Math.round(low.conversion * 100)}% bình luận thành đơn: khách hỏi nhiều mà ít đặt, nên ghi rõ giá, điểm giao và giờ chốt ngay trong bài.`
+      );
+    }
+  }
+  const slotStats = new Map<string, { orders: number; posts: number }>();
+  for (const p of withOrders) {
+    const slot = slotOf(p.postedAt);
+    if (!slot) continue;
+    const cur = slotStats.get(slot) ?? { orders: 0, posts: 0 };
+    cur.orders += p.orders;
+    cur.posts += 1;
+    slotStats.set(slot, cur);
+  }
+  if (slotStats.size >= 2) {
+    const [slot, st] = Array.from(slotStats.entries()).sort(
+      (a, b) => b[1].orders / b[1].posts - a[1].orders / a[1].posts
+    )[0];
+    insights.push(
+      `Bài đăng buổi ${slot} ra nhiều đơn nhất (${(st.orders / st.posts).toFixed(1).replace(".", ",")} đơn/bài).`
+    );
+  }
+  const weak = sourcesOut.filter((s) => s.posts >= 1 && s.orders === 0);
+  if (weak.length > 0 && sourcesOut.length >= 2) {
+    insights.push(
+      `${weak.map((s) => s.sourceName).join(", ")} chưa ra đơn nào: cân nhắc đổi giờ đăng hoặc chuyển sang nhóm khác.`
+    );
+  }
+  const boomy = sourcesOut.find((s) => s.booms >= 2);
+  if (boomy) {
+    insights.push(`${boomy.sourceName} có ${boomy.booms} đơn bị bom: với nhóm này nên thu tiền trước.`);
+  }
+
+  return { posts, sources: sourcesOut, insights };
 }

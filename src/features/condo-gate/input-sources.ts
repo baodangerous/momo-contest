@@ -148,12 +148,21 @@ export function sampleImageFile(): ExtractedFileData {
   };
 }
 
-export function sampleAudioFile(): ExtractedFileData {
+/** Đoạn ghi âm đặt món tiếng Việt (giọng đọc tổng hợp, tên và SĐT hư cấu) trong public/samples */
+export async function sampleAudioFile(): Promise<ExtractedFileData> {
+  const res = await fetch("/samples/ghi-am-dat-mon.m4a");
+  const blob = await res.blob();
+  const base64Data = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
   return {
     kind: "AUDIO",
-    fileName: "ghi-am-dat-mon.mp3",
-    base64Data: "data:audio/mp3;base64,SUQzAw==",
-    mimeType: "audio/mp3",
+    fileName: "ghi-am-dat-mon.m4a",
+    base64Data,
+    mimeType: "audio/mp4",
   };
 }
 

@@ -160,9 +160,6 @@ export function OrderInputCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-extrabold text-[#1A0512]">Thêm đơn từ comment</h3>
-          <p className="mt-0.5 text-xs text-[#6B7280]">
-            Dán comment nhóm chat hoặc ảnh chụp màn hình, AI tách thành từng đơn có mã.
-          </p>
         </div>
 
         <div className="flex shrink-0 items-start gap-1.5">
@@ -208,7 +205,7 @@ export function OrderInputCard({
               <MenuItem icon={<ImageIcon className="h-3.5 w-3.5" />} onClick={() => runFileSample(sampleImageFile(), "Mẫu: ảnh chụp nhóm Zalo")}>
                 Ảnh chụp nhóm Zalo
               </MenuItem>
-              <MenuItem icon={<Mic className="h-3.5 w-3.5" />} onClick={() => runFileSample(sampleAudioFile(), "Mẫu: file ghi âm")}>
+              <MenuItem icon={<Mic className="h-3.5 w-3.5" />} onClick={async () => runFileSample(await sampleAudioFile(), "Mẫu: file ghi âm")}>
                 File ghi âm
               </MenuItem>
               <MenuItem icon={<FileText className="h-3.5 w-3.5" />} onClick={() => runFileSample(sampleCsvFile(), "Mẫu: file CSV")}>

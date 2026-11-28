@@ -494,3 +494,12 @@ export function adoptClientFlags(flags: unknown): void {
     else list.push(f as CustomerFlag);
   }
 }
+
+/** Đưa dữ liệu demo về trạng thái ban đầu (đơn mẫu, không giao dịch, cảnh báo khách mẫu) */
+export function resetDemoStore(): void {
+  globalForStore.__KHOP_STORE__ = {
+    orders: structuredClone(INITIAL_DEMO_CONDO_ORDERS),
+    transactions: [],
+    customerFlags: structuredClone(DEMO_CUSTOMER_FLAGS),
+  };
+}

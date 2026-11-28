@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { BarChart3, Building2, QrCode, Radio, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
@@ -13,13 +13,38 @@ import {
   restoreOriginalComments,
 } from "@/lib/privacy";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import type { CustomerFlag, Order, OrderBatch, PaymentTransaction } from "@/types/khop";
+import type {
+  CustomerFlag,
+  Order,
+  OrderBatch,
+  OrderBatchSource,
+  PaymentTransaction,
+} from "@/types/khop";
 import type { FoodPost } from "@/features/community-feed/types";
 import { AnalyticsView } from "@/features/analytics/AnalyticsView";
 import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
 import type { BankConnectionConfig } from "@/features/condo-gate/BankConnectModal";
 import { ALL_BATCHES, CondoGateView } from "@/features/condo-gate/CondoGateView";
 import { CustomerPayView } from "@/features/customer-pay/CustomerPayView";
+import { AccountMenu } from "@/features/connect/AccountMenu";
+import { ConnectStep } from "@/features/connect/ConnectStep";
+import { ImportStep, type ImportedPostInfo } from "@/features/connect/ImportStep";
+import { LoginStep } from "@/features/connect/LoginStep";
+import { OnboardingLayout, type FlowStep } from "@/features/connect/OnboardingLayout";
+import { ProcessStep, type RunPostImport } from "@/features/connect/ProcessStep";
+import type {
+  MomoUser,
+  SocialComment,
+  SocialConnection,
+  SocialPost,
+  TinTingSession,
+} from "@/features/connect/types";
+import {
+  loadSession,
+  postExcerpt,
+  saveSession,
+  shortSourceName,
+} from "@/features/connect/utils";
 
 type TabId = "CONDO" | "COMMUNITY" | "CUSTOMER" | "ANALYTICS";
 
@@ -60,6 +85,17 @@ const TABS: Array<{
   },
 ];
 
+const FB_NOTICES: Record<string, string> = {
+  not_configured: "Máy chủ chưa cấu hình Meta App (FACEBOOK_APP_ID, FACEBOOK_APP_SECRET), nên chưa đăng nhập Facebook thật được.",
+  denied: "Bạn đã từ chối cấp quyền trên Facebook.",
+  invalid_state: "Phiên kết nối Facebook đã hết hạn, hãy thử lại.",
+  error: "Kết nối Facebook không thành công, hãy thử lại.",
+};
+
+const socialBatchId = (post: SocialPost) => `social-${post.id}`;
+const BATCH_SOURCES_KEY = "tinting.batchSources.v1";
+const PARSED_COMMENTS_KEY = "tinting.parsedComments.v1";
+
 function withDeliveryContacts(orders: Order[]): Order[] {
   return orders.map((o) =>
     o.rawComment && o.status !== "DELIVERED"
@@ -88,6 +124,86 @@ export default function TinTingAppPage() {
   });
   const [customerFlags, setCustomerFlags] = useState<CustomerFlag[]>([]);
   const [realtimeLive, setRealtimeLive] = useState(false);
+
+  // Đăng nhập MoMo → kết nối nền tảng → chọn bài viết → tạo đơn (giống luồng import của Vercel)
+  const [hydrated, setHydrated] = useState(false);
+  const [session, setSession] = useState<TinTingSession | null>(null);
+  const [flowStep, setFlowStep] = useState<FlowStep | null>(null);
+  const [importQueue, setImportQueue] = useState<SocialPost[]>([]);
+  const [liveFacebook, setLiveFacebook] = useState(false);
+  const [connectNotice, setConnectNotice] = useState<string | null>(null);
+  // Bài viết gốc của từng đợt đơn, để tab Phân tích biết đăng ở đâu ra nhiều đơn
+  const [batchSources, setBatchSources] = useState<Record<string, OrderBatchSource>>({});
+
+  const rememberBatchSource = useCallback((source: OrderBatchSource) => {
+    setBatchSources((prev) => {
+      const next = { ...prev, [source.batchId]: source };
+      try {
+        window.localStorage.setItem(BATCH_SOURCES_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(PARSED_COMMENTS_KEY, JSON.stringify(parsedCommentIds));
+    } catch {}
+  }, [parsedCommentIds, hydrated]);
+
+  const updateSession = useCallback((next: TinTingSession | null) => {
+    setSession(next);
+    saveSession(next);
+  }, []);
+
+  useEffect(() => {
+    let current = loadSession();
+    let step: FlowStep | null = null;
+    try {
+      const saved = window.localStorage.getItem(BATCH_SOURCES_KEY);
+      if (saved) setBatchSources(JSON.parse(saved));
+      const parsed = window.localStorage.getItem(PARSED_COMMENTS_KEY);
+      if (parsed) setParsedCommentIds(JSON.parse(parsed));
+    } catch {}
+
+    // Quay về từ hộp thoại OAuth của Facebook thật
+    const params = new URLSearchParams(window.location.search);
+    const fb = params.get("fb");
+    if (fb) {
+      window.history.replaceState(null, "", window.location.pathname);
+      if (fb === "connected" && current) {
+        const connection: SocialConnection = {
+          platform: "FACEBOOK",
+          accountName: params.get("fbName") || "Facebook",
+          mode: "LIVE",
+          connectedAt: new Date().toISOString(),
+        };
+        current = {
+          ...current,
+          connections: [
+            ...current.connections.filter((c) => c.platform !== "FACEBOOK"),
+            connection,
+          ],
+        };
+        saveSession(current);
+        step = "IMPORT";
+      } else {
+        setConnectNotice(FB_NOTICES[fb] ?? FB_NOTICES.error);
+        step = "CONNECT";
+      }
+    }
+
+    if (!step) step = !current ? "LOGIN" : current.connections.length === 0 ? "CONNECT" : null;
+    setSession(current);
+    setFlowStep(step);
+    setHydrated(true);
+
+    fetch("/api/social/facebook?action=status")
+      .then((r) => r.json())
+      .then((d) => setLiveFacebook(Boolean(d.liveAvailable)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch("/api/orders?gate=CONDO")
@@ -196,12 +312,154 @@ export default function TinTingAppPage() {
     const data = await res.json();
     if (data.ok && Array.isArray(data.orders)) {
       handleOrdersParsed(restoreOriginalComments(data.orders, tokenMap), batch);
+      rememberBatchSource({
+        batchId: batch.id,
+        platform: "TINTING",
+        sourceType: "COMMUNITY",
+        sourceName: "Cộng đồng Tin Ting",
+        title: post.title,
+        commentCount: post.comments.length,
+      });
       setParsedCommentIds((prev) => ({
         ...prev,
         [post.id]: [...(prev[post.id] ?? []), ...fresh.map((c) => c.id)],
       }));
       setActiveTab("CONDO");
     }
+  };
+
+  const facebookConnection = session?.connections.find((c) => c.platform === "FACEBOOK");
+
+  const importedPosts: Record<string, ImportedPostInfo> = {};
+  for (const [postId, ids] of Object.entries(parsedCommentIds)) {
+    if (!postId.startsWith("fb-") && !/^\d/.test(postId)) continue;
+    const orders = condoOrders.filter((o) => o.batchId === `social-${postId}`).length;
+    // Server khởi động lại thì đơn mất: khi đó coi như bài chưa nhập để người bán nhập lại được
+    if (orders === 0) continue;
+    importedPosts[postId] = { parsedCommentIds: ids, orders };
+  }
+
+  const runPostImport: RunPostImport = useCallback(
+    async (post, report) => {
+      report("COMMENTS");
+      let comments: SocialComment[] | undefined = post.comments;
+      if (!comments) {
+        const mode = facebookConnection?.mode === "LIVE" ? "live" : "mock";
+        const res = await fetch(
+          `/api/social/facebook?action=comments&mode=${mode}&postId=${encodeURIComponent(post.id)}`
+        );
+        const data = await res.json();
+        if (!Array.isArray(data.comments)) throw new Error(data.error ?? "Không lấy được bình luận");
+        comments = data.comments as SocialComment[];
+      }
+
+      const batchId = socialBatchId(post);
+      const stillHasOrders = condoOrders.some((o) => o.batchId === batchId);
+      const done = new Set(stillHasOrders ? parsedCommentIds[post.id] ?? [] : []);
+      const fresh = comments.filter((c) => !done.has(c.id));
+      if (fresh.length === 0) {
+        return {
+          batchId,
+          newComments: 0,
+          masked: 0,
+          orders: 0,
+          lowConfidence: 0,
+          duplicates: 0,
+          engine: "none",
+        };
+      }
+
+      report("MASKING");
+      const { maskedText, tokenMap, totalMasked } = maskPIIBeforeAI(
+        fresh.map((c) => `${c.author}: ${c.text}`).join("\n")
+      );
+
+      report("AI");
+      const batch: OrderBatch = {
+        id: batchId,
+        label: `${shortSourceName(post)} · ${postExcerpt(post.message, 28)}`,
+        kind: "POST",
+      };
+      const res = await fetch("/api/parse-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gateType: "CONDO",
+          merchantProfile: "AUTO",
+          maskedText,
+          batch,
+          postId: batchId,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.orders)) {
+        throw new Error(data.error ?? "AI không bóc được đơn");
+      }
+      const orders: Order[] = restoreOriginalComments(data.orders, tokenMap);
+      if (orders.length > 0) handleOrdersParsed(orders, batch);
+      rememberBatchSource({
+        batchId,
+        platform: "FACEBOOK",
+        sourceType: post.sourceType,
+        sourceName: post.sourceName,
+        title: post.message.split("\n")[0],
+        postedAt: post.createdAt,
+        commentCount: comments.length,
+        permalink: post.permalink,
+      });
+      setParsedCommentIds((prev) => ({
+        ...prev,
+        [post.id]: [...(prev[post.id] ?? []), ...fresh.map((c) => c.id)],
+      }));
+      return {
+        batchId,
+        newComments: fresh.length,
+        masked: totalMasked,
+        orders: orders.length,
+        lowConfidence: orders.filter((o) => o.confidenceMin < 0.8).length,
+        duplicates: Number(data.skippedDuplicates ?? 0),
+        engine: (data.engine as "groq" | "gemini" | "fallback") ?? "fallback",
+      };
+    },
+    // handleOrdersParsed chỉ dùng setState nên không đổi giữa các lần render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [facebookConnection?.mode, parsedCommentIds, rememberBatchSource, condoOrders]
+  );
+
+  const handleLoggedIn = useCallback(
+    (user: MomoUser) => {
+      updateSession({ momoUser: user, connections: [] });
+      setFlowStep("CONNECT");
+    },
+    [updateSession]
+  );
+
+  // Quay về dữ liệu demo ban đầu để chạy thử lại từ đầu
+  const handleResetDemo = async () => {
+    const res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reset_demo" }),
+    });
+    const data = await res.json();
+    if (!data.ok) return;
+    setCondoOrders(withDeliveryContacts(data.orders ?? INITIAL_DEMO_CONDO_ORDERS));
+    if (Array.isArray(data.flags)) setCustomerFlags(data.flags);
+    setUnmatchedTransactions([]);
+    setParsedCommentIds({});
+    setBatchSources({});
+    setActiveBatchId(ALL_BATCHES);
+    try {
+      window.localStorage.removeItem(BATCH_SOURCES_KEY);
+      window.localStorage.removeItem(PARSED_COMMENTS_KEY);
+    } catch {}
+  };
+
+  const handleLogout = () => {
+    updateSession(null);
+    fetch("/api/auth/facebook/logout", { method: "POST" }).catch(() => {});
+    setConnectNotice(null);
+    setFlowStep("LOGIN");
   };
 
   const postOrderCounts: Record<string, number> = {};
@@ -215,6 +473,70 @@ export default function TinTingAppPage() {
   const unpaidAlertCount = condoOrders.filter(
     (o) => o.status === "PENDING" || o.status === "PARTIAL"
   ).length;
+
+  if (!hydrated) {
+    return <div className="min-h-screen bg-[#FBF7F9]" />;
+  }
+
+  if (flowStep) {
+    const skip = (
+      <button
+        type="button"
+        onClick={() => setFlowStep(null)}
+        className="text-xs font-bold text-[#6B7280] hover:text-[#A50064] cursor-pointer"
+      >
+        {flowStep === "LOGIN" ? "Xem nhanh bản demo →" : "Vào bảng đơn hàng →"}
+      </button>
+    );
+    return (
+      <OnboardingLayout step={flowStep} aside={flowStep === "PROCESS" ? undefined : skip}>
+        {flowStep === "LOGIN" && <LoginStep onLoggedIn={handleLoggedIn} />}
+        {flowStep === "CONNECT" && (
+          <ConnectStep
+            connections={session?.connections ?? []}
+            liveAvailable={liveFacebook}
+            notice={connectNotice}
+            onConnected={(connection) => {
+              if (!session) return;
+              updateSession({
+                ...session,
+                connections: [
+                  ...session.connections.filter((c) => c.platform !== connection.platform),
+                  connection,
+                ],
+              });
+              setConnectNotice(null);
+              setFlowStep("IMPORT");
+            }}
+            onContinue={() => setFlowStep("IMPORT")}
+          />
+        )}
+        {flowStep === "IMPORT" && facebookConnection && (
+          <ImportStep
+            connection={facebookConnection}
+            imported={importedPosts}
+            onImport={(posts) => {
+              setImportQueue(posts);
+              setFlowStep("PROCESS");
+            }}
+          />
+        )}
+        {flowStep === "PROCESS" && (
+          <ProcessStep
+            posts={importQueue}
+            runImport={runPostImport}
+            onFinish={(firstBatchId) => {
+              setFlowStep(null);
+              setActiveTab("CONDO");
+              setActiveBatchId(
+                importQueue.length === 1 && firstBatchId ? firstBatchId : ALL_BATCHES
+              );
+            }}
+          />
+        )}
+      </OnboardingLayout>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -264,6 +586,13 @@ export default function TinTingAppPage() {
 
           {/* Right Status Pill (Plain User Language) */}
           <div className="flex items-center gap-2">
+            <AccountMenu
+              session={session}
+              onImportPosts={() => setFlowStep("IMPORT")}
+              onManageConnections={() => setFlowStep(session ? "CONNECT" : "LOGIN")}
+              onLogin={() => setFlowStep("LOGIN")}
+              onLogout={handleLogout}
+            />
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
                 bankConfig.connected || realtimeLive
@@ -334,11 +663,8 @@ export default function TinTingAppPage() {
                 Tin <span className="text-[#6FA0FF]">Ting</span>
               </h1>
             </div>
-            <p className="text-sm sm:text-base font-bold text-white/95 leading-snug">
-              Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây.
-            </p>
-            <span className="badge-techday-glow inline-block rounded-full px-4 py-1 text-xs font-bold shadow-xs">
-              Không cần ngồi cộng đơn · Không cần dò sao kê · Tiền về tự đánh dấu đã trả
+            <span className="badge-techday-glow inline-block rounded-full px-4 py-1 text-xs sm:text-sm font-bold shadow-xs">
+              Comment thành đơn · Tiền về tự khớp
             </span>
           </div>
 
@@ -371,6 +697,7 @@ export default function TinTingAppPage() {
             onOrderUpdated={handleOrderUpdated}
             customerFlags={customerFlags}
             onFlagsChanged={setCustomerFlags}
+            onResetDemo={handleResetDemo}
           />
         )}
 
@@ -391,7 +718,16 @@ export default function TinTingAppPage() {
         )}
 
         {activeTab === "ANALYTICS" && (
-          <AnalyticsView orders={condoOrders} customerFlags={customerFlags} />
+          <AnalyticsView
+            orders={condoOrders}
+            customerFlags={customerFlags}
+            batchSources={batchSources}
+            onOpenBatch={(batchId) => {
+              setActiveBatchId(batchId);
+              setActiveTab("CONDO");
+            }}
+            onImportPosts={() => setFlowStep(session ? (facebookConnection ? "IMPORT" : "CONNECT") : "LOGIN")}
+          />
         )}
       </main>
 

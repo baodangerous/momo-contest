@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { generateOrderCode, normalizeCustomerKey } from "@/lib/core-engine";
+import {
+  buildZoneAliases,
+  canonicalZone,
+  generateOrderCode,
+  normalizeCustomerKey,
+  tidyDishName,
+} from "@/lib/core-engine";
 import { TRUSTED_SELLER } from "@/lib/demo-data";
 import {
   buildAgentGeminiPrompt,
@@ -268,6 +274,14 @@ function findUncoveredLines(text: string, orders: Order[]): string[] {
   return lines.filter((_, i) => !used.has(i));
 }
 
+/** Danh sách dài hơn mức này đi thẳng bộ bóc nhanh (gói AI miễn phí không đủ token mỗi phút) */
+const AI_MAX_LINES = Number(process.env.AI_MAX_LINES ?? 40);
+const AI_CACHE_SIZE = 50;
+const AI_RESULT_CACHE = new Map<
+  string,
+  { orders: Order[]; engine: "groq" | "gemini" | "fallback"; textForParsing: string }
+>();
+
 const PRIVATE_FLOOR = /[,\s-]*\b(?:tầng|tang|lầu|lau)\s*\d{1,2}\b/gi;
 const AMBIGUOUS_PHRASES = /như cũ|nhu cu|không rõ|khong ro|giống hôm qua|như hôm qua|tùy shop|tuỳ shop/;
 
@@ -286,7 +300,7 @@ function mapAiOrders(
       const rawItems = Array.isArray(o.items) ? (o.items as Partial<OrderItem>[]) : [];
       const items: OrderItem[] = rawItems.map((item, iIdx) => ({
         id: `${idPrefix}-${Date.now()}-${idx}-${iIdx}`,
-        name: String(item.name ?? "Món"),
+        name: tidyDishName(String(item.name ?? "Món")),
         qty: Math.max(0.1, Number(item.qty ?? 1) || 1),
         unit: item.unit ? String(item.unit) : activeProfile.defaultUnit,
         unitPrice: Math.max(5000, Number(item.unitPrice ?? 40000) || 40000),
@@ -359,7 +373,26 @@ export async function POST(request: NextRequest) {
     // Văn bản dùng để bóc đơn; với ghi âm qua Groq sẽ được thay bằng bản chép lời đã che PII
     let textForParsing = maskedText;
 
-    if (groqKey) {
+    // Gói AI miễn phí giới hạn token mỗi phút: bóc lại cùng nội dung thì dùng kết quả đã có,
+    // còn danh sách quá dài thì đi thẳng bộ bóc nhanh để dành lượt AI cho các lần bóc thường
+    const cacheKey = createHash("sha256")
+      .update([agentMeta.profileId, maskedText, imageBase64?.length ?? 0, imageBase64?.slice(0, 2000) ?? "", audioBase64?.length ?? 0, audioBase64?.slice(0, 2000) ?? ""].join("|"))
+      .digest("hex");
+    const lineCount = maskedText.split(/\n+/).filter((l) => l.trim()).length;
+    const cached = AI_RESULT_CACHE.get(cacheKey);
+    const skipAi = lineCount > AI_MAX_LINES && !imageBase64 && !audioBase64;
+
+    if (cached) {
+      parsedOrders = cached.orders.map((o, i) => ({
+        ...o,
+        id: `ord-${Date.now()}-${i}`,
+        items: o.items.map((it) => ({ ...it })),
+      }));
+      textForParsing = cached.textForParsing;
+      engineUsed = cached.engine;
+    }
+
+    if (!parsedOrders && groqKey && !skipAi) {
       try {
         if (audioBase64 && audioMimeType) {
           const vocabulary = `Đặt món: ${activeProfile.menu.map((m) => m.name).join(", ")}. Điểm nhận: Sảnh S1, Sảnh S2, Tháp B, Rào cổng sau Khu B, Cổng chính Khu A, Block C, Tòa BA4, Lễ tân, Cổng bảo vệ.`;
@@ -392,7 +425,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!parsedOrders && hasGeminiKey) {
+    if (!parsedOrders && hasGeminiKey && !skipAi) {
       try {
         const genAI = new GoogleGenerativeAI(apiKey!);
         const model = genAI.getGenerativeModel({
@@ -453,12 +486,23 @@ Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần 
           }
         : undefined;
 
+    if (parsedOrders && !cached && engineUsed !== "fallback") {
+      if (AI_RESULT_CACHE.size >= AI_CACHE_SIZE) {
+        const oldest = AI_RESULT_CACHE.keys().next().value;
+        if (oldest) AI_RESULT_CACHE.delete(oldest);
+      }
+      AI_RESULT_CACHE.set(cacheKey, { orders: parsedOrders, engine: engineUsed, textForParsing });
+    }
+
     // AI đôi khi gộp hoặc bỏ sót comment khi dán nhiều dòng: comment nào không có trong kết quả AI
     // thì bóc bổ sung bằng parser dự phòng (gắn "AI chưa chắc" nếu không rõ món) để không mất đơn nào
     if (parsedOrders && textForParsing && !imageBase64) {
       const missedLines = findUncoveredLines(textForParsing, parsedOrders);
       if (missedLines.length > 0) {
-        const recovered = fallbackParseOrders(gateType, missedLines.join("\n"), activeProfile).map(
+        // Chỉ bóc bổ sung dòng có món nhận ra được: "còn không chị?", "ngon quá" không phải đơn
+        const recovered = fallbackParseOrders(gateType, missedLines.join("\n"), activeProfile)
+          .filter((o) => o.items.some((it) => !it.name.endsWith("(?)")))
+          .map(
           (o) => ({
             ...o,
             items: o.items.map((it) => ({ ...it, confidence: Math.min(it.confidence, 0.7) })),
@@ -477,6 +521,10 @@ Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần 
           (imageBase64 ? visionDemoText : audioBase64 ? audioDemoText : ""),
         activeProfile
       );
+    // Gộp điểm giao viết tắt trong cùng đợt ("S2" → "Sảnh S2") để lọc và gom chuyến đúng
+    const zoneAliases = buildZoneAliases(draftOrders.map((o) => o.buildingOrTable));
+    for (const o of draftOrders) o.buildingOrTable = canonicalZone(o.buildingOrTable, zoneAliases);
+
     const postScope = String(body.postId ?? batch?.id ?? "direct");
     const hashedDrafts = draftOrders.map((o) => {
       const normalizedRaw = (o.rawComment || o.items.map((i) => `${i.qty}${i.name}`).join(","))
@@ -507,6 +555,7 @@ Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần 
     return NextResponse.json({
       ok: true,
       engine: engineUsed,
+      fastPath: skipAi,
       // Chỉ báo có lỗi AI (không lộ chi tiết) để giao diện biết đang dùng parser dự phòng
       aiFallback: Boolean(aiError) && engineUsed === "fallback",
       agentMeta,

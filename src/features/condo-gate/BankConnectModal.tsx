@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Building2, Check, CheckCircle2, Copy, Landmark, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useEscapeToClose } from "@/components/ui/useEscapeToClose";
 
 export interface BankConnectionConfig {
   provider: "SEPAY" | "CASSO" | "PAYOS";
@@ -41,6 +42,7 @@ export function BankConnectModal({
   const [accountNo, setAccountNo] = useState(config.accountNo);
   const [accountName, setAccountName] = useState(config.accountName);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  useEscapeToClose(open, onClose);
 
   if (!open) return null;
 
@@ -68,6 +70,8 @@ export function BankConnectModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
       onClick={onClose}
     >

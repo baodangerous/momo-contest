@@ -105,6 +105,18 @@ export interface OrderBatch {
   kind: OrderBatchKind;
 }
 
+/** Bài viết gốc của một đợt đơn: dùng để phân tích đăng bán ở đâu ra nhiều đơn */
+export interface OrderBatchSource {
+  batchId: string;
+  platform: "FACEBOOK" | "TINTING";
+  sourceType: "PAGE" | "GROUP" | "PROFILE" | "COMMUNITY";
+  sourceName: string;
+  title: string;
+  postedAt?: string; // ISO
+  commentCount: number;
+  permalink?: string;
+}
+
 export interface DeliveryContact {
   phone?: string;
   room?: string;

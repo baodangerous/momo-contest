@@ -1,0 +1,259 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Facebook,
+  FileText,
+  Heart,
+  Loader2,
+  MessageCircle,
+  Search,
+  Sparkles,
+  User,
+  Users,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import type { SocialConnection, SocialPost } from "@/features/connect/types";
+import { looksLikeSellingPost, relativeTime } from "@/features/connect/utils";
+
+export interface ImportedPostInfo {
+  orders: number;
+  parsedCommentIds: string[];
+}
+
+interface ImportStepProps {
+  connection: SocialConnection;
+  imported: Record<string, ImportedPostInfo>;
+  onImport: (posts: SocialPost[]) => void;
+}
+
+const SOURCE_ICON: Record<SocialPost["sourceType"], React.ReactNode> = {
+  PAGE: <FileText className="h-3.5 w-3.5" />,
+  GROUP: <Users className="h-3.5 w-3.5" />,
+  PROFILE: <User className="h-3.5 w-3.5" />,
+};
+
+function newCommentCount(post: SocialPost, info?: ImportedPostInfo): number {
+  if (!info) return post.commentCount;
+  if (post.comments) {
+    const done = new Set(info.parsedCommentIds);
+    return post.comments.filter((c) => !done.has(c.id)).length;
+  }
+  return Math.max(0, post.commentCount - info.parsedCommentIds.length);
+}
+
+export function ImportStep({ connection, imported, onImport }: ImportStepProps) {
+  const [posts, setPosts] = useState<SocialPost[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState("");
+  const [source, setSource] = useState("ALL");
+  const [sellingOnly, setSellingOnly] = useState(false);
+
+  useEffect(() => {
+    const mode = connection.mode === "LIVE" ? "live" : "mock";
+    fetch(`/api/social/facebook?action=posts&mode=${mode}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!Array.isArray(data.posts)) throw new Error(data.error ?? "Không tải được bài viết");
+        setPosts(data.posts);
+        // Chọn sẵn các bài bán hàng còn bình luận chưa thành đơn
+        setSelected(
+          new Set(
+            (data.posts as SocialPost[])
+              .filter((p) => looksLikeSellingPost(p) && newCommentCount(p, imported[p.id]) > 0)
+              .map((p) => p.id)
+          )
+        );
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+    // imported chỉ dùng cho lựa chọn ban đầu
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connection.mode]);
+
+  const sources = useMemo(
+    () => Array.from(new Set((posts ?? []).map((p) => p.sourceName))),
+    [posts]
+  );
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (posts ?? []).filter(
+      (p) =>
+        (source === "ALL" || p.sourceName === source) &&
+        (!sellingOnly || looksLikeSellingPost(p)) &&
+        (!q || p.message.toLowerCase().includes(q) || p.sourceName.toLowerCase().includes(q))
+    );
+  }, [posts, query, source, sellingOnly]);
+
+  const chosen = (posts ?? []).filter((p) => selected.has(p.id));
+  const chosenComments = chosen.reduce((s, p) => s + newCommentCount(p, imported[p.id]), 0);
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
+          Chọn bài đăng bán để tạo đơn
+        </h1>
+        <p className="mt-1 text-sm text-[#6B7280]">Mỗi bài thành một đợt đơn riêng.</p>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+          <span className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-bold text-[#1A0512]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#1877F2] text-white">
+              <Facebook className="h-3 w-3" />
+            </span>
+            {connection.accountName}
+            {connection.mode === "MOCK" && (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700">
+                giả lập
+              </span>
+            )}
+          </span>
+          <label className="relative min-w-[180px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tìm theo nội dung hoặc tên nhóm…"
+              aria-label="Tìm bài viết"
+              className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[#A50064]"
+            />
+          </label>
+          <select
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+            aria-label="Lọc theo nơi đăng"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#1A0512] outline-none focus:border-[#A50064]"
+          >
+            <option value="ALL">Tất cả nơi đăng</option>
+            {sources.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-xs font-bold text-[#4B5563]">
+            <input
+              type="checkbox"
+              checked={sellingOnly}
+              onChange={(e) => setSellingOnly(e.target.checked)}
+              className="h-4 w-4 accent-[#A50064]"
+            />
+            Chỉ bài bán hàng
+          </label>
+        </div>
+
+        {!posts && !error && (
+          <div className="flex items-center justify-center gap-2 py-16 text-sm text-[#6B7280]">
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải bài viết…
+          </div>
+        )}
+        {error && (
+          <div className="flex items-center gap-2 px-4 py-10 text-sm text-[#B91C1C]">
+            <AlertTriangle className="h-4 w-4" /> {error}
+          </div>
+        )}
+        {posts && visible.length === 0 && (
+          <div className="py-14 text-center text-sm text-[#6B7280]">Không có bài viết phù hợp.</div>
+        )}
+
+        <ul className="divide-y divide-slate-100">
+          {visible.map((post) => {
+            const info = imported[post.id];
+            const fresh = newCommentCount(post, info);
+            const selling = looksLikeSellingPost(post);
+            const checked = selected.has(post.id);
+            const disabled = Boolean(info) && fresh === 0;
+            return (
+              <li key={post.id}>
+                <label
+                  className={`flex gap-3 px-4 py-3.5 transition ${
+                    disabled ? "cursor-default opacity-60" : "cursor-pointer hover:bg-pink-50/40"
+                  } ${checked ? "bg-pink-50/60" : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={() => toggle(post.id)}
+                    className="mt-1 h-4 w-4 shrink-0 accent-[#A50064]"
+                  />
+                  {post.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={post.imageUrl}
+                      alt=""
+                      className="hidden h-16 w-16 shrink-0 rounded-xl object-cover sm:block"
+                    />
+                  ) : (
+                    <span className="hidden h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 sm:flex">
+                      <FileText className="h-6 w-6" />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <span className="inline-flex items-center gap-1 font-bold text-[#1A0512]">
+                        {SOURCE_ICON[post.sourceType]}
+                        {post.sourceName}
+                      </span>
+                      <span className="text-[#9CA3AF]">· {relativeTime(post.createdAt)}</span>
+                      {selling && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-bold text-[#A50064]">
+                          <Sparkles className="h-3 w-3" /> Bài bán hàng
+                        </span>
+                      )}
+                      {post.sourceType === "GROUP" && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                          qua tiện ích Chrome
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-[#374151]">
+                      {post.message}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[#6B7280]">
+                      <span className="inline-flex items-center gap-1">
+                        <MessageCircle className="h-3.5 w-3.5" /> {post.commentCount} bình luận
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Heart className="h-3.5 w-3.5" /> {post.reactionCount}
+                      </span>
+                      {info && (
+                        <span className="font-semibold text-[#059669]">
+                          Đã nhập · {info.orders} đơn
+                          {fresh > 0 ? ` · ${fresh} bình luận mới` : ""}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+        <span className="text-sm text-[#4B5563]">
+          Đã chọn <b className="text-[#1A0512]">{chosen.length} bài</b> ·{" "}
+          {connection.mode === "LIVE" ? "khoảng " : ""}
+          <b className="text-[#1A0512]">{chosenComments} bình luận</b> cần bóc
+        </span>
+        <Button size="lg" disabled={chosen.length === 0} onClick={() => onImport(chosen)}>
+          Tạo đơn từ {chosen.length || ""} bài viết
+        </Button>
+      </div>
+    </div>
+  );
+}
