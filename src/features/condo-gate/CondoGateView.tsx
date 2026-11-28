@@ -42,8 +42,6 @@ interface CondoGateViewProps {
   onFlagsChanged: (flags: CustomerFlag[]) => void;
 }
 
-const DEMO_WEBHOOK_KEY =
-  process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-tinting-webhook-secret-2026";
 
 const BATCH_ICON: Record<OrderBatchKind, React.ReactNode> = {
   DEMO: <Sparkles className="h-3.5 w-3.5" />,
@@ -242,9 +240,9 @@ export function CondoGateView({
   };
 
   const sendWebhook = (order: Order, amount: number, sender: string, provider: string) =>
-    fetch("/api/webhook/payment", {
+    fetch("/api/demo/simulate-payment", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": DEMO_WEBHOOK_KEY },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         provider,
         orderCode: order.orderCode,

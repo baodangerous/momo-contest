@@ -97,6 +97,7 @@ flowchart LR
 4. **Bảo mật tầng ứng dụng (`next.config.ts` & `src/app/api/webhook/payment/route.ts`):**
    - HTTP Security Headers chuẩn Production: `Content-Security-Policy` (`frame-ancestors 'none'`, `base-uri 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`.
    - Webhook `/api/webhook/payment` bắt buộc xác thực `x-api-key` / `Authorization: Apikey` / `secure-token` (tương thích SePay, Casso, MoMo); không bao giờ tin ảnh chụp bill.
+   - Nút **Giả lập tiền về** gọi `/api/demo/simulate-payment`: route chạy trên server, tự gắn key rồi chuyển sang đúng webhook thật, nên trình duyệt không bao giờ giữ key webhook.
    - **Idempotent:** giao dịch trùng `gateway_transaction_id` (cổng thanh toán gửi lại webhook) bị bỏ qua, không cộng doanh thu hai lần.
    - **Chống trùng đơn (`src/app/api/parse-order/route.ts`):** mỗi comment được băm `comment_hash` (SHA-256); comment đã thành đơn sẽ không bị tạo đơn lần nữa khi bóc lại.
 5. **Chrome Extension (`extension/`):**
@@ -194,7 +195,8 @@ Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin 
 | `GROQ_API_KEY` | Nên có | AI chính: bóc đơn từ văn bản, ảnh, ghi âm (gói miễn phí) |
 | `GROQ_TEXT_MODEL`, `GROQ_VISION_MODEL`, `GROQ_AUDIO_MODEL` | Không | Đổi model Groq (mặc định `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `whisper-large-v3-turbo`) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Không | AI thay thế khi không có Groq (mặc định `gemini-2.5-flash`) |
-| `WEBHOOK_SECRET_KEY`, `NEXT_PUBLIC_DEMO_WEBHOOK_KEY` | Nên có | Xác thực webhook thanh toán và nút giả lập tiền về |
+| `WEBHOOK_SECRET_KEY` | Nên có | Key xác thực webhook thanh toán (SePay/Casso gửi trong `x-api-key`) |
+| `DISABLE_DEMO_PAYMENTS` | Không | Đặt `1` để tắt nút giả lập tiền về khi nối ngân hàng thật |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Không | Lưu dữ liệu bền vững + Realtime (thiếu thì lưu trong bộ nhớ server) |
 
 **Cài Chrome Extension (tùy chọn):** mở `chrome://extensions` → bật *Developer mode* → **Load unpacked** → chọn thư mục `extension/`. Extension mặc định gửi về `http://localhost:3000`; khi dùng bản deploy, nhập địa chỉ web vào ô endpoint của popup và thêm domain đó vào `host_permissions` trong `extension/manifest.json`.

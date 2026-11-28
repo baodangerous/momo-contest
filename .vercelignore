@@ -1,0 +1,3 @@
+*.docx
+.env*
+!.env.example

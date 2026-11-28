@@ -26,8 +26,6 @@ interface CustomerPayViewProps {
   onOrderUpdated: (order: Order) => void;
 }
 
-const DEMO_WEBHOOK_KEY =
-  process.env.NEXT_PUBLIC_DEMO_WEBHOOK_KEY || "momo-tinting-webhook-secret-2026";
 
 export function CustomerPayView({
   orders,
@@ -89,12 +87,9 @@ export function CustomerPayView({
         order.customerAlias === "Mèo Ú"
           ? "NGUYEN THI HOA"
           : order.customerAlias.toUpperCase();
-      const res = await fetch("/api/webhook/payment", {
+      const res = await fetch("/api/demo/simulate-payment", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": DEMO_WEBHOOK_KEY,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: "SEPAY",
           gateway_transaction_id: `CUST-DEMO-${order.orderCode.replace("#", "")}-${Date.now()}`,
