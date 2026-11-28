@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  adoptClientFlags,
+  adoptClientOrder,
   clearCustomerFlag,
   listCustomerFlags,
   recordBoomedOrder,
@@ -13,6 +15,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    adoptClientFlags(body.flags);
+    adoptClientOrder(body.order);
 
     if (body.action === "mark_boom") {
       const result = await recordBoomedOrder(

@@ -1,5 +1,6 @@
 "use client";
 
+import { toServerSnapshot } from "@/lib/order-snapshot";
 import React, { useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -91,6 +92,7 @@ export function CustomerPayView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          order: toServerSnapshot(order),
           provider: "SEPAY",
           gateway_transaction_id: `CUST-DEMO-${order.orderCode.replace("#", "")}-${Date.now()}`,
           orderCode: order.orderCode,
@@ -118,6 +120,7 @@ export function CustomerPayView({
       body: JSON.stringify({
         action: "save_delivery",
         orderId: order.id,
+        order: toServerSnapshot(order),
         roomNumber: `${order.buildingOrTable} • ${roomInput}`,
         phoneNumber: phoneInput,
         deliveryNote: "Chỉ hiện cho shipper trong 2 giờ",
@@ -131,7 +134,11 @@ export function CustomerPayView({
     const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "mark_delivered", orderId: order.id }),
+      body: JSON.stringify({
+        action: "mark_delivered",
+        orderId: order.id,
+        order: toServerSnapshot(order),
+      }),
     });
     const data = await res.json();
     if (data.ok && data.order) {

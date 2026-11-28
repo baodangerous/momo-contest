@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  adoptClientOrder,
   findOrderById,
   listOrders,
   listTransactions,
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    if (body.action) adoptClientOrder(body.order);
 
     if (body.action === "save_delivery") {
       const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();

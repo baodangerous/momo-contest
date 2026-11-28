@@ -1,5 +1,6 @@
 "use client";
 
+import { toServerSnapshot } from "@/lib/order-snapshot";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   Bot,
@@ -244,6 +245,7 @@ export function CondoGateView({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        order: toServerSnapshot(order),
         provider,
         orderCode: order.orderCode,
         transferAmount: amount,
@@ -294,7 +296,11 @@ export function CondoGateView({
   const handleCollectCash = async (order: Order) => {
     setCollectingId(order.id);
     try {
-      const data = await postJSON("/api/orders", { action: "collect_cash", orderId: order.id });
+      const data = await postJSON("/api/orders", {
+        action: "collect_cash",
+        orderId: order.id,
+        order: toServerSnapshot(order),
+      });
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
         showToast(`Đã ghi nhận tiền mặt ${order.orderCode} (${order.customerAlias})`);
@@ -312,6 +318,8 @@ export function CondoGateView({
       const data = await postJSON("/api/customers", {
         action: "mark_boom",
         orderId: order.id,
+        order: toServerSnapshot(order),
+        flags: customerFlags,
         note,
       });
       if (data.ok && data.order) {
@@ -327,7 +335,11 @@ export function CondoGateView({
   const handleMarkDelivered = async (order: Order) => {
     setBusyId(order.id);
     try {
-      const data = await postJSON("/api/orders", { action: "mark_delivered", orderId: order.id });
+      const data = await postJSON("/api/orders", {
+        action: "mark_delivered",
+        orderId: order.id,
+        order: toServerSnapshot(order),
+      });
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
         showToast(`Đã giao ${order.orderCode}, phòng & SĐT đã tự hủy`);
@@ -338,7 +350,12 @@ export function CondoGateView({
   };
 
   const handleUpdateFlagNote = async (customerKey: string, note: string) => {
-    const data = await postJSON("/api/customers", { action: "update_note", customerKey, note });
+    const data = await postJSON("/api/customers", {
+      action: "update_note",
+      customerKey,
+      note,
+      flags: customerFlags,
+    });
     if (data.ok) onFlagsChanged(data.flags);
   };
 

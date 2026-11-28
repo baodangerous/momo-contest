@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { POST as handlePaymentWebhook } from "@/app/api/webhook/payment/route";
+import { adoptClientOrder } from "@/lib/server-store";
 
 /**
  * Nút "Giả lập tiền về" / "Giả lập Quét QR & Thanh toán" của bản demo.
@@ -17,11 +18,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Payload không hợp lệ" }, { status: 400 });
   }
 
+  // Bản chụp đơn đi riêng, không chuyển sang webhook (ngân hàng thật không gửi trường này)
+  const { order: orderSnapshot, ...webhookPayload } = payload as Record<string, unknown>;
+  adoptClientOrder(orderSnapshot);
+
   const secret = process.env.WEBHOOK_SECRET_KEY || "momo-tinting-webhook-secret-2026";
   const forwarded = new NextRequest(new URL("/api/webhook/payment", request.url), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": secret },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(webhookPayload),
   });
   return handlePaymentWebhook(forwarded);
 }

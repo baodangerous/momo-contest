@@ -415,3 +415,40 @@ export async function clearCustomerFlag(customerKey: string): Promise<boolean> {
   }
   return store.customerFlags.length < before;
 }
+
+/**
+ * Vercel chạy nhiều server song song và mỗi server có bộ nhớ riêng, nên đơn vừa bóc ở server này
+ * có thể chưa có ở server xử lý request tiếp theo. Trình duyệt gửi kèm bản chụp đơn (đã bỏ comment gốc,
+ * thông tin giao hàng và ảnh) để server nhận đơn trước khi xử lý. Comment đã che PII mà server đang có
+ * thì giữ nguyên.
+ */
+export function adoptClientOrder(snapshot: unknown): void {
+  if (!snapshot || typeof snapshot !== "object") return;
+  const incoming = snapshot as Partial<Order>;
+  if (typeof incoming.id !== "string" || typeof incoming.orderCode !== "string") return;
+  if (!Array.isArray(incoming.items) || typeof incoming.totalAmount !== "number") return;
+
+  const { rawComment: _raw, delivery: _delivery, sourceImage: _image, ...safe } = incoming;
+  const store = getMemoryStore();
+  const idx = store.orders.findIndex(
+    (o) => o.id === incoming.id || o.orderCode === incoming.orderCode
+  );
+  if (idx >= 0) {
+    store.orders[idx] = { ...store.orders[idx], ...safe } as Order;
+  } else {
+    store.orders.unshift(safe as Order);
+  }
+}
+
+/** Tương tự adoptClientOrder cho danh sách khách bom hàng mà trình duyệt đang thấy. */
+export function adoptClientFlags(flags: unknown): void {
+  if (!Array.isArray(flags)) return;
+  const store = getMemoryStore();
+  const list = (store.customerFlags ??= []);
+  for (const f of flags) {
+    if (!f || typeof f !== "object" || typeof f.customerKey !== "string") continue;
+    const idx = list.findIndex((x) => x.customerKey === f.customerKey);
+    if (idx >= 0) list[idx] = { ...list[idx], ...f };
+    else list.push(f as CustomerFlag);
+  }
+}

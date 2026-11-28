@@ -199,6 +199,8 @@ Mở trình duyệt tại **http://localhost:3000** để trải nghiệm **Tin 
 | `DISABLE_DEMO_PAYMENTS` | Không | Đặt `1` để tắt nút giả lập tiền về khi nối ngân hàng thật |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Không | Lưu dữ liệu bền vững + Realtime (thiếu thì lưu trong bộ nhớ server) |
 
+**Lưu trữ khi deploy (giới hạn hiện tại):** bản demo trên Vercel lưu đơn trong bộ nhớ server. Vercel có thể chạy nhiều server song song, nên mỗi thao tác trên thẻ đơn (giả lập tiền về, tiền mặt, đã giao, bom hàng) gửi kèm bản chụp đơn **đã bỏ comment gốc, thông tin giao hàng và ảnh** để server nào cũng xử lý được. Dữ liệu quay về bộ demo khi server khởi động lại. Khi nối webhook ngân hàng thật cần một cơ sở dữ liệu dùng chung (Supabase).
+
 **Cài Chrome Extension (tùy chọn):** mở `chrome://extensions` → bật *Developer mode* → **Load unpacked** → chọn thư mục `extension/`. Extension mặc định gửi về `http://localhost:3000`; khi dùng bản deploy, nhập địa chỉ web vào ô endpoint của popup và thêm domain đó vào `host_permissions` trong `extension/manifest.json`.
 
 ---
