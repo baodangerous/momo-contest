@@ -1,4 +1,5 @@
 import type {
+  DeliveryTime,
   GateType,
   MatchStatus,
   Order,
@@ -441,4 +442,46 @@ export function buildPrepList(orders: Order[]): { dishes: PrepDish[]; zones: Pre
       .map((z) => ({ ...z, qty: round(z.qty) }))
       .sort((a, b) => b.orders - a.orders),
   };
+}
+
+/* ---------- Giờ giao hàng ---------- */
+
+const QUALIFIER: Record<string, DeliveryTime["qualifier"]> = {
+  trước: "BEFORE", truoc: "BEFORE", "chậm nhất": "BEFORE",
+  sau: "AFTER",
+  tầm: "ABOUT", tam: "ABOUT", khoảng: "ABOUT", khoang: "ABOUT", "tầm khoảng": "ABOUT",
+};
+
+/**
+ * Đọc giờ giao trong comment: "trước 11h45", "lúc 18h", "tầm 5h chiều", "12:30", "11g30".
+ * "2 hộp" không bị nhầm vì chữ h phải dính liền con số.
+ */
+const TIME_IN_TEXT =
+  /(?:(trước|truoc|sau|tầm khoảng|tầm|tam|khoảng|khoang|chậm nhất|lúc|luc)\s+)?(?<![\p{L}\p{N}.,/])(\d{1,2})(?:h|g|:|\s?giờ)(\d{2})?(?:p|\s?phút)?(?![\p{L}\p{N}])(?:\s*(sáng|trưa|chiều|chieu|tối|toi))?/giu;
+
+export function extractDeliveryTime(text?: string): DeliveryTime | undefined {
+  if (!text) return undefined;
+  for (const m of text.matchAll(TIME_IN_TEXT)) {
+    let hour = Number(m[2]);
+    const minute = m[3] ? Number(m[3]) : 0;
+    if (hour > 23 || minute > 59) continue;
+    const period = m[4]?.toLowerCase();
+    if (period && /chi|tố|toi/.test(period) && hour < 12) hour += 12;
+    if (period === "trưa" && hour < 5) hour += 12;
+    // Không ghi buổi: "2h", "5h30" với quán ăn gần như luôn là buổi chiều
+    if (!period && hour >= 1 && hour <= 6) hour += 12;
+    const word = m[1]?.toLowerCase();
+    return {
+      time: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+      qualifier: word ? QUALIFIER[word] : undefined,
+      source: "COMMENT",
+    };
+  }
+  return undefined;
+}
+
+export function formatDeliveryTime(dt: DeliveryTime): string {
+  const prefix =
+    dt.qualifier === "BEFORE" ? "Trước " : dt.qualifier === "AFTER" ? "Sau " : dt.qualifier === "ABOUT" ? "Tầm " : "";
+  return `${prefix}${dt.time}`;
 }

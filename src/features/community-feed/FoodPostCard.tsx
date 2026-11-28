@@ -127,9 +127,9 @@ export function FoodPostCard({
           >
             <span>
               {orderCount > 0
-                ? `${orderCount} đơn đã bóc từ bài này`
-                : "Chưa bóc đơn nào từ bài này"}
-              {pendingCount > 0 && orderCount > 0 && ` · ${pendingCount} comment mới chưa bóc`}
+                ? `${orderCount} đơn đã lên từ bài này`
+                : "Chưa lên đơn nào từ bài này"}
+              {pendingCount > 0 && orderCount > 0 && ` · ${pendingCount} comment mới chưa lên đơn`}
             </span>
             <span className="inline-flex items-center gap-1">
               Xem đơn
@@ -165,8 +165,8 @@ export function FoodPostCard({
                   onClick={() => onSendToKitchen(post)}
                 >
                   {orderCount > 0
-                    ? `Bóc thêm ${pendingCount} comment mới`
-                    : `Bóc ${pendingCount} comment thành đơn`}
+                    ? `Lên đơn thêm ${pendingCount} comment mới`
+                    : `Lên đơn từ ${pendingCount} comment`}
                 </Button>
               )}
             </div>

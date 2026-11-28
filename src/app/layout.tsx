@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     locale: "vi_VN",
     title: "Tin Ting — Dán comment chốt đơn, ra danh sách nấu và QR thu tiền trong 10 giây",
     description:
-      "Bóc đơn từ tin nhắn Zalo/Facebook, ảnh, ghi âm; ẩn SĐT & số phòng trước khi phân tích; tạo QR thu tiền và tự đánh dấu khi tiền về.",
+      "Lên đơn tự động từ tin nhắn Zalo/Facebook, ảnh, ghi âm; ẩn SĐT & số phòng trước khi phân tích; tạo QR thu tiền và tự đánh dấu khi tiền về.",
   },
   twitter: {
     card: "summary_large_image",

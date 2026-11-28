@@ -53,7 +53,7 @@ export function CommunityFeedView({
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-[#1A0512]">
-              Cộng đồng Đặt món Cư dân &amp; KTX
+              Bài viết
             </h2>
           </div>
         </div>

@@ -69,7 +69,7 @@ export function CreatePostForm({ onPublish, onCancel }: CreatePostFormProps) {
     <Card className="border-[#A50064]/25 bg-gradient-to-br from-white to-pink-50/40">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-extrabold text-[#1A0512]">
-          Đăng bài gom đồ ăn mới lên Cộng đồng Tin Ting
+          Đăng bài gom đồ ăn mới
         </h3>
         <button
           type="button"
@@ -160,7 +160,7 @@ export function CreatePostForm({ onPublish, onCancel }: CreatePostFormProps) {
             size="sm"
             icon={<Send className="h-3.5 w-3.5" />}
           >
-            Đăng bài lên Cộng đồng
+            Đăng bài
           </Button>
         </div>
       </form>

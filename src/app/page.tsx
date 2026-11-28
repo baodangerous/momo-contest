@@ -12,6 +12,7 @@ import {
   maskPIIBeforeAI,
   restoreOriginalComments,
 } from "@/lib/privacy";
+import { extractDeliveryTime } from "@/lib/core-engine";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type {
   CustomerFlag,
@@ -64,8 +65,8 @@ const TABS: Array<{
   },
   {
     id: "COMMUNITY",
-    label: "Bài gom & Đặt món",
-    shortLabel: "Bài gom",
+    label: "Bài viết",
+    shortLabel: "Bài viết",
     roleHint: "SELLER",
     icon: <Users className="h-4 w-4" />,
   },
@@ -260,7 +261,11 @@ export default function TinTingAppPage() {
   }, []);
 
   // Bóc đơn mới thì cộng thêm vào danh sách, không thay thế các đợt cũ
-  const handleOrdersParsed = (newOrders: Order[], batch: OrderBatch) => {
+  const handleOrdersParsed = (parsed: Order[], batch: OrderBatch) => {
+    // Giờ giao: đọc từ comment gốc của khách nếu có (người bán sửa lại được trên thẻ đơn)
+    const newOrders = parsed.map((o) =>
+      o.deliveryTime ? o : { ...o, deliveryTime: extractDeliveryTime(o.rawComment) }
+    );
     const newIds = new Set(newOrders.map((o) => o.id));
     setCondoOrders((prev) => [...newOrders, ...prev.filter((o) => !newIds.has(o.id))]);
     setActiveBatchId(batch.id);
@@ -277,6 +282,8 @@ export default function TinTingAppPage() {
             rawComment: local.rawComment ?? updated.rawComment,
             sourceImage: local.sourceImage ?? updated.sourceImage,
             delivery: local.delivery ?? updated.delivery,
+            // Người bán xóa giờ giao thì gửi key deliveryTime: undefined; server không trả key này thì giữ bản trên máy
+            deliveryTime: "deliveryTime" in updated ? updated.deliveryTime : local.deliveryTime,
           };
     setCondoOrders((prev) =>
       prev.map((o) =>
@@ -316,7 +323,7 @@ export default function TinTingAppPage() {
         batchId: batch.id,
         platform: "TINTING",
         sourceType: "COMMUNITY",
-        sourceName: "Cộng đồng Tin Ting",
+        sourceName: "Bài viết trên Tin Ting",
         title: post.title,
         commentCount: post.comments.length,
       });
@@ -393,7 +400,7 @@ export default function TinTingAppPage() {
       });
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.orders)) {
-        throw new Error(data.error ?? "AI không bóc được đơn");
+        throw new Error(data.error ?? "AI chưa lên được đơn");
       }
       const orders: Order[] = restoreOriginalComments(data.orders, tokenMap);
       if (orders.length > 0) handleOrdersParsed(orders, batch);

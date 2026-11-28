@@ -54,7 +54,7 @@ export function LoginStep({ onLoggedIn }: LoginStepProps) {
           <li className="flex gap-3">
             <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[#FFD36E]" />
             <span>
-              <b className="text-white">Bóc đơn từ bình luận</b> trên các bài bạn đã đăng, không cần
+              <b className="text-white">Lên đơn từ bình luận</b> trên các bài bạn đã đăng, không cần
               chép tay.
             </span>
           </li>

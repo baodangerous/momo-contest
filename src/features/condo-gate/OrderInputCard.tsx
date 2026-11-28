@@ -250,7 +250,7 @@ export function OrderInputCard({
       </div>
 
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#4B5563]">
-        {["Dán comment hoặc ảnh", "Bấm “Bóc đơn”", "Kiểm tra thẻ vàng, rồi gửi QR"].map(
+        {["Dán comment hoặc ảnh", "Bấm “Lên đơn”", "Kiểm tra thẻ vàng, rồi gửi QR"].map(
           (step, i) => (
             <li key={step} className="inline-flex items-center gap-1.5">
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#A50064] text-[10px] font-bold text-white">
@@ -380,7 +380,7 @@ export function OrderInputCard({
           icon={<Sparkles className="h-4 w-4" />}
           onClick={() => submit()}
         >
-          Bóc đơn
+          Lên đơn
         </Button>
       </div>
     </Card>

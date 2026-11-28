@@ -34,7 +34,7 @@ const STAGE_TEXT: Record<ImportStage, string> = {
   QUEUED: "Đang chờ",
   COMMENTS: "Đang lấy bình luận…",
   MASKING: "Đang che SĐT, số phòng…",
-  AI: "AI đang bóc đơn…",
+  AI: "AI đang lên đơn…",
   DONE: "Xong",
   SKIPPED: "Không có bình luận mới",
   ERROR: "Lỗi",
@@ -43,7 +43,7 @@ const STAGE_TEXT: Record<ImportStage, string> = {
 const ENGINE_TEXT: Record<PostImportResult["engine"], string> = {
   groq: "AI Groq",
   gemini: "AI Gemini",
-  fallback: "bộ bóc dự phòng",
+  fallback: "bộ đọc dự phòng",
   none: "",
 };
 

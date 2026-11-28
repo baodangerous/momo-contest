@@ -248,7 +248,7 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
         <span className="text-sm text-[#4B5563]">
           Đã chọn <b className="text-[#1A0512]">{chosen.length} bài</b> ·{" "}
           {connection.mode === "LIVE" ? "khoảng " : ""}
-          <b className="text-[#1A0512]">{chosenComments} bình luận</b> cần bóc
+          <b className="text-[#1A0512]">{chosenComments} bình luận</b> cần lên đơn
         </span>
         <Button size="lg" disabled={chosen.length === 0} onClick={() => onImport(chosen)}>
           Tạo đơn từ {chosen.length || ""} bài viết

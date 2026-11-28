@@ -92,6 +92,7 @@ export interface Order {
   batchLabel?: string;
   batchKind?: OrderBatchKind;
   delivery?: DeliveryContact; // Phòng/SĐT lấy từ comment gốc, chỉ giữ trên trình duyệt người bán
+  deliveryTime?: DeliveryTime; // Giờ giao: đọc từ comment khách hoặc người bán tự đặt
   createdAt: string;
   updatedAt: string;
   ephemeralDelivery?: EphemeralDeliveryInfo;
@@ -115,6 +116,13 @@ export interface OrderBatchSource {
   postedAt?: string; // ISO
   commentCount: number;
   permalink?: string;
+}
+
+/** Giờ giao hàng. time dạng "HH:MM" (24h) */
+export interface DeliveryTime {
+  time: string;
+  qualifier?: "BEFORE" | "AFTER" | "ABOUT";
+  source: "COMMENT" | "SELLER";
 }
 
 export interface DeliveryContact {

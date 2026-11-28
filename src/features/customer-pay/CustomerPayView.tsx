@@ -481,7 +481,7 @@ export function CustomerPayView({
         </div>
       ) : (
         <Card className="text-center py-12 text-xs text-[#6B7280]">
-          Chưa có đơn nào cho tài khoản này. Hãy bóc đơn ở Tab Bếp AI trước nhé!
+          Chưa có đơn nào cho tài khoản này. Hãy lên đơn ở tab Bếp & Đơn hàng trước nhé!
         </Card>
       )}
     </div>
