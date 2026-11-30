@@ -4,26 +4,42 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
   buildZoneAliases,
   canonicalZone,
+  extractDeliveryTime,
   generateOrderCode,
   normalizeCustomerKey,
   tidyDishName,
 } from "@/lib/core-engine";
-import { TRUSTED_SELLER } from "@/lib/demo-data";
 import {
-  buildAgentGeminiPrompt,
   detectMerchantProfile,
+  extractMenuFromPost,
   extractQtyAndUnit,
   MERCHANT_PROFILES,
+  type MerchantMenuItem,
   type MerchantProfile,
 } from "@/lib/merchant-agent";
-import { getGroqApiKey, groqParseOrders, groqTranscribe } from "@/lib/groq";
+import {
+  buildContextAwareOrderPrompt,
+  buildFallbackPostContext,
+  buildPostContextPrompt,
+  normalizePostContext,
+  preprocessRawOrderInput,
+  type PostContext,
+} from "@/lib/post-context";
+import {
+  getGroqApiKey,
+  groqParseJSON,
+  groqParseOrders,
+  groqTranscribe,
+} from "@/lib/groq";
 import { maskPIIBeforeAI } from "@/lib/privacy";
 import {
   assignUniqueOrderCodes,
   filterDuplicateOrdersByHash,
   upsertOrders,
 } from "@/lib/server-store";
+import { getSellerScope } from "@/lib/tenant";
 import type {
+  DeliveryTime,
   GateType,
   MerchantProfileId,
   Order,
@@ -33,7 +49,7 @@ import type {
   SourceBox,
 } from "@/types/khop";
 
-// Gemini đọc ảnh/âm thanh có thể mất vài chục giây; mặc định Vercel cắt sớm hơn
+// AI đọc bài đăng + bóc nhiều batch bình luận / ảnh / âm thanh có thể cần tới 60s
 export const maxDuration = 60;
 
 function extractDropOffPoint(text: string): string {
@@ -47,9 +63,11 @@ function extractDropOffPoint(text: string): string {
     const khu = text.match(/khu\s*([A-Za-z0-9]+)/i);
     return khu ? `Cổng chính Khu ${khu[1].toUpperCase()}` : "Cổng chính";
   }
+  const raoZone = text.match(/\b(?:hàng\s*)?rào\s+(?:cổng\s*)?([A-Za-z]\d{1,2}|\d+)\b/i);
+  if (raoZone) {
+    return `Rào ${raoZone[1].toUpperCase()}`;
+  }
   if (lower.includes("hàng rào") || lower.includes("rào cổng")) {
-    const num = lower.match(/(?:cổng|rào)\s*(\d+)/);
-    if (num) return `Rào cổng ${num[1]}`;
     const khu = text.match(/khu\s*([A-Za-z0-9]+)/i);
     return khu ? `Hàng rào Khu ${khu[1].toUpperCase()}` : "Rào cổng";
   }
@@ -57,6 +75,13 @@ function extractDropOffPoint(text: string): string {
   if (lower.includes("cổng bảo vệ") || lower.includes("bảo vệ"))
     return "Cổng bảo vệ";
   if (lower.includes("lễ tân")) return "Lễ tân trệt";
+
+  const troMatch = text.match(
+    /(?:\d{1,4}\/\d{1,4}\s+)?(?:nhà\s*trọ|ktx|ký\s*túc\s*xá)\s+[^,\n.]{2,36}(?:,\s*(?:khu\s*phố|kp\.?)\s+[^,\n.]{2,24})?/i
+  );
+  if (troMatch) {
+    return troMatch[0].replace(/\s+/g, " ").trim();
+  }
 
   const namedTower = text.match(
     /\b(sảnh|tòa|toa|nhà|nha|block|tháp|thap|khu)\s+([A-Za-z]{1,2}\d{0,2})\b/i
@@ -82,6 +107,9 @@ function extractModifiers(lower: string): string[] {
   const mods: string[] = [];
   if (lower.includes("không hành") || lower.includes("ko hành"))
     mods.push("Không hành");
+  if (lower.includes("không tôm") || lower.includes("ko tôm") || lower.includes("hong tôm"))
+    mods.push("Không tôm");
+  if (lower.includes("nhiều sốt")) mods.push("Nhiều sốt");
   if (lower.includes("ít cơm")) mods.push("Ít cơm");
   if (lower.includes("ít mỡ")) mods.push("Ít mỡ");
   if (lower.includes("size l")) mods.push("Size L");
@@ -95,35 +123,97 @@ function extractModifiers(lower: string): string[] {
   return mods;
 }
 
+const NON_ORDER_COMMENT_RE =
+  /^(còn\s+.{0,20}(không|ko|k)\??|giá\s+(sao|nhiêu|bao nhiêu)|ship\s+.{0,25}(bao nhiêu|nhiêu|không)|nhìn ngon quá|ngon quá|quán ngon|chúc mừng|chúc quán|ủng hộ|inbox|ib\b|rep ib|check ib|hết chưa|có bán|mở cửa|dạ\s+chị|trả lời|chia sẻ|thích|like|reply|share)/i;
+
+const ORDER_SIGNAL_RE =
+  /(?:\b\d+(?:[.,]\d+)?\s*(?:p|phần|hộp|ly|cốc|cái|ổ|tô|bát|suất|mẹt|kg|ký|hũ|bịch|gói|chai|trái|quả|thùng|lốc|chục|combo|set)?\s+[a-zà-ỹ]{2,})|\b(cho\s+em|cho\s+mình|cho\s+chị|cho\s+anh|lấy\s+\d|đặt\s+\d|ship\s+(?:cho|ra|qua|tới)|giao\s+(?:cho|ra|qua|tới|lúc|\d+h))/i;
+
+function isLikelyNonOrderComment(restPart: string): boolean {
+  const trimmed = restPart.trim();
+  if (trimmed.length < 3) return true;
+  if (NON_ORDER_COMMENT_RE.test(trimmed) && !ORDER_SIGNAL_RE.test(trimmed)) {
+    return true;
+  }
+  if (
+    trimmed.endsWith("?") &&
+    !/\b\d+\s*(?:p|phần|hộp|ly|cái|ổ|tô|kg|ký|hũ|bịch)\b/i.test(trimmed) &&
+    !/như cũ|như hôm qua|như đợt trước/i.test(trimmed)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function extractFreeformDishName(restPart: string): string {
+  const cleaned = restPart
+    .replace(/\[(?:PHONE|UNIT)_MASKED_\d+\]/g, " ")
+    .replace(/\b(?:giao|ship)\s+(?:lúc\s*)?\d{1,2}h\d{0,2}.*$/i, "")
+    .replace(
+      /\b(?:sảnh|tòa|toa|block|tháp|hàng rào|rào cổng|rào|cổng chính|cổng sau|cổng bảo vệ|lễ tân|nhà trọ|khu phố|kp\.?|ktx)\s+[a-z0-9à-ỹ\s/.-]{1,32}/gi,
+      " "
+    )
+    .replace(/\b(?:cho\s+em|cho\s+mình|cho\s+chị|cho\s+anh|cho|lấy|đặt|gửi|order)\b/gi, " ")
+    .replace(
+      /\b\d+(?:[.,]\d+)?\s*(?:p|phần|hộp|ly|cốc|cái|ổ|tô|suất|mẹt|kg|ký|hũ|bịch|gói|chai|trái|quả)\b/gi,
+      " "
+    )
+    .replace(/\b(?:ạ|nha|nhé|nhe|nha chị|nha shop|nha quán|giúp em|dùm em)\b/gi, " ")
+    .replace(/[.,;]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  const candidate = cleaned.split(",")[0].trim().slice(0, 48);
+  return candidate.length >= 3 ? tidyDishName(candidate) : "";
+}
+
+function postContextToMenuItems(ctx?: PostContext): MerchantMenuItem[] {
+  if (!ctx) return [];
+  return ctx.menu.map((m) => ({
+    name: m.name,
+    keywords: Array.from(
+      new Set([
+        m.name.toLowerCase(),
+        ...m.aliases.map((a) => a.toLowerCase()),
+      ])
+    ).filter((k) => k.length >= 3),
+    unitPrice: m.unitPrice,
+    defaultUnit: m.defaultUnit || "phần",
+  }));
+}
+
 /**
- * Adaptive Hybrid Agent Parser
- * Understands FOOD_BOX, DRINK_CAFE, FRUIT_PRODUCE (kg/nửa ký/trái/thùng),
- * and SNACK_GROCERY (hũ/bịch/lốc/chục).
+ * Adaptive Hybrid Parser (dự phòng khi AI bận / quá dài).
+ * Ưu tiên thực đơn đã rút trích từ PostContext / bài đăng thật, lọc bình luận hỏi đáp/khen ngợi
+ * và KHÔNG tự đổi món lạ thành "Sườn bì chả".
  */
 function fallbackParseOrders(
   gateType: GateType,
-  rawText: string,
-  profile: MerchantProfile
+  comments: string[],
+  profile: MerchantProfile,
+  sellerId: string,
+  postContent?: string,
+  postContext?: PostContext
 ): Order[] {
   const now = new Date().toISOString();
-
-  // Adaptive Condo / KTX / Multi-Venue Parser
-  const lines = rawText
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const contextMenu = postContextToMenuItems(postContext);
+  const dynamicMenu: MerchantMenuItem[] =
+    contextMenu.length > 0 ? contextMenu : extractMenuFromPost(postContent);
+  const combinedMenu: MerchantMenuItem[] = [...dynamicMenu, ...profile.menu];
 
   const seqByZone = new Map<string, number>();
+  const results: Order[] = [];
 
-  return lines.map((line, index) => {
+  comments.forEach((line, index) => {
     const [aliasPart, restPart] = line.includes(":")
       ? [line.split(":")[0].trim(), line.split(":").slice(1).join(":").trim()]
       : [`Khách ${index + 1}`, line];
 
+    if (isLikelyNonOrderComment(restPart)) return;
+
     const lower = restPart.toLowerCase();
     const dropOff = extractDropOffPoint(restPart);
-    const nextSeq =
-      (seqByZone.get(dropOff) ?? (dropOff === "Sảnh S2" ? 8 : 0)) + 1;
+    const nextSeq = (seqByZone.get(dropOff) ?? 0) + 1;
     seqByZone.set(dropOff, nextSeq);
     const orderCode = generateOrderCode("CONDO", dropOff, nextSeq);
 
@@ -141,16 +231,14 @@ function fallbackParseOrders(
     const items: OrderItem[] = [];
     const matchedNames = new Set<string>();
 
-    // Match against the detected merchant profile's menu (supports multiple items per comment!)
-    for (const menuItem of profile.menu) {
+    for (const menuItem of combinedMenu) {
       for (const kw of menuItem.keywords) {
         const idx = lower.indexOf(kw);
-        if (idx !== -1 && !matchedNames.has(menuItem.name)) {
-          // Avoid double-matching "sườn bì" when "sườn bì chả" already matched
-          if (menuItem.name === "Sườn bì" && matchedNames.has("Sườn bì chả")) {
+        if (idx !== -1 && !matchedNames.has(menuItem.name.toLowerCase())) {
+          if (menuItem.name === "Sườn bì" && matchedNames.has("sườn bì chả")) {
             break;
           }
-          matchedNames.add(menuItem.name);
+          matchedNames.add(menuItem.name.toLowerCase());
           const windowStart = Math.max(0, idx - 22);
           const windowEnd = Math.min(lower.length, idx + kw.length + 14);
           const snippet = lower.slice(windowStart, windowEnd);
@@ -161,6 +249,7 @@ function fallbackParseOrders(
           const itemNotes = [
             ...(items.length === 0 ? mods : []),
             multiplierNote || "",
+            menuItem.unitPrice === 0 ? "Bài đăng chưa ghi giá" : "",
             isUncertain && items.length === 0 ? "AI chưa chắc chắn" : "",
           ].filter(Boolean);
 
@@ -171,29 +260,47 @@ function fallbackParseOrders(
 
           items.push({
             id: `it-${index}-${items.length + 1}`,
-            name: isUncertain && items.length === 0 ? `${menuItem.name} (?)` : menuItem.name,
+            name:
+              isUncertain && items.length === 0
+                ? `${menuItem.name} (?)`
+                : menuItem.name,
             qty,
             unit,
             unitPrice,
             note: itemNotes.join(", ") || undefined,
-            confidence: isUncertain ? 0.62 : lower.includes("thêm bì") ? 0.74 : 0.96,
+            confidence:
+              menuItem.unitPrice === 0
+                ? 0.65
+                : isUncertain
+                  ? 0.62
+                  : lower.includes("thêm bì")
+                    ? 0.74
+                    : 0.94,
           });
           break;
         }
       }
     }
 
-    // Fallback if comment had no exact catalog keyword (e.g. "lấy 1 phần như cũ")
     if (items.length === 0) {
-      const fallbackDish = profile.menu[0];
-      const { qty, unit } = extractQtyAndUnit(lower, fallbackDish.defaultUnit);
+      if (!ORDER_SIGNAL_RE.test(restPart) && !isUncertain) return;
+      const freeformName = extractFreeformDishName(restPart);
+      if (!freeformName && !isUncertain) return;
+      const defaultPrice = dynamicMenu[0]?.unitPrice ?? 0;
+      const defaultUnit = dynamicMenu[0]?.defaultUnit ?? profile.defaultUnit;
+      const { qty, unit } = extractQtyAndUnit(lower, defaultUnit);
       items.push({
         id: `it-${index}-1`,
-        name: `${fallbackDish.name} (?)`,
+        name: freeformName ? `${freeformName} (?)` : `${profile.menu[0].name} (?)`,
         qty,
         unit,
-        unitPrice: fallbackDish.unitPrice,
-        note: [...mods, "AI chưa chắc món"].join(", "),
+        unitPrice: defaultPrice,
+        note: [
+          ...mods,
+          defaultPrice === 0 ? "Chưa rõ giá — kiểm tra lại" : "AI chưa chắc món",
+        ]
+          .filter(Boolean)
+          .join(", "),
         confidence: 0.6,
       });
     }
@@ -203,10 +310,10 @@ function fallbackParseOrders(
     );
     const confidenceMin = Math.min(...items.map((i) => i.confidence));
 
-    return {
+    results.push({
       id: `ord-${Date.now()}-${index}`,
-      sellerId: TRUSTED_SELLER.id,
-      gateType: "CONDO",
+      sellerId,
+      gateType,
       orderCode,
       customerAlias: aliasPart,
       buildingOrTable: dropOff,
@@ -216,10 +323,13 @@ function fallbackParseOrders(
       status: "PENDING",
       confidenceMin,
       rawComment: line,
+      deliveryTime: extractDeliveryTime(restPart),
       createdAt: now,
       updatedAt: now,
-    };
+    });
   });
+
+  return results;
 }
 
 function parseSourceBox(value: unknown): SourceBox | undefined {
@@ -229,6 +339,26 @@ function parseSourceBox(value: unknown): SourceBox | undefined {
   const [ymin, xmin, ymax, xmax] = nums.map((n) => Math.min(1000, Math.max(0, n)));
   if (ymax <= ymin || xmax <= xmin) return undefined;
   return [ymin, xmin, ymax, xmax];
+}
+
+function parseAiDeliveryTime(
+  rawTime: unknown,
+  rawComment?: string
+): DeliveryTime | undefined {
+  if (typeof rawTime === "string") {
+    const m = rawTime.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (m) {
+      const h = Number(m[1]);
+      const min = Number(m[2]);
+      if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+        return {
+          time: `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`,
+          source: "COMMENT",
+        };
+      }
+    }
+  }
+  return extractDeliveryTime(rawComment);
 }
 
 function normalizeForMatch(text: string): string {
@@ -241,21 +371,14 @@ function normalizeForMatch(text: string): string {
     .trim();
 }
 
-/**
- * Các dòng comment trong đầu vào mà không đơn nào của AI trích từ đó ra.
- * So theo tỉ lệ từ trùng (AI có thể chép comment hơi khác nguyên văn), mỗi đơn AI chỉ khớp một dòng.
- */
-function findUncoveredLines(text: string, orders: Order[]): string[] {
-  const lines = text
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter((l) => normalizeForMatch(l).length >= 6);
-  if (lines.length <= 1) return [];
-
-  const lineTokens = lines.map((l) => new Set(normalizeForMatch(l).split(" ")));
+function findUncoveredComments(comments: string[], orders: Order[]): string[] {
+  if (comments.length <= 1 || orders.length === 0) return [];
+  const lineTokens = comments.map((l) => new Set(normalizeForMatch(l).split(" ")));
   const used = new Set<number>();
   for (const o of orders) {
-    const rawTokens = normalizeForMatch(o.rawComment ?? "").split(" ").filter(Boolean);
+    const rawTokens = normalizeForMatch(o.rawComment ?? "")
+      .split(" ")
+      .filter(Boolean);
     if (rawTokens.length === 0) continue;
     let best = -1;
     let bestScore = 0;
@@ -267,73 +390,95 @@ function findUncoveredLines(text: string, orders: Order[]): string[] {
         best = i;
       }
     });
-    if (best >= 0 && bestScore >= 0.6) used.add(best);
+    if (best >= 0 && bestScore >= 0.55) used.add(best);
   }
-  // Không có rawComment nào khớp được thì không đoán, tránh tạo trùng cả loạt
   if (used.size === 0) return [];
-  return lines.filter((_, i) => !used.has(i));
+  return comments.filter((_, i) => !used.has(i));
 }
 
-/** Danh sách dài hơn mức này đi thẳng bộ bóc nhanh (gói AI miễn phí không đủ token mỗi phút) */
-const AI_MAX_LINES = Number(process.env.AI_MAX_LINES ?? 40);
-const AI_CACHE_SIZE = 50;
+/** Chia danh sách bình luận thành từng đợt 20 bình luận để AI xử lý chính xác kể cả khi bài có 50-100 bình luận */
+const AI_CHUNK_SIZE = 20;
+const AI_MAX_COMMENTS = Number(process.env.AI_MAX_COMMENTS ?? 120);
+const CACHE_SIZE = 60;
+
+const POST_CONTEXT_CACHE = new Map<string, PostContext>();
 const AI_RESULT_CACHE = new Map<
   string,
-  { orders: Order[]; engine: "groq" | "gemini" | "fallback"; textForParsing: string }
+  {
+    orders: Order[];
+    engine: "groq" | "gemini" | "fallback";
+    postContext?: PostContext;
+  }
 >();
 
 const PRIVATE_FLOOR = /[,\s-]*\b(?:tầng|tang|lầu|lau)\s*\d{1,2}\b/gi;
-const AMBIGUOUS_PHRASES = /như cũ|nhu cu|không rõ|khong ro|giống hôm qua|như hôm qua|tùy shop|tuỳ shop/;
+const AMBIGUOUS_PHRASES =
+  /như cũ|nhu cu|không rõ|khong ro|giống hôm qua|như hôm qua|tùy shop|tuỳ shop/;
 
 function mapAiOrders(
   rawArr: unknown[],
   activeProfile: MerchantProfile,
   gateType: GateType,
+  sellerId: string,
   idPrefix: string,
   keepSourceBox: boolean
 ): Order[] {
   const now = new Date().toISOString();
-  let seq = 9;
+  let seq = 1;
   return rawArr
     .filter((o): o is Record<string, unknown> => Boolean(o) && typeof o === "object")
     .map((o, idx) => {
       const rawItems = Array.isArray(o.items) ? (o.items as Partial<OrderItem>[]) : [];
-      const items: OrderItem[] = rawItems.map((item, iIdx) => ({
-        id: `${idPrefix}-${Date.now()}-${idx}-${iIdx}`,
-        name: tidyDishName(String(item.name ?? "Món")),
-        qty: Math.max(0.1, Number(item.qty ?? 1) || 1),
-        unit: item.unit ? String(item.unit) : activeProfile.defaultUnit,
-        unitPrice: Math.max(5000, Number(item.unitPrice ?? 40000) || 40000),
-        note: item.note ? String(item.note) : undefined,
-        confidence: typeof item.confidence === "number" ? item.confidence : 0.92,
-      }));
-      // Model không phải lúc nào cũng hạ độ tin cậy cho câu mơ hồ: ép xuống để thẻ đơn bật màu vàng
-      const raw = String(o.rawComment ?? "").toLowerCase();
-      if (AMBIGUOUS_PHRASES.test(raw)) {
+      const items: OrderItem[] = rawItems.map((item, iIdx) => {
+        const parsedPrice = Number(item.unitPrice);
+        const hasValidPrice = Number.isFinite(parsedPrice) && parsedPrice > 0;
+        const baseConf =
+          typeof item.confidence === "number" ? item.confidence : 0.92;
+        return {
+          id: `${idPrefix}-${Date.now()}-${idx}-${iIdx}`,
+          name: tidyDishName(String(item.name ?? "Món")),
+          qty: Math.max(0.1, Number(item.qty ?? 1) || 1),
+          unit: item.unit ? String(item.unit) : activeProfile.defaultUnit,
+          unitPrice: hasValidPrice ? Math.round(parsedPrice) : 0,
+          note: item.note
+            ? String(item.note)
+            : !hasValidPrice
+              ? "Bài đăng chưa ghi giá — kiểm tra lại"
+              : undefined,
+          confidence: hasValidPrice ? baseConf : Math.min(baseConf, 0.65),
+        };
+      });
+
+      const rawStr = String(o.rawComment ?? "");
+      if (AMBIGUOUS_PHRASES.test(rawStr.toLowerCase())) {
         for (const it of items) it.confidence = Math.min(it.confidence, 0.7);
       }
-      const totalAmount = Math.round(items.reduce((sum, it) => sum + it.qty * it.unitPrice, 0));
-      // Ảnh chụp và ghi âm không che được trên trình duyệt, nên che lại PII trong kết quả AI
-      // trước khi lưu: server chỉ giữ comment đã ẩn SĐT/phòng, điểm nhận chỉ giữ phần công khai
+      const totalAmount = Math.round(
+        items.reduce((sum, it) => sum + it.qty * it.unitPrice, 0)
+      );
+
       const buildingOrTable =
-        String(o.buildingOrTable || "Sảnh S2")
+        String(o.buildingOrTable || "Điểm giao chung")
           .replace(PRIVATE_FLOOR, "")
           .replace(/\s{2,}/g, " ")
-          .trim() || "Sảnh S2";
-      const rawComment = o.rawComment ? maskPIIBeforeAI(String(o.rawComment)).maskedText : undefined;
+          .trim() || "Điểm giao chung";
+      const rawComment = rawStr ? maskPIIBeforeAI(rawStr).maskedText : undefined;
+
       return {
         id: `ord-${idPrefix}-${Date.now()}-${idx}`,
-        sellerId: TRUSTED_SELLER.id,
+        sellerId,
         gateType,
         orderCode: generateOrderCode(gateType, buildingOrTable, seq++),
-        customerAlias: String(o.customerAlias || buildingOrTable),
+        customerAlias: String(o.customerAlias || `Khách ${idx + 1}`),
         buildingOrTable,
         items,
         totalAmount,
         paidAmount: 0,
         status: "PENDING",
-        confidenceMin: items.length > 0 ? Math.min(...items.map((i) => i.confidence)) : 0.9,
+        confidenceMin:
+          items.length > 0 ? Math.min(...items.map((i) => i.confidence)) : 0.9,
         rawComment,
+        deliveryTime: parseAiDeliveryTime(o.deliveryTime, rawStr),
         sourceBox: keepSourceBox ? parseSourceBox(o.sourceBox) : undefined,
         createdAt: now,
         updatedAt: now,
@@ -342,140 +487,269 @@ function mapAiOrders(
     .filter((o) => o.items.length > 0);
 }
 
+/**
+ * Stage 1: AI đọc và hiểu sâu ngữ cảnh + thực đơn + quy tắc bán hàng của bài đăng (có LRU cache theo nội dung bài).
+ */
+async function resolvePostContext(
+  postContent: string,
+  groqKey: string | null,
+  geminiKey?: string
+): Promise<PostContext> {
+  const ctxKey = createHash("sha256").update(postContent).digest("hex");
+  const cachedCtx = POST_CONTEXT_CACHE.get(ctxKey);
+  if (cachedCtx) return cachedCtx;
+
+  const prompt = buildPostContextPrompt(postContent);
+  let extracted: PostContext | null = null;
+
+  if (groqKey) {
+    try {
+      const raw = await groqParseJSON(groqKey, prompt);
+      extracted = normalizePostContext(raw, postContent);
+    } catch (err) {
+      console.warn("Stage 1 Groq post-context failed:", err);
+    }
+  }
+
+  if (!extracted && geminiKey && !geminiKey.includes("your_gemini")) {
+    try {
+      const genAI = new GoogleGenerativeAI(geminiKey);
+      const model = genAI.getGenerativeModel({
+        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+        generationConfig: { responseMimeType: "application/json" },
+      });
+      const res = await model.generateContent([prompt]);
+      const raw = JSON.parse(res.response.text());
+      extracted = normalizePostContext(raw, postContent);
+    } catch (err) {
+      console.warn("Stage 1 Gemini post-context failed:", err);
+    }
+  }
+
+  const finalCtx = extracted ?? buildFallbackPostContext(postContent);
+  if (POST_CONTEXT_CACHE.size >= CACHE_SIZE) {
+    const oldest = POST_CONTEXT_CACHE.keys().next().value;
+    if (oldest) POST_CONTEXT_CACHE.delete(oldest);
+  }
+  POST_CONTEXT_CACHE.set(ctxKey, finalCtx);
+  return finalCtx;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    const { sellerId } = getSellerScope(request, body.mode);
     const gateType: GateType = "CONDO";
     const profilePreference: MerchantProfileId = body.merchantProfile || "AUTO";
-    const maskedText: string = String(body.maskedText ?? "").trim();
+    const rawMaskedText: string = String(body.maskedText ?? "").trim();
+    const explicitPostContent: string | undefined =
+      typeof body.postContent === "string" && body.postContent.trim()
+        ? body.postContent.trim()
+        : undefined;
     const imageBase64: string | undefined = body.imageBase64;
     const imageMimeType: string | undefined = body.imageMimeType;
     const audioBase64: string | undefined = body.audioBase64;
     const audioMimeType: string | undefined = body.audioMimeType;
 
-    if (!maskedText && !imageBase64 && !audioBase64) {
+    if (!rawMaskedText && !imageBase64 && !audioBase64) {
       return NextResponse.json(
         { error: "Vui lòng nhập nội dung comment, âm thanh, file hoặc tải ảnh." },
         { status: 400 }
       );
     }
 
-    // Stage 1: Adaptive AI Agent detects venue & selling units
-    const agentMeta = detectMerchantProfile(maskedText, profilePreference);
+    const groqKey = getGroqApiKey();
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const hasGeminiKey = Boolean(geminiKey && !geminiKey.includes("your_gemini"));
+
+    // Nếu có ghi âm -> chuyển thành chữ trước, che PII rồi gộp vào luồng chuẩn hóa
+    let textInput = rawMaskedText;
+    if (audioBase64 && audioMimeType && groqKey) {
+      try {
+        const transcript = await groqTranscribe(
+          groqKey,
+          audioBase64,
+          audioMimeType,
+          "Đặt món, điểm nhận: Sảnh S1, Sảnh S2, Rào A2, Hàng rào Khu A, Tòa BA4, Cổng bảo vệ."
+        );
+        const maskedTranscript = maskPIIBeforeAI(transcript).maskedText;
+        textInput = [textInput, maskedTranscript].filter(Boolean).join("\n");
+      } catch (err) {
+        console.warn("Groq Whisper transcription failed:", err);
+      }
+    }
+
+    // Stage 0: Tiền xử lý đầu vào Facebook (tự tách bài đăng vs bình luận nếu copy chung,
+    // gom bình luận nhiều dòng thành 1 dòng/khách và bỏ nút "Trả lời / Chia sẻ / Thích")
+    const preprocessed = preprocessRawOrderInput(textInput, explicitPostContent);
+    const effectivePostContent = preprocessed.postContent;
+    const normalizedComments = preprocessed.comments;
+
+    const agentMeta = detectMerchantProfile(
+      [effectivePostContent, ...normalizedComments].join("\n"),
+      profilePreference
+    );
     const activeProfile = MERCHANT_PROFILES[agentMeta.profileId];
 
-    const groqKey = getGroqApiKey();
-    const apiKey = process.env.GEMINI_API_KEY;
-    const hasGeminiKey = Boolean(apiKey && !apiKey.includes("your_gemini"));
+    const cacheKey = createHash("sha256")
+      .update(
+        [
+          agentMeta.profileId,
+          effectivePostContent.slice(0, 1500),
+          normalizedComments.join("\n"),
+          imageBase64?.length ?? 0,
+          imageBase64?.slice(0, 2000) ?? "",
+          audioBase64?.length ?? 0,
+          audioBase64?.slice(0, 2000) ?? "",
+        ].join("|")
+      )
+      .digest("hex");
+
+    const skipAi =
+      normalizedComments.length > AI_MAX_COMMENTS && !imageBase64 && !audioBase64;
+    const cached = AI_RESULT_CACHE.get(cacheKey);
+
+    let postContext: PostContext | undefined = cached?.postContext;
     let parsedOrders: Order[] | null = null;
+    let aiSucceeded = false;
     let engineUsed: "groq" | "gemini" | "fallback" = "fallback";
     let aiError: string | undefined;
-    // Văn bản dùng để bóc đơn; với ghi âm qua Groq sẽ được thay bằng bản chép lời đã che PII
-    let textForParsing = maskedText;
-
-    // Gói AI miễn phí giới hạn token mỗi phút: bóc lại cùng nội dung thì dùng kết quả đã có,
-    // còn danh sách quá dài thì đi thẳng bộ bóc nhanh để dành lượt AI cho các lần bóc thường
-    const cacheKey = createHash("sha256")
-      .update([agentMeta.profileId, maskedText, imageBase64?.length ?? 0, imageBase64?.slice(0, 2000) ?? "", audioBase64?.length ?? 0, audioBase64?.slice(0, 2000) ?? ""].join("|"))
-      .digest("hex");
-    const lineCount = maskedText.split(/\n+/).filter((l) => l.trim()).length;
-    const cached = AI_RESULT_CACHE.get(cacheKey);
-    const skipAi = lineCount > AI_MAX_LINES && !imageBase64 && !audioBase64;
 
     if (cached) {
       parsedOrders = cached.orders.map((o, i) => ({
         ...o,
         id: `ord-${Date.now()}-${i}`,
+        sellerId,
         items: o.items.map((it) => ({ ...it })),
       }));
-      textForParsing = cached.textForParsing;
       engineUsed = cached.engine;
+      aiSucceeded = cached.engine !== "fallback";
     }
 
-    if (!parsedOrders && groqKey && !skipAi) {
-      try {
-        if (audioBase64 && audioMimeType) {
-          const vocabulary = `Đặt món: ${activeProfile.menu.map((m) => m.name).join(", ")}. Điểm nhận: Sảnh S1, Sảnh S2, Tháp B, Rào cổng sau Khu B, Cổng chính Khu A, Block C, Tòa BA4, Lễ tân, Cổng bảo vệ.`;
-          const transcript = await groqTranscribe(groqKey, audioBase64, audioMimeType, vocabulary);
-          // Ghi âm đi thẳng lên server nên che SĐT/phòng ở đây, trước khi gửi cho model bóc đơn
-          const maskedTranscript = maskPIIBeforeAI(transcript).maskedText;
-          textForParsing = [maskedText, maskedTranscript].filter(Boolean).join("\n");
-        }
-        const prompt = buildAgentGeminiPrompt(activeProfile, textForParsing, {
-          hasImage: Boolean(imageBase64),
-        });
-        const rawArr = await groqParseOrders(
-          groqKey,
-          prompt,
-          imageBase64 && imageMimeType
-            ? { base64: imageBase64, mimeType: imageMimeType }
-            : undefined
-        );
-        if (rawArr.length > 0) {
-          // Chưa kiểm chứng quy ước tọa độ khung của model vision trên Groq, nên không cắt ảnh theo sourceBox
-          const mapped = mapAiOrders(rawArr, activeProfile, gateType, "gq", false);
-          if (mapped.length > 0) {
-            parsedOrders = mapped;
-            engineUsed = "groq";
+    // Stage 1: Nếu có nội dung bài đăng -> AI hiểu ngữ cảnh & rút thực đơn chuẩn trước
+    if (!postContext && effectivePostContent) {
+      postContext = await resolvePostContext(
+        effectivePostContent,
+        !skipAi ? groqKey : null,
+        !skipAi ? geminiKey : undefined
+      );
+    }
+
+    // Stage 2: Gọi AI theo từng batch 20 bình luận (kèm PostContext đã hiểu ở Stage 1)
+    if (!aiSucceeded && !skipAi && (groqKey || hasGeminiKey)) {
+      const chunks: string[][] =
+        normalizedComments.length > 0
+          ? Array.from(
+              { length: Math.ceil(normalizedComments.length / AI_CHUNK_SIZE) },
+              (_, i) =>
+                normalizedComments.slice(i * AI_CHUNK_SIZE, (i + 1) * AI_CHUNK_SIZE)
+            )
+          : [[]];
+
+      // Ưu tiên Groq
+      if (groqKey) {
+        try {
+          const allGroqOrders: Order[] = [];
+          for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+            const chunk = chunks[cIdx];
+            const prompt = buildContextAwareOrderPrompt({
+              postContext,
+              postContent: effectivePostContent,
+              comments: chunk,
+              hasImage: Boolean(imageBase64 && cIdx === 0),
+              fallbackProfileHint: activeProfile.name,
+            });
+            const rawArr = await groqParseOrders(
+              groqKey,
+              prompt,
+              imageBase64 && imageMimeType && cIdx === 0
+                ? { base64: imageBase64, mimeType: imageMimeType }
+                : undefined
+            );
+            allGroqOrders.push(
+              ...mapAiOrders(
+                rawArr,
+                activeProfile,
+                gateType,
+                sellerId,
+                `gq${cIdx}`,
+                false
+              )
+            );
           }
+          parsedOrders = allGroqOrders;
+          aiSucceeded = true;
+          engineUsed = "groq";
+        } catch (aiErr) {
+          aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
+          console.warn("Stage 2 Groq failed:", aiErr);
         }
-      } catch (aiErr) {
-        aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
-        console.warn("Groq API fallback triggered:", aiErr);
       }
-    }
 
-    if (!parsedOrders && hasGeminiKey && !skipAi) {
-      try {
-        const genAI = new GoogleGenerativeAI(apiKey!);
-        const model = genAI.getGenerativeModel({
-          model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-          generationConfig: { responseMimeType: "application/json" },
-        });
-
-        const prompt = buildAgentGeminiPrompt(activeProfile, maskedText, {
-          hasImage: Boolean(imageBase64),
-        });
-
-        const parts: Array<
-          string | { inlineData: { data: string; mimeType: string } }
-        > = [prompt];
-        if (imageBase64 && imageMimeType) {
-          parts.push({
-            inlineData: { data: imageBase64, mimeType: imageMimeType },
+      // Dự phòng sang Gemini nếu Groq lỗi hoặc không có key
+      if (!aiSucceeded && hasGeminiKey) {
+        try {
+          const genAI = new GoogleGenerativeAI(geminiKey!);
+          const model = genAI.getGenerativeModel({
+            model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+            generationConfig: { responseMimeType: "application/json" },
           });
-        }
-        if (audioBase64 && audioMimeType) {
-          parts.push({
-            inlineData: { data: audioBase64, mimeType: audioMimeType },
-          });
-        }
-
-        const result = await model.generateContent(parts);
-        const rawArr = JSON.parse(result.response.text());
-
-        if (Array.isArray(rawArr) && rawArr.length > 0) {
-          const mapped = mapAiOrders(rawArr, activeProfile, gateType, "gm", true);
-          if (mapped.length > 0) {
-            parsedOrders = mapped;
-            engineUsed = "gemini";
+          const allGeminiOrders: Order[] = [];
+          for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+            const chunk = chunks[cIdx];
+            const prompt = buildContextAwareOrderPrompt({
+              postContext,
+              postContent: effectivePostContent,
+              comments: chunk,
+              hasImage: Boolean(imageBase64 && cIdx === 0),
+              fallbackProfileHint: activeProfile.name,
+            });
+            const parts: Array<
+              string | { inlineData: { data: string; mimeType: string } }
+            > = [prompt];
+            if (imageBase64 && imageMimeType && cIdx === 0) {
+              parts.push({ inlineData: { data: imageBase64, mimeType: imageMimeType } });
+            }
+            if (audioBase64 && audioMimeType && cIdx === 0 && !groqKey) {
+              parts.push({ inlineData: { data: audioBase64, mimeType: audioMimeType } });
+            }
+            const result = await model.generateContent(parts);
+            const rawArr = JSON.parse(result.response.text());
+            if (Array.isArray(rawArr)) {
+              allGeminiOrders.push(
+                ...mapAiOrders(
+                  rawArr,
+                  activeProfile,
+                  gateType,
+                  sellerId,
+                  `gm${cIdx}`,
+                  true
+                )
+              );
+            }
           }
+          parsedOrders = allGeminiOrders;
+          aiSucceeded = true;
+          engineUsed = "gemini";
           aiError = undefined;
+        } catch (aiErr) {
+          aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
+          console.warn("Stage 2 Gemini failed:", aiErr);
         }
-      } catch (aiErr) {
-        aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
-        console.warn("Gemini API fallback triggered:", aiErr);
       }
     }
 
-    const visionDemoText = `Mèo Ú: Sảnh S2 cho 1 hộp sườn bì chả + 1 trứng ốp la không hành
-Minh Khôi: Rào cổng sau Khu B lấy 2 hộp sườn bì ít cơm
-Hà Linh: Cổng chính Khu A 1 mẹt bún đậu đầy đủ + 1 ly trà đào
-Tuấn Anh: Block C 1 phần đặc biệt như cũ (không rõ trứng)`;
-
-    const audioDemoText = `Khách ghi âm 1: Rào cổng sau Khu B cho 2 hộp sườn bì không hành + 1 ly trà tắc
-Khách ghi âm 2: Sảnh S2 1 hộp sườn bì chả + 1 trứng ốp la giao giúp em
-Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần nem chua rán`;
+    const visionDemoComments = [
+      "Mèo Ú: Sảnh S2 cho 1 hộp sườn bì chả + 1 trứng ốp la không hành",
+      "Minh Khôi: Rào cổng sau Khu B lấy 2 hộp sườn bì ít cơm",
+      "Hà Linh: Cổng chính Khu A 1 mẹt bún đậu đầy đủ + 1 ly trà đào",
+      "Tuấn Anh: Block C 1 phần đặc biệt như cũ (không rõ trứng)",
+    ];
+    const audioDemoComments = [
+      "Khách ghi âm 1: Rào cổng sau Khu B cho 2 hộp sườn bì không hành + 1 ly trà tắc",
+      "Khách ghi âm 2: Sảnh S2 1 hộp sườn bì chả + 1 trứng ốp la giao giúp em",
+      "Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần nem chua rán",
+    ];
 
     const batch: OrderBatch | undefined =
       body.batch && typeof body.batch.id === "string"
@@ -486,78 +760,111 @@ Khách ghi âm 3: Cổng bảo vệ 1 mẹt bún đậu đầy đủ + 1 phần 
           }
         : undefined;
 
-    if (parsedOrders && !cached && engineUsed !== "fallback") {
-      if (AI_RESULT_CACHE.size >= AI_CACHE_SIZE) {
+    if (aiSucceeded && parsedOrders && !cached && engineUsed !== "fallback") {
+      if (AI_RESULT_CACHE.size >= CACHE_SIZE) {
         const oldest = AI_RESULT_CACHE.keys().next().value;
         if (oldest) AI_RESULT_CACHE.delete(oldest);
       }
-      AI_RESULT_CACHE.set(cacheKey, { orders: parsedOrders, engine: engineUsed, textForParsing });
+      AI_RESULT_CACHE.set(cacheKey, {
+        orders: parsedOrders,
+        engine: engineUsed,
+        postContext,
+      });
     }
 
-    // AI đôi khi gộp hoặc bỏ sót comment khi dán nhiều dòng: comment nào không có trong kết quả AI
-    // thì bóc bổ sung bằng parser dự phòng (gắn "AI chưa chắc" nếu không rõ món) để không mất đơn nào
-    if (parsedOrders && textForParsing && !imageBase64) {
-      const missedLines = findUncoveredLines(textForParsing, parsedOrders);
-      if (missedLines.length > 0) {
-        // Chỉ bóc bổ sung dòng có món nhận ra được: "còn không chị?", "ngon quá" không phải đơn
-        const recovered = fallbackParseOrders(gateType, missedLines.join("\n"), activeProfile)
+    // Nếu AI đã trả về các đơn nhưng bỏ sót 1-2 bình luận đặt món rõ ràng -> bổ sung an toàn
+    if (
+      aiSucceeded &&
+      parsedOrders &&
+      parsedOrders.length > 0 &&
+      normalizedComments.length > 0 &&
+      !imageBase64
+    ) {
+      const missed = findUncoveredComments(normalizedComments, parsedOrders);
+      if (missed.length > 0) {
+        const recovered = fallbackParseOrders(
+          gateType,
+          missed,
+          activeProfile,
+          sellerId,
+          effectivePostContent,
+          postContext
+        )
           .filter((o) => o.items.some((it) => !it.name.endsWith("(?)")))
-          .map(
-          (o) => ({
+          .map((o) => ({
             ...o,
-            items: o.items.map((it) => ({ ...it, confidence: Math.min(it.confidence, 0.7) })),
-            confidenceMin: Math.min(o.confidenceMin, 0.7),
-          })
-        );
+            items: o.items.map((it) => ({
+              ...it,
+              confidence: Math.min(it.confidence, 0.72),
+            })),
+            confidenceMin: Math.min(o.confidenceMin, 0.72),
+          }));
         parsedOrders = [...parsedOrders, ...recovered];
       }
     }
 
-    const draftOrders =
-      parsedOrders ??
-      fallbackParseOrders(
-        gateType,
-        textForParsing ||
-          (imageBase64 ? visionDemoText : audioBase64 ? audioDemoText : ""),
-        activeProfile
-      );
-    // Gộp điểm giao viết tắt trong cùng đợt ("S2" → "Sảnh S2") để lọc và gom chuyến đúng
+    const draftOrders = aiSucceeded
+      ? (parsedOrders ?? [])
+      : fallbackParseOrders(
+          gateType,
+          normalizedComments.length > 0
+            ? normalizedComments
+            : imageBase64
+              ? visionDemoComments
+              : audioBase64
+                ? audioDemoComments
+                : [],
+          activeProfile,
+          sellerId,
+          effectivePostContent,
+          postContext
+        );
+
     const zoneAliases = buildZoneAliases(draftOrders.map((o) => o.buildingOrTable));
-    for (const o of draftOrders) o.buildingOrTable = canonicalZone(o.buildingOrTable, zoneAliases);
+    for (const o of draftOrders) {
+      o.buildingOrTable = canonicalZone(o.buildingOrTable, zoneAliases);
+    }
 
     const postScope = String(body.postId ?? batch?.id ?? "direct");
     const hashedDrafts = draftOrders.map((o) => {
-      const normalizedRaw = (o.rawComment || o.items.map((i) => `${i.qty}${i.name}`).join(","))
+      const normalizedRaw = (
+        o.rawComment || o.items.map((i) => `${i.qty}${i.name}`).join(",")
+      )
         .trim()
         .toLowerCase()
         .replace(/\s+/g, " ");
-      const hashInput = `${postScope}|${normalizeCustomerKey(o.customerAlias)}|${normalizedRaw}`;
+      const hashInput = `${sellerId}|${postScope}|${normalizeCustomerKey(o.customerAlias)}|${normalizedRaw}`;
       const commentHash = createHash("sha256").update(hashInput).digest("hex");
       return batch
         ? {
             ...o,
+            sellerId,
             commentHash,
             batchId: batch.id,
             batchLabel: batch.label,
             batchKind: batch.kind,
           }
-        : { ...o, commentHash };
+        : { ...o, sellerId, commentHash };
     });
 
-    const { uniqueOrders, skippedCount } =
-      await filterDuplicateOrdersByHash(hashedDrafts);
+    const { uniqueOrders, skippedCount } = await filterDuplicateOrdersByHash(
+      hashedDrafts,
+      sellerId
+    );
 
-    const orders = await assignUniqueOrderCodes(uniqueOrders);
+    const orders = await assignUniqueOrderCodes(uniqueOrders, sellerId);
     if (orders.length > 0) {
-      await upsertOrders(orders);
+      await upsertOrders(orders, sellerId);
     }
 
     return NextResponse.json({
       ok: true,
       engine: engineUsed,
       fastPath: skipAi,
-      // Chỉ báo có lỗi AI (không lộ chi tiết) để giao diện biết đang dùng parser dự phòng
       aiFallback: Boolean(aiError) && engineUsed === "fallback",
+      autoSplit: preprocessed.autoSplit,
+      normalizedCommentCount: normalizedComments.length,
+      postContext,
       agentMeta,
       orders,
       skippedDuplicates: skippedCount,

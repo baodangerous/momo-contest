@@ -358,33 +358,153 @@ function wordOrDigitToNum(token: string): number {
 }
 
 /**
- * Builds a tailored Gemini 2.0 Flash system prompt for the detected merchant profile & units.
+ * Làm sạch văn bản bài đăng Facebook (gỡ markdown link hashtag kiểu [#30k](https://...))
+ * và tự động rút trích thực đơn + đơn giá từ nội dung bài đăng bán hàng bất kỳ.
+ */
+export function cleanPostContent(postContent: string): string {
+  return postContent
+    .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+}
+
+export function extractMenuFromPost(postContent?: string): MerchantMenuItem[] {
+  if (!postContent?.trim()) return [];
+  const cleaned = cleanPostContent(postContent);
+  const lines = cleaned
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter((l) => l.length >= 4);
+
+  const items: MerchantMenuItem[] = [];
+  const seen = new Set<string>();
+
+  for (const rawLine of lines) {
+    // Bỏ qua dòng lưu ý, số điện thoại, hashtag thuần túy
+    if (/^(lưu ý|gọi sđt|sđt|hotline|zalo|#)/i.test(rawLine)) continue;
+
+    // Tìm giá kiểu: 25k, #30k, 35.000đ, 30,000d, 25k-30k
+    const priceMatch = rawLine.match(
+      /(?:#\s*)?(\d{2,3})\s*k\b|\b(\d{2,3})[.,]000\s*(?:đ|d|vnđ)?\b/i
+    );
+    if (!priceMatch) continue;
+
+    const priceThousands = Number(priceMatch[1] ?? priceMatch[2]);
+    if (!Number.isFinite(priceThousands) || priceThousands < 5 || priceThousands > 999) {
+      continue;
+    }
+    const unitPrice = priceThousands * 1000;
+
+    // Phần tên món: lấy trước giá tiền, dọn ký tự đầu dòng và dấu nối
+    const beforePrice = rawLine
+      .slice(0, priceMatch.index ?? rawLine.length)
+      .replace(/^[\s+\-*•📌🔥📣🍱🥢🧋🎯👉]+/, "")
+      .replace(/^(món mới|menu|combo)\s*:\s*/i, "")
+      .replace(/[\s–—:\-–#]+$/, "")
+      .trim();
+
+    if (beforePrice.length < 3 || beforePrice.length > 75) continue;
+
+    // Chuẩn hóa chữ hoa/thường dễ đọc
+    const niceName =
+      beforePrice === beforePrice.toUpperCase()
+        ? beforePrice.charAt(0).toUpperCase() + beforePrice.slice(1).toLowerCase()
+        : beforePrice;
+
+    const key = niceName.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    // Tạo từ khóa khớp linh hoạt (cả có dấu & không dấu + tên rút gọn nếu có dấu "/")
+    const noDiacritics = key
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d");
+    const keywords = Array.from(
+      new Set([
+        key,
+        noDiacritics,
+        ...key
+          .split(/[/,&+]/)
+          .map((s) => s.trim())
+          .filter((s) => s.length >= 4),
+      ])
+    );
+
+    const defaultUnit = /\b(ly|cốc|trà|cà phê|cafe|nước)\b/i.test(key)
+      ? "ly"
+      : /\b(cái|bánh dày|ổ|bánh mì)\b/i.test(key)
+        ? "cái"
+        : /\b(kg|ký)\b/i.test(key)
+          ? "kg"
+          : "phần";
+
+    items.push({
+      name: niceName,
+      keywords,
+      unitPrice,
+      defaultUnit,
+    });
+  }
+
+  return items;
+}
+
+/**
+ * Builds a tailored AI prompt that adapts to ANY real selling post (menu & prices from postContent)
+ * rather than forcing orders into hardcoded sample dishes.
  */
 export function buildAgentGeminiPrompt(
   profile: MerchantProfile,
   maskedText: string,
-  options: { hasImage?: boolean } = {}
+  options: { hasImage?: boolean; postContent?: string } = {}
 ): string {
   const imageRule = options.hasImage
-    ? `\n5. Đầu vào có ảnh chụp màn hình nhóm chat: với mỗi đơn, trả thêm "sourceBox": [ymin, xmin, ymax, xmax] là khung bao quanh comment của khách đó trong ảnh, chuẩn hóa 0–1000.`
+    ? `\n7. Đầu vào có ảnh chụp màn hình: với mỗi đơn, trả thêm "sourceBox": [ymin, xmin, ymax, xmax] là khung bao quanh comment của khách đó trong ảnh, chuẩn hóa 0–1000.`
     : "";
   const boxField = options.hasImage ? `,"sourceBox":[120,40,210,960]` : "";
-  const menuList = profile.menu
-    .map((m) => `- ${m.name}: ${m.unitPrice}đ / ${m.defaultUnit}`)
-    .join("\n");
 
-  return `Bạn là AI Agent chuyên bóc đơn cho loại hình: "${profile.name}" (địa điểm phổ biến: ${profile.venueHint}).
-Thực đơn & đơn giá tham khảo:
-${menuList}
+  const cleanedPost = options.postContent ? cleanPostContent(options.postContent) : "";
+  const postMenuItems = extractMenuFromPost(cleanedPost);
 
-Quy tắc bắt buộc:
-1. Các token [PHONE_MASKED_*] và [UNIT_MASKED_*] là PII đã ẩn danh — bỏ qua, CHỈ giữ điểm nhận công khai (VD: "Sảnh S2", "Rào cổng sau Khu B", "Hàng rào Khu A", "Block C", "Lễ tân trệt", "Cổng bảo vệ").
-2. Nhận diện chính xác số lượng thập phân & đơn vị bán theo từng loại hàng: VD "2.5kg" -> qty: 2.5, unit: "kg"; "nửa ký" -> qty: 0.5, unit: "kg"; "1 chục" -> qty: 10, unit: "quả"; "2 ly size L" -> qty: 2, unit: "ly", note: "Size L" (+5000đ/ly); "2 hũ" -> qty: 2, unit: "hũ".
-3. Nếu câu mơ hồ ("như cũ", "không rõ", "ít bơ"), đặt confidence < 0.75 để chủ bán kiểm tra.
-4. Với mỗi đơn, trả "rawComment" là nguyên văn comment của khách đó (giữ nguyên các token [*_MASKED_*]) để người bán đối chiếu.${imageRule}
+  let menuSection: string;
+  if (cleanedPost) {
+    const extractedSummary =
+      postMenuItems.length > 0
+        ? `\nBảng giá trích xuất nhanh:\n${postMenuItems.map((m) => `- ${m.name}: ${m.unitPrice}đ / ${m.defaultUnit}`).join("\n")}`
+        : "";
+    menuSection = `NỘI DUNG BÀI ĐĂNG BÁN HÀNG THẬT (nguồn thực đơn & đơn giá CHÍNH THỨC — BẮT BUỘC ưu tiên dùng đúng tên món và giá từ bài viết này):
+"""
+${cleanedPost.slice(0, 2200)}
+"""${extractedSummary}`;
+  } else {
+    const menuList = profile.menu
+      .map((m) => `- ${m.name}: ${m.unitPrice}đ / ${m.defaultUnit}`)
+      .join("\n");
+    menuSection = `Gợi ý loại hình quán: "${profile.name}" (CHỈ tham khảo giá nếu khách đặt đúng món trong danh sách; nếu khách đặt món KHÁC như bánh cuốn, phở trộn, bún bò, trà sữa, trái cây... thì BẮT BUỘC giữ nguyên tên món thật khách viết, TUYỆT ĐỐI KHÔNG tự đổi thành "Sườn bì chả" hay món mẫu!):
+${menuList}`;
+  }
+
+  return `Bạn là AI chuyên bóc đơn hàng từ bình luận bán hàng tại Việt Nam (Fanpage Facebook, Nhóm cư dân, KTX, Zalo).
+${menuSection}
+
+Quy tắc bắt buộc về độ chính xác:
+1. LỌC BÌNH LUẬN KHÔNG PHẢI ĐƠN: BỎ QUA hoàn toàn câu hỏi ("còn không chị?", "giá ship bao nhiêu?", "mấy giờ giao?"), lời khen ("ngon quá", "ủng hộ shop"), tag bạn bè, câu "inbox", phản hồi của chủ quán, hoặc chữ giao diện ("Trả lời", "Chia sẻ", "Thích"). Nếu không có bình luận nào đặt món, trả về mảng rỗng [].
+2. TÊN MÓN & ĐƠN GIÁ CHÍNH XÁC:
+   - Nếu có nội dung bài đăng bán hàng ở trên, ghép đúng tên món và đơn giá từ bài đăng đó (VD: "1p phở trộn chả giò + thịt nướng" khớp "Phở trộn topping tuỳ ý" 30000đ, note: "chả giò + thịt nướng").
+   - Nếu bài đăng ghi "đồng giá" cho nhóm món (VD: "Bánh cuốn/ướt/hỏi các loại – đồng giá 25k") hoặc khách gọi biến thể tương đương trong cùng nhóm (VD: "bánh cuốn thịt nướng" ≈ "bánh cuốn thịt xiên" 25k), hãy áp đúng mức giá đó thay vì để 0đ.
+   - KHÔNG BAO GIỜ tự bịa hoặc đổi món khách đặt sang món không liên quan (VD: khách đặt "bánh cuốn thịt nướng" phải giữ là "Bánh cuốn thịt nướng", không được đổi sang "Sườn bì chả").
+   - Chỉ đặt unitPrice: 0, confidence: 0.65 (note: "Chưa rõ giá") khi món hoàn toàn không có giá hoặc nhóm đồng giá nào trong bài đăng.
+3. SỐ LƯỢNG & ĐƠN VỊ: "1p" = 1 phần; "2.5kg" -> qty: 2.5, unit: "kg"; "nửa ký" -> qty: 0.5, unit: "kg"; "1 chục" -> qty: 10, unit: "quả"; "2 ly size L" -> qty: 2, unit: "ly", note: "Size L".
+4. ĐIỂM GIAO & BẢO MẬT PII: Các token [PHONE_MASKED_*] và [UNIT_MASKED_*] là SĐT/số phòng đã ẩn danh — bỏ qua chúng, CHỈ giữ điểm nhận công khai khách viết (VD: "Rào A2", "Hàng rào Khu A", "Nhà trọ Bảo Ngọc, KP Tân Lập", "Sảnh S2", "Tòa BA4"). Nếu khách KHÔNG ghi điểm nhận, đặt buildingOrTable là "Điểm giao chung" (KHÔNG tự bịa "Sảnh S2").
+5. GHI CHÚ & ĐỘ TIN CẬY: Đưa yêu cầu riêng (VD: "nhiều sốt", "không hành", "không tôm", "giao 7h30", "ít cơm") vào "note". Nếu câu mơ hồ ("như cũ", "không rõ", "gì cũng được") hoặc không chắc giá, đặt confidence < 0.75 để chủ quán kiểm tra.
+6. NGUYÊN VĂN: Với mỗi đơn, trả "rawComment" là nguyên văn bình luận của khách đó (giữ nguyên các token [*_MASKED_*]) để đối chiếu.${imageRule}
+
 Trả về JSON array:
-[{"customerAlias":"Tên","buildingOrTable":"Điểm nhận","rawComment":"Nguyên văn comment","items":[{"name":"Tên món","qty":1.5,"unit":"kg","unitPrice":110000,"note":"","confidence":0.95}]${boxField}}]
+[{"customerAlias":"Tên khách","buildingOrTable":"Điểm nhận","rawComment":"Nguyên văn bình luận","items":[{"name":"Tên món thật","qty":1,"unit":"phần","unitPrice":25000,"note":"","confidence":0.95}]${boxField}}]
 
-Đầu vào: ${maskedText}`;
+Danh sách bình luận đầu vào:
+${maskedText}`;
 }
 

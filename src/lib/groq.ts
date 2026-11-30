@@ -10,7 +10,11 @@
 const GROQ_BASE = "https://api.groq.com/openai/v1";
 const REQUEST_TIMEOUT_MS = 45_000;
 
-const DEFAULT_TEXT_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+const DEFAULT_TEXT_MODELS = [
+  "openai/gpt-oss-120b",
+  "llama-3.3-70b-versatile",
+  "openai/gpt-oss-20b",
+];
 const DEFAULT_VISION_MODELS = ["qwen/qwen3.8-27b"];
 const DEFAULT_AUDIO_MODEL = "whisper-large-v3-turbo";
 
@@ -77,7 +81,7 @@ async function chatJSON(apiKey: string, models: string[], content: ChatContent):
 
 /** Groq JSON mode bắt buộc trả về object, nên mảng đơn được bọc trong khóa "orders". */
 const OBJECT_WRAPPER_RULE =
-  '\n\nMỗi comment của một khách là MỘT đơn riêng: không gộp các comment, kể cả khi trùng tên hay trùng món, và không bỏ sót comment nào.' +
+  '\n\nMỗi bình luận ĐẶT MÓN của một khách là MỘT đơn riêng: không gộp các bình luận khác nhau, không bỏ sót bình luận đặt món; NHƯNG PHẢI BỎ QUA hoàn toàn bình luận không phải đặt món (câu hỏi giá/ship/còn hàng không, khen ngon, tag bạn bè, câu trả lời của chủ quán). Nếu không có bình luận nào đặt món, trả về {"orders": []}.' +
   '\nĐỊNH DẠNG BẮT BUỘC: trả về một JSON object duy nhất dạng {"orders": [...]}, trong đó "orders" là mảng đơn đúng cấu trúc ở trên. Không viết thêm chữ nào ngoài JSON.';
 
 function unwrapOrders(result: unknown): unknown[] {
@@ -89,6 +93,17 @@ function unwrapOrders(result: unknown): unknown[] {
     if (firstArray) return firstArray as unknown[];
   }
   return [];
+}
+
+export async function groqParseJSON(
+  apiKey: string,
+  prompt: string
+): Promise<unknown> {
+  return chatJSON(
+    apiKey,
+    modelList(process.env.GROQ_TEXT_MODEL, DEFAULT_TEXT_MODELS),
+    prompt
+  );
 }
 
 export async function groqParseOrders(
