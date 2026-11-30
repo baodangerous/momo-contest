@@ -100,8 +100,10 @@ export function buildSampleHistory(
 export function computeAnalytics(
   orders: Order[],
   flags: CustomerFlag[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: { includeSampleHistory?: boolean } = {}
 ): BusinessAnalytics {
+  const includeSampleHistory = options.includeSampleHistory ?? true;
   const active = orders.filter((o) => o.status !== "BOOMED");
   const booms = orders.length - active.length;
   const flaggedKeys = new Set(flags.map((f) => f.customerKey));
@@ -124,11 +126,13 @@ export function computeAnalytics(
   ).length;
   const lowConfidenceOrders = active.filter((o) => o.confidenceMin < 0.8).length;
 
-  const sample = buildSampleHistory(
-    now,
-    active.length > 0 ? active.length : 45,
-    active.length > 0 ? expected / active.length : 52000
-  );
+  const sample = includeSampleHistory
+    ? buildSampleHistory(
+        now,
+        active.length > 0 ? active.length : 45,
+        active.length > 0 ? expected / active.length : 52000
+      )
+    : [];
   const history: DailyRevenue[] = [
     ...sample,
     {
@@ -144,7 +148,7 @@ export function computeAnalytics(
   const avgDailyRevenue =
     sample.length > 0
       ? Math.round(sample.reduce((s, d) => s + d.collected, 0) / sample.length)
-      : 0;
+      : collected;
   const totalOrders = history.reduce((s, d) => s + d.orders + d.booms, 0);
   const totalBooms = history.reduce((s, d) => s + d.booms, 0);
 
@@ -233,7 +237,7 @@ export function computeAnalytics(
       `${lowConfidenceOrders} đơn AI chưa chắc món (thẻ vàng): kiểm tra lại trước khi nấu.`
     );
   }
-  if (avgDailyRevenue > 0 && expected > 0) {
+  if (sample.length > 0 && avgDailyRevenue > 0 && expected > 0) {
     const diff = Math.round(((expected - avgDailyRevenue) / avgDailyRevenue) * 100);
     insights.push(
       diff >= 0

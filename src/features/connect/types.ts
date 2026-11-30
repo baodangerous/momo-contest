@@ -12,11 +12,24 @@ export interface MomoUser {
   name: string;
   phoneMasked: string;
   shopName: string;
+  /** true khi tài khoản được tạo từ đăng nhập thật (Facebook OAuth hoặc thông tin quán thật) */
+  isReal?: boolean;
+}
+
+export interface FacebookPageSummary {
+  id: string;
+  name: string;
+  followersCount?: number;
+  avatarUrl?: string;
 }
 
 export interface SocialConnection {
   platform: SocialPlatform;
   accountName: string;
+  /** ID tài khoản Facebook thật (dùng để tách dữ liệu giữa các người dùng) */
+  accountId?: string;
+  /** Danh sách Fanpage người dùng đang quản lý */
+  pages?: FacebookPageSummary[];
   /** MOCK: dữ liệu giả lập để demo; LIVE: đã đăng nhập Facebook thật qua OAuth */
   mode: "MOCK" | "LIVE";
   connectedAt: string;
@@ -35,6 +48,8 @@ export interface SocialPost {
   sourceType: PostSourceType;
   sourceName: string;
   sourceDetail?: string; // VD: "12K thành viên"
+  /** ID Fanpage sở hữu bài viết (khi sourceType === "PAGE") */
+  pageId?: string;
   message: string;
   createdAt: string; // ISO
   permalink?: string;

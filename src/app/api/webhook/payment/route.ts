@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractOrderCodeFromMemo, reconcilePayment } from "@/lib/core-engine";
 import {
-  findOrderByCode,
+  findOrderAndTenantByCode,
   findTransactionByGatewayId,
   recordTransactionAndUpdateOrder,
   recordUnmatchedTransaction,
 } from "@/lib/server-store";
+import { DEMO_SELLER_ID, getSellerScope } from "@/lib/tenant";
 import type { PaymentTransaction } from "@/types/khop";
 
 const EXPECTED_WEBHOOK_KEY =
@@ -43,6 +44,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+    const preferredSellerId: string | undefined =
+      typeof body.sellerId === "string" && body.sellerId.trim()
+        ? body.sellerId.trim()
+        : getSellerScope(request).isLive
+          ? getSellerScope(request).sellerId
+          : undefined;
+    const unmatchedSellerId = preferredSellerId ?? DEMO_SELLER_ID;
 
     // Normalize SePay / Casso / Demo payload fields
     const amount = Number(body.transferAmount ?? body.amount ?? 0);
@@ -71,7 +79,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Idempotency check: prevent SePay/Casso duplicate webhook retries from double-counting revenue
-    const duplicateTx = await findTransactionByGatewayId(gatewayTransactionId);
+    const duplicateTx = await findTransactionByGatewayId(
+      gatewayTransactionId,
+      preferredSellerId
+    );
     if (duplicateTx) {
       return NextResponse.json({
         ok: true,
@@ -79,7 +90,8 @@ export async function POST(request: NextRequest) {
         duplicate: true,
         gatewayTransactionId,
         transaction: duplicateTx,
-        message: "Giao dịch đã được ghi nhận trước đó (Idempotent — chống cộng trùng doanh thu)",
+        message:
+          "Giao dịch đã được ghi nhận trước đó (Idempotent — chống cộng trùng doanh thu)",
       });
     }
 
@@ -99,7 +111,7 @@ export async function POST(request: NextRequest) {
         diffAmount: 0,
         createdAt: new Date().toISOString(),
       };
-      recordUnmatchedTransaction(unmatchedTx);
+      recordUnmatchedTransaction(unmatchedTx, unmatchedSellerId);
       return NextResponse.json({
         ok: true,
         matched: false,
@@ -109,8 +121,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const existingOrder = await findOrderByCode(orderCode);
-    if (!existingOrder) {
+    const found = await findOrderAndTenantByCode(orderCode, preferredSellerId);
+    if (!found) {
       const unmatchedTx: PaymentTransaction = {
         id: `tx-unmatched-${Date.now()}`,
         orderCode,
@@ -124,7 +136,7 @@ export async function POST(request: NextRequest) {
         diffAmount: 0,
         createdAt: new Date().toISOString(),
       };
-      recordUnmatchedTransaction(unmatchedTx);
+      recordUnmatchedTransaction(unmatchedTx, unmatchedSellerId);
       return NextResponse.json({
         ok: true,
         matched: false,
@@ -135,6 +147,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const { order: existingOrder, sellerId: ownerSellerId } = found;
     const reconciliation = reconcilePayment(
       existingOrder.totalAmount,
       existingOrder.paidAmount,
@@ -165,7 +178,7 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    await recordTransactionAndUpdateOrder(updatedOrder, transaction);
+    await recordTransactionAndUpdateOrder(updatedOrder, transaction, ownerSellerId);
 
     return NextResponse.json({
       ok: true,
@@ -181,4 +194,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-
