@@ -1,8 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
-import { PlusCircle, Users } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Facebook,
+  FileText,
+  Heart,
+  Loader2,
+  MessageCircle,
+  PlusCircle,
+  RefreshCw,
+  ShoppingBag,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import type { SocialPost } from "@/features/connect/types";
+import { looksLikeSellingPost, relativeTime } from "@/features/connect/utils";
 import { CreatePostForm } from "./CreatePostForm";
 import { FoodPostCard } from "./FoodPostCard";
 import { INITIAL_COMMUNITY_POSTS, type FoodPost } from "./types";
@@ -12,6 +28,14 @@ interface CommunityFeedViewProps {
   parsedCommentIds: Record<string, string[]>;
   onOpenPostOrders: (post: FoodPost) => void;
   onSendPostToKitchen: (post: FoodPost) => void;
+  /** Chế độ LIVE (đăng nhập Facebook thật): hiển thị bài viết thật từ Fanpage thay vì dữ liệu mẫu */
+  isLiveMode?: boolean;
+  livePosts?: SocialPost[];
+  liveOrderCounts?: Record<string, number>;
+  onImportLivePosts?: () => void;
+  onRefreshLivePosts?: () => Promise<void>;
+  onSyncLivePost?: (post: SocialPost) => Promise<void>;
+  onOpenLivePostOrders?: (post: SocialPost) => void;
 }
 
 export function CommunityFeedView({
@@ -19,10 +43,251 @@ export function CommunityFeedView({
   parsedCommentIds,
   onOpenPostOrders,
   onSendPostToKitchen,
+  isLiveMode = false,
+  livePosts = [],
+  liveOrderCounts = {},
+  onImportLivePosts,
+  onRefreshLivePosts,
+  onSyncLivePost,
+  onOpenLivePostOrders,
 }: CommunityFeedViewProps) {
   const [posts, setPosts] = useState<FoodPost[]>(INITIAL_COMMUNITY_POSTS);
   const [showComposer, setShowComposer] = useState(false);
+  const [syncingPostId, setSyncingPostId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
+  // Chế độ LIVE: hiển thị bài viết THẬT từ Fanpage của tài khoản đang đăng nhập
+  if (isLiveMode) {
+    const handleRefresh = async () => {
+      if (!onRefreshLivePosts) return;
+      setRefreshing(true);
+      try {
+        await onRefreshLivePosts();
+      } finally {
+        setRefreshing(false);
+      }
+    };
+
+    const handleSyncOne = async (post: SocialPost) => {
+      if (!onSyncLivePost) return;
+      setSyncingPostId(post.id);
+      try {
+        await onSyncLivePost(post);
+      } finally {
+        setSyncingPostId(null);
+      }
+    };
+
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-xs">
+              <Facebook className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-[#1A0512]">
+                Bài viết Fanpage của bạn
+              </h2>
+              <p className="text-xs text-[#6B7280]">
+                Đồng bộ trực tiếp từ Facebook Graph API · không lẫn bài viết mẫu.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onRefreshLivePosts && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={refreshing}
+                icon={
+                  <RefreshCw
+                    className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                  />
+                }
+                onClick={handleRefresh}
+              >
+                Tải lại từ Facebook
+              </Button>
+            )}
+            {onImportLivePosts && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Download className="h-4 w-4" />}
+                onClick={onImportLivePosts}
+              >
+                Chọn nhiều bài lên đơn
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {livePosts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center space-y-3">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1877F2]">
+              <FileText className="h-6 w-6" />
+            </div>
+            <div className="text-sm font-extrabold text-[#1A0512]">
+              Chưa có bài viết Fanpage nào được tải về
+            </div>
+            <p className="mx-auto max-w-md text-xs text-[#6B7280]">
+              Bấm “Chọn nhiều bài lên đơn” hoặc “Tải lại từ Facebook” để lấy các bài đăng bán hàng
+              trên Fanpage mà tài khoản Facebook của bạn đang quản lý.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              {onImportLivePosts && (
+                <Button
+                  size="md"
+                  icon={<Download className="h-4 w-4" />}
+                  onClick={onImportLivePosts}
+                >
+                  Chọn bài từ Fanpage
+                </Button>
+              )}
+              {onRefreshLivePosts && (
+                <Button
+                  size="md"
+                  variant="outline"
+                  disabled={refreshing}
+                  icon={
+                    <RefreshCw
+                      className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                    />
+                  }
+                  onClick={handleRefresh}
+                >
+                  Tải lại ngay
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {livePosts.map((post) => {
+              const ordersFromPost = liveOrderCounts[post.id] ?? 0;
+              const syncedComments = parsedCommentIds[post.id]?.length ?? 0;
+              const isSelling = looksLikeSellingPost(post);
+              const isSyncing = syncingPostId === post.id;
+
+              return (
+                <article
+                  key={post.id}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs transition hover:border-pink-200"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="inline-flex items-center gap-1 font-extrabold text-[#1A0512]">
+                            <FileText className="h-3.5 w-3.5 text-[#1877F2]" />
+                            {post.sourceName}
+                          </span>
+                          <span className="text-[#9CA3AF]">
+                            · {relativeTime(post.createdAt)}
+                          </span>
+                          {isSelling && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-[#A50064]">
+                              <Sparkles className="h-3 w-3" /> Bài bán hàng
+                            </span>
+                          )}
+                        </div>
+                        {post.sourceDetail && (
+                          <div className="mt-0.5 text-[11px] text-[#6B7280]">
+                            {post.sourceDetail}
+                          </div>
+                        )}
+                      </div>
+
+                      {post.permalink && (
+                        <a
+                          href={post.permalink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-[#1877F2] hover:bg-blue-50"
+                        >
+                          Bài gốc <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    {post.imageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={post.imageUrl}
+                        alt=""
+                        className="h-44 w-full rounded-xl object-cover"
+                      />
+                    )}
+
+                    <p className="line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-[#374151]">
+                      {post.message}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#6B7280]">
+                      <span className="inline-flex items-center gap-1 font-semibold">
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        {post.commentCount} bình luận
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Heart className="h-3.5 w-3.5" />
+                        {post.reactionCount}
+                      </span>
+                      {ordersFromPost > 0 && (
+                        <span className="inline-flex items-center gap-1 font-bold text-[#059669]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {ordersFromPost} đơn đã lên ({syncedComments} bình luận đã đọc)
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {onSyncLivePost && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={isSyncing}
+                          icon={
+                            isSyncing ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            )
+                          }
+                          onClick={() => handleSyncOne(post)}
+                        >
+                          {isSyncing
+                            ? "Đang đồng bộ bình luận…"
+                            : ordersFromPost > 0
+                              ? "Kéo bình luận mới"
+                              : "Đọc bình luận & Lên đơn"}
+                        </Button>
+                      )}
+                      {ordersFromPost > 0 && onOpenLivePostOrders && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          icon={<ShoppingBag className="h-3.5 w-3.5" />}
+                          onClick={() => onOpenLivePostOrders(post)}
+                        >
+                          Xem {ordersFromPost} đơn
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Chế độ DEMO: giữ bảng bài viết cộng đồng mẫu
   const handlePublish = (newPost: FoodPost) => {
     setPosts((prev) => [newPost, ...prev]);
     setShowComposer(false);
@@ -53,7 +318,7 @@ export function CommunityFeedView({
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-[#1A0512]">
-              Bài viết
+              Bài viết (Chế độ Demo)
             </h2>
           </div>
         </div>
@@ -91,4 +356,3 @@ export function CommunityFeedView({
     </div>
   );
 }
-

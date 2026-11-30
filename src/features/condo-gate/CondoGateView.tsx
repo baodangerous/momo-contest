@@ -66,6 +66,7 @@ interface CondoGateViewProps {
   onFlagsChanged: (flags: CustomerFlag[]) => void;
   onResetDemo?: () => Promise<void>;
   isLiveMode?: boolean;
+  onImportFromFacebook?: () => void;
 }
 
 
@@ -110,6 +111,7 @@ export function CondoGateView({
   onFlagsChanged,
   onResetDemo,
   isLiveMode = false,
+  onImportFromFacebook,
 }: CondoGateViewProps) {
   const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -288,8 +290,10 @@ export function CondoGateView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           gateType: "CONDO",
+          mode: isLiveMode ? "live" : "demo",
           merchantProfile: req.profile,
           maskedText,
+          postContent: req.postContent,
           batch,
           imageBase64: isImg ? fileObj.base64Data!.split(",")[1] : undefined,
           imageMimeType: isImg ? fileObj.mimeType : undefined,
@@ -323,7 +327,13 @@ export function CondoGateView({
                 : data.aiFallback
                 ? " · AI đang bận, đã dùng bộ đọc dự phòng"
                 : " · bộ đọc dự phòng";
-        showToast(`Đã lên ${data.orders.length} đơn mới vào đợt “${batch.label}”${engineNote}`);
+        const ctxNote =
+          data.postContext?.menu?.length > 0
+            ? ` · hiểu ${data.postContext.menu.length} món từ bài đăng`
+            : "";
+        showToast(
+          `Đã lên ${data.orders.length} đơn mới vào đợt “${batch.label}”${ctxNote}${engineNote}`
+        );
       }
     } finally {
       setIsParsing(false);
@@ -349,11 +359,11 @@ export function CondoGateView({
     }
   };
 
-  const postJSON = async (url: string, body: unknown) => {
+  const postJSON = async (url: string, body: Record<string, unknown>) => {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ mode: isLiveMode ? "live" : "demo", ...body }),
     });
     return res.json();
   };
@@ -638,6 +648,34 @@ export function CondoGateView({
         orders={batchOrders}
         onOpenBulkReminder={() => setBulkReminderOpen(true)}
       />
+
+      {/* Trạng thái trống rõ ràng cho tài khoản thật (không trộn dữ liệu mẫu) */}
+      {isLiveMode && orders.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-pink-200 bg-white px-5 py-7 text-center space-y-3">
+          <div className="text-sm font-extrabold text-[#1A0512]">
+            Chưa có đơn hàng thật nào trong tài khoản của bạn
+          </div>
+          <p className="mx-auto max-w-md text-xs text-[#6B7280]">
+            Dữ liệu được tách riêng hoàn toàn khỏi bản Demo. Chọn bài viết từ Fanpage Facebook để
+            AI tự động đọc bình luận &amp; lên đơn, hoặc dán bình luận thủ công.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
+            {onImportFromFacebook && (
+              <Button size="md" onClick={onImportFromFacebook}>
+                Chọn bài từ Fanpage Facebook
+              </Button>
+            )}
+            <Button
+              size="md"
+              variant="outline"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={() => setInputOpen(true)}
+            >
+              Dán bài / bình luận thủ công
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Thử nghiệm khi chưa nối ngân hàng thật (chỉ hiện ở Chế độ Demo) */}
       {!isLiveMode && !bankConfig.connected && (

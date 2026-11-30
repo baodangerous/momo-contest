@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Music2,
   Puzzle,
+  RefreshCw,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -35,8 +36,8 @@ const PLATFORMS: Array<{
 }> = [
   {
     id: "FACEBOOK",
-    name: "Facebook",
-    hint: "Trang & nhóm bạn đăng bán",
+    name: "Facebook Fanpage",
+    hint: "Đọc bài viết & bình luận qua Graph API",
     icon: <Facebook className="h-6 w-6" />,
     tint: "bg-[#1877F2] text-white",
     available: true,
@@ -81,9 +82,11 @@ export function ConnectStep({
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
-          Kết nối nơi bạn đăng bán
+          Kết nối Fanpage bán hàng
         </h1>
-        <p className="mt-1 text-sm text-[#6B7280]">Chỉ đọc bài viết và bình luận để tạo đơn.</p>
+        <p className="mt-1 text-sm text-[#6B7280]">
+          Đăng nhập Facebook thật để lấy danh sách Fanpage bạn quản lý và bình luận đặt món.
+        </p>
       </div>
 
       {notice && (
@@ -102,7 +105,9 @@ export function ConnectStep({
                 connected ? "border-[#10B981]/50" : "border-slate-200"
               } ${p.available ? "" : "opacity-60"}`}
             >
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${p.tint}`}>
+              <span
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${p.tint}`}
+              >
                 {p.icon}
               </span>
               <div className="min-w-0 flex-1">
@@ -112,7 +117,7 @@ export function ConnectStep({
                     <span className="inline-flex items-center gap-1 font-semibold text-[#059669]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {connected.accountName}
-                      {connected.mode === "MOCK" ? " · giả lập" : ""}
+                      {connected.mode === "MOCK" ? " · chế độ Demo" : " · LIVE"}
                     </span>
                   ) : (
                     p.hint
@@ -121,9 +126,23 @@ export function ConnectStep({
               </div>
               {p.available ? (
                 connected ? (
-                  <Button size="sm" variant="outline" onClick={onContinue}>
-                    Chọn bài viết
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    {connected.mode === "LIVE" && liveAvailable && (
+                      <button
+                        type="button"
+                        title="Cấp lại quyền Fanpage"
+                        onClick={() => {
+                          window.location.href = "/api/auth/facebook/start?rerequest=1";
+                        }}
+                        className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <Button size="sm" variant="outline" onClick={onContinue}>
+                      Chọn bài viết
+                    </Button>
+                  </div>
                 ) : (
                   <Button size="sm" onClick={() => setConsentOpen(true)}>
                     Kết nối
@@ -140,7 +159,20 @@ export function ConnectStep({
       </div>
 
       {facebook && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {facebook.mode === "MOCK" && liveAvailable ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                window.location.href = "/api/auth/facebook/start";
+              }}
+            >
+              Chuyển sang Facebook thật
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button size="lg" onClick={onContinue} icon={<ArrowRight className="h-4 w-4" />}>
             Tiếp tục: chọn bài viết
           </Button>
@@ -200,9 +232,11 @@ function FacebookConsentModal({
             </span>
             <div>
               <h2 id="fb-consent-title" className="text-base font-extrabold text-[#1A0512]">
-                Cho phép Tin Ting đọc bài bán hàng
+                Cho phép Tin Ting đọc Fanpage bán hàng
               </h2>
-              <p className="text-xs text-[#6B7280]">Bạn có thể ngắt kết nối bất cứ lúc nào.</p>
+              <p className="text-xs text-[#6B7280]">
+                Page Access Token chỉ lưu ở phía server, có thể ngắt kết nối bất cứ lúc nào.
+              </p>
             </div>
           </div>
           <button
@@ -219,42 +253,49 @@ function FacebookConsentModal({
           <li className="flex gap-3">
             <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#1877F2]" />
             <span>
-              <b>Bài viết và bình luận trên Trang</b> bạn quản lý (đọc qua Facebook Graph API).
+              <b>Bài viết &amp; bình luận trên Fanpage</b> bạn quản lý (quyền{" "}
+              <code className="text-xs">pages_show_list</code>,{" "}
+              <code className="text-xs">pages_read_engagement</code>,{" "}
+              <code className="text-xs">pages_read_user_content</code>).
             </span>
           </li>
           <li className="flex gap-3">
             <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-[#A50064]" />
             <span>
-              <b>Bài trong nhóm</b>: Facebook không cho ứng dụng đọc nhóm, nên Tin Ting đồng bộ qua{" "}
-              <b>tiện ích Chrome</b> khi bạn mở bài trong nhóm.
+              <b>Bài trong nhóm Facebook</b>: Meta đã đóng Groups API, nên dùng{" "}
+              <b>tiện ích Chrome</b> hoặc dán bình luận trực tiếp.
             </span>
           </li>
           <li className="flex gap-3">
             <Ban className="mt-0.5 h-4 w-4 shrink-0 text-[#6B7280]" />
-            <span className="text-[#4B5563]">Không đăng bài, không nhắn tin, không xem tin nhắn riêng.</span>
+            <span className="text-[#4B5563]">
+              Không tự ý đăng bài, không nhắn tin, không đọc tin nhắn riêng.
+            </span>
           </li>
         </ul>
 
-        <div className="space-y-2 border-t border-slate-100 p-5">
-          <Button className="w-full" onClick={onUseMock}>
-            Tiếp tục với tài khoản mẫu “{MOCK_FACEBOOK_ACCOUNT.name}”
-          </Button>
+        <div className="space-y-2.5 border-t border-slate-100 p-5">
           {liveAvailable ? (
-            <Button
-              variant="outline"
-              className="w-full"
+            <button
+              type="button"
               onClick={() => {
                 window.location.href = "/api/auth/facebook/start";
               }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#166FE5] cursor-pointer"
             >
-              Đăng nhập Facebook thật
-            </Button>
+              <Facebook className="h-4 w-4" />
+              Đăng nhập Facebook thật (Fanpage)
+            </button>
           ) : (
-            <p className="text-center text-[11px] text-[#6B7280]">
-              Dữ liệu mẫu: 8 bài viết hư cấu trên 1 Trang và 3 nhóm. Đăng nhập Facebook thật sẽ bật
-              khi máy chủ có cấu hình Meta App.
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
+              Máy chủ chưa cấu hình Meta App (<code>FACEBOOK_APP_ID</code> /{" "}
+              <code>FACEBOOK_APP_SECRET</code>).
             </p>
           )}
+
+          <Button variant="outline" className="w-full" onClick={onUseMock}>
+            Dùng thử tài khoản Demo “{MOCK_FACEBOOK_ACCOUNT.name}”
+          </Button>
         </div>
       </div>
     </div>

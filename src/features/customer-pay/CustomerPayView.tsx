@@ -20,17 +20,24 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatVND, normalizeCustomerKey } from "@/lib/core-engine";
 import { RISKY_SELLER, TRUSTED_SELLER } from "@/lib/demo-data";
 import { maskForDisplay } from "@/lib/privacy";
+import type { BankConnectionConfig } from "@/features/condo-gate/BankConnectModal";
 import type { Order } from "@/types/khop";
 
 interface CustomerPayViewProps {
   orders: Order[];
   onOrderUpdated: (order: Order) => void;
+  isLiveMode?: boolean;
+  shopName?: string;
+  bankConfig?: BankConnectionConfig;
 }
 
 
 export function CustomerPayView({
   orders,
   onOrderUpdated,
+  isLiveMode = false,
+  shopName,
+  bankConfig,
 }: CustomerPayViewProps) {
   // Danh sách persona khách hàng từ đơn hiện có (chỉ hiển thị đơn của đúng người đang đăng nhập)
   const personas = useMemo(() => {
@@ -148,19 +155,32 @@ export function CustomerPayView({
     showToast("Đã xác nhận nhận hàng — SĐT & số phòng đã tự hủy khỏi hệ thống!");
   };
 
+  const sellerDisplayName = isLiveMode
+    ? shopName || bankConfig?.accountName || "Cửa hàng của bạn"
+    : TRUSTED_SELLER.shopName;
+  const sellerBankCode = isLiveMode
+    ? bankConfig?.bankCode || TRUSTED_SELLER.bankCode
+    : TRUSTED_SELLER.bankCode;
+  const sellerAccountNo = isLiveMode
+    ? bankConfig?.accountNo || TRUSTED_SELLER.accountNo
+    : TRUSTED_SELLER.accountNo;
+  const sellerAccountName = isLiveMode
+    ? bankConfig?.accountName || TRUSTED_SELLER.accountName
+    : TRUSTED_SELLER.accountName;
+
   const dState = activeOrder ? deliveryState[activeOrder.id] ?? "EDIT" : "EDIT";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      {/* Persona & Scenario Switcher Bar for 1-Click Demo */}
+      {/* Persona & Scenario Switcher Bar */}
       <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1A0512]">
             <UserCircle2 className="h-4 w-4 text-[#A50064]" />
-            Đang đăng nhập (Demo khách):
+            {isLiveMode ? "Xem trước góc khách đặt:" : "Đang đăng nhập (Demo khách):"}
           </span>
           <div className="flex flex-wrap gap-1.5">
-            {personas.slice(0, 5).map((p) => (
+            {personas.slice(0, 8).map((p) => (
               <button
                 key={p.key}
                 type="button"
@@ -180,18 +200,20 @@ export function CustomerPayView({
           </div>
         </div>
 
-        <Button
-          variant={demoMode === "SCAM_ESCROW" ? "danger" : "outline"}
-          size="sm"
-          icon={<ShieldAlert className="h-3.5 w-3.5" />}
-          onClick={() =>
-            setDemoMode((m) => (m === "SCAM_ESCROW" ? "MY_ORDERS" : "SCAM_ESCROW"))
-          }
-        >
-          {demoMode === "SCAM_ESCROW"
-            ? "Quay lại đơn của tôi"
-            : "Test Cảnh báo Lừa cọc (Mini-Escrow)"}
-        </Button>
+        {!isLiveMode && (
+          <Button
+            variant={demoMode === "SCAM_ESCROW" ? "danger" : "outline"}
+            size="sm"
+            icon={<ShieldAlert className="h-3.5 w-3.5" />}
+            onClick={() =>
+              setDemoMode((m) => (m === "SCAM_ESCROW" ? "MY_ORDERS" : "SCAM_ESCROW"))
+            }
+          >
+            {demoMode === "SCAM_ESCROW"
+              ? "Quay lại đơn của tôi"
+              : "Test Cảnh báo Lừa cọc (Mini-Escrow)"}
+          </Button>
+        )}
       </div>
 
       {toast && (
@@ -315,10 +337,12 @@ export function CustomerPayView({
               </div>
               <div className="min-w-0">
                 <div className="text-sm font-extrabold text-emerald-950 truncate">
-                  {TRUSTED_SELLER.shopName}
+                  {sellerDisplayName}
                 </div>
                 <p className="text-xs font-medium text-emerald-800">
-                  Zero-Link xác thực • {TRUSTED_SELLER.summaryText}
+                  {isLiveMode
+                    ? "Cửa hàng đã xác thực qua Facebook Fanpage"
+                    : `Zero-Link xác thực • ${TRUSTED_SELLER.summaryText}`}
                 </p>
               </div>
             </div>
@@ -453,28 +477,36 @@ export function CustomerPayView({
             ) : (
               <>
                 <QRCard
-                  bankCode={TRUSTED_SELLER.bankCode}
-                  accountNo={TRUSTED_SELLER.accountNo}
-                  accountName={TRUSTED_SELLER.accountName}
+                  bankCode={sellerBankCode}
+                  accountNo={sellerAccountNo}
+                  accountName={sellerAccountName}
                   amount={Math.max(
                     0,
                     activeOrder.totalAmount - activeOrder.paidAmount
                   )}
                   orderCode={activeOrder.orderCode}
                 />
-                <Button
-                  variant="primary"
-                  size="md"
-                  className="w-full"
-                  loading={payingOrderId === activeOrder.id}
-                  icon={<Zap className="h-4 w-4" />}
-                  onClick={() => handleSimulateCustomerPay(activeOrder)}
-                >
-                  Giả lập Quét QR &amp; Thanh toán{" "}
-                  {formatVND(
-                    Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount)
-                  )}
-                </Button>
+                {isLiveMode ? (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-[#4B5563]">
+                    Khách quét mã VietQR trên app Ngân hàng / MoMo với đúng mã{" "}
+                    <b className="font-mono text-[#A50064]">{activeOrder.orderCode}</b> — hệ thống
+                    tự khớp đơn ngay khi webhook SePay / Casso / payOS báo tiền về.
+                  </div>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    className="w-full"
+                    loading={payingOrderId === activeOrder.id}
+                    icon={<Zap className="h-4 w-4" />}
+                    onClick={() => handleSimulateCustomerPay(activeOrder)}
+                  >
+                    Giả lập Quét QR &amp; Thanh toán{" "}
+                    {formatVND(
+                      Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount)
+                    )}
+                  </Button>
+                )}
               </>
             )}
           </div>

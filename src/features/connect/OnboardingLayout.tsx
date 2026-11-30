@@ -7,8 +7,8 @@ import { TinTingLogo } from "@/components/ui/TinTingLogo";
 export type FlowStep = "LOGIN" | "CONNECT" | "IMPORT" | "PROCESS";
 
 const STEPS: Array<{ id: FlowStep; label: string }> = [
-  { id: "LOGIN", label: "Đăng nhập MoMo" },
-  { id: "CONNECT", label: "Kết nối nền tảng" },
+  { id: "LOGIN", label: "Đăng nhập" },
+  { id: "CONNECT", label: "Kết nối Fanpage" },
   { id: "IMPORT", label: "Chọn bài viết" },
   { id: "PROCESS", label: "Tạo đơn" },
 ];

@@ -1,20 +1,27 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ExternalLink,
   Facebook,
   FileText,
   Heart,
   Loader2,
   MessageCircle,
+  RefreshCw,
   Search,
+  ShieldAlert,
   Sparkles,
   User,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import type { SocialConnection, SocialPost } from "@/features/connect/types";
+import type {
+  FacebookPageSummary,
+  SocialConnection,
+  SocialPost,
+} from "@/features/connect/types";
 import { looksLikeSellingPost, relativeTime } from "@/features/connect/utils";
 
 export interface ImportedPostInfo {
@@ -26,6 +33,8 @@ interface ImportStepProps {
   connection: SocialConnection;
   imported: Record<string, ImportedPostInfo>;
   onImport: (posts: SocialPost[]) => void;
+  onPostsLoaded?: (posts: SocialPost[], pages: FacebookPageSummary[]) => void;
+  onGoToWorkspace?: () => void;
 }
 
 const SOURCE_ICON: Record<SocialPost["sourceType"], React.ReactNode> = {
@@ -43,34 +52,67 @@ function newCommentCount(post: SocialPost, info?: ImportedPostInfo): number {
   return Math.max(0, post.commentCount - info.parsedCommentIds.length);
 }
 
-export function ImportStep({ connection, imported, onImport }: ImportStepProps) {
+export function ImportStep({
+  connection,
+  imported,
+  onImport,
+  onPostsLoaded,
+  onGoToWorkspace,
+}: ImportStepProps) {
   const [posts, setPosts] = useState<SocialPost[] | null>(null);
+  const [pages, setPages] = useState<FacebookPageSummary[]>([]);
+  const [missingPermissions, setMissingPermissions] = useState<string[]>([]);
+  const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("ALL");
   const [sellingOnly, setSellingOnly] = useState(false);
 
-  useEffect(() => {
+  const fetchPosts = useCallback(() => {
+    setLoading(true);
+    setError(null);
     const mode = connection.mode === "LIVE" ? "live" : "mock";
-    fetch(`/api/social/facebook?action=posts&mode=${mode}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!Array.isArray(data.posts)) throw new Error(data.error ?? "Không tải được bài viết");
-        setPosts(data.posts);
+    fetch(`/api/social/facebook?action=posts&mode=${mode}`, { cache: "no-store" })
+      .then((r) => r.json().then((d) => ({ ok: r.ok, status: r.status, data: d })))
+      .then(({ ok, data }) => {
+        if (!ok || !Array.isArray(data.posts)) {
+          throw new Error(data.error ?? "Không tải được bài viết từ Facebook");
+        }
+        const loadedPosts = data.posts as SocialPost[];
+        const loadedPages = Array.isArray(data.pages)
+          ? (data.pages as FacebookPageSummary[])
+          : [];
+        setPosts(loadedPosts);
+        setPages(loadedPages);
+        setMissingPermissions(
+          Array.isArray(data.missingPermissions) ? data.missingPermissions : []
+        );
+        setWarning(typeof data.warning === "string" ? data.warning : null);
+        onPostsLoaded?.(loadedPosts, loadedPages);
+
         // Chọn sẵn các bài bán hàng còn bình luận chưa thành đơn
         setSelected(
           new Set(
-            (data.posts as SocialPost[])
-              .filter((p) => looksLikeSellingPost(p) && newCommentCount(p, imported[p.id]) > 0)
+            loadedPosts
+              .filter(
+                (p) =>
+                  looksLikeSellingPost(p) && newCommentCount(p, imported[p.id]) > 0
+              )
               .map((p) => p.id)
           )
         );
       })
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      .catch((err) => setError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setLoading(false));
     // imported chỉ dùng cho lựa chọn ban đầu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connection.mode]);
+
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
 
   const sources = useMemo(
     () => Array.from(new Set((posts ?? []).map((p) => p.sourceName))),
@@ -83,12 +125,17 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
       (p) =>
         (source === "ALL" || p.sourceName === source) &&
         (!sellingOnly || looksLikeSellingPost(p)) &&
-        (!q || p.message.toLowerCase().includes(q) || p.sourceName.toLowerCase().includes(q))
+        (!q ||
+          p.message.toLowerCase().includes(q) ||
+          p.sourceName.toLowerCase().includes(q))
     );
   }, [posts, query, source, sellingOnly]);
 
   const chosen = (posts ?? []).filter((p) => selected.has(p.id));
-  const chosenComments = chosen.reduce((s, p) => s + newCommentCount(p, imported[p.id]), 0);
+  const chosenComments = chosen.reduce(
+    (s, p) => s + newCommentCount(p, imported[p.id]),
+    0
+  );
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -100,12 +147,87 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
-          Chọn bài đăng bán để tạo đơn
-        </h1>
-        <p className="mt-1 text-sm text-[#6B7280]">Mỗi bài thành một đợt đơn riêng.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
+            Chọn bài đăng bán để tạo đơn
+          </h1>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            {connection.mode === "LIVE"
+              ? "Bài viết được đọc trực tiếp từ Fanpage bạn quản lý qua Facebook Graph API."
+              : "Dữ liệu mẫu để xem thử luồng lên đơn từ bài viết."}
+          </p>
+        </div>
+
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={loading}
+          onClick={fetchPosts}
+          icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />}
+        >
+          Làm mới bài viết
+        </Button>
       </div>
+
+      {/* Thanh hiển thị Fanpage đang kết nối (chế độ LIVE) */}
+      {connection.mode === "LIVE" && pages.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-emerald-900">
+            Fanpage đã kết nối ({pages.length}):
+          </span>
+          {pages.map((pg) => (
+            <span
+              key={pg.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-2.5 py-1 font-semibold text-[#1A0512]"
+            >
+              <FileText className="h-3 w-3 text-[#1877F2]" />
+              {pg.name}
+              {typeof pg.followersCount === "number" && (
+                <span className="text-[#6B7280]">
+                  · {pg.followersCount.toLocaleString("vi-VN")} theo dõi
+                </span>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Cảnh báo rõ ràng khi thiếu quyền Fanpage hoặc chưa có Fanpage nào */}
+      {connection.mode === "LIVE" && (warning || missingPermissions.length > 0) && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-amber-950 space-y-2.5">
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div className="space-y-1">
+              <div className="font-extrabold">Cần kiểm tra quyền Fanpage Facebook</div>
+              <p className="leading-relaxed">{warning}</p>
+              {missingPermissions.length > 0 && (
+                <p className="text-[11px] text-amber-800">
+                  Quyền còn thiếu:{" "}
+                  <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">
+                    {missingPermissions.join(", ")}
+                  </code>
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pl-6">
+            <Button
+              size="sm"
+              onClick={() => {
+                window.location.href = "/api/auth/facebook/start?rerequest=1";
+              }}
+            >
+              Cấp lại quyền Fanpage trên Facebook
+            </Button>
+            {onGoToWorkspace && (
+              <Button size="sm" variant="outline" onClick={onGoToWorkspace}>
+                Vào bảng đơn (dán bài / dùng tiện ích Chrome)
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
@@ -114,9 +236,13 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
               <Facebook className="h-3 w-3" />
             </span>
             {connection.accountName}
-            {connection.mode === "MOCK" && (
+            {connection.mode === "MOCK" ? (
               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700">
-                giả lập
+                demo
+              </span>
+            ) : (
+              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-700">
+                LIVE
               </span>
             )}
           </span>
@@ -125,7 +251,7 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm theo nội dung hoặc tên nhóm…"
+              placeholder="Tìm theo nội dung bài hoặc tên Fanpage…"
               aria-label="Tìm bài viết"
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[#A50064]"
             />
@@ -154,18 +280,39 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
           </label>
         </div>
 
-        {!posts && !error && (
+        {loading && !posts && (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-[#6B7280]">
-            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải bài viết…
+            <Loader2 className="h-4 w-4 animate-spin" /> Đang tải bài viết từ Facebook…
           </div>
         )}
         {error && (
-          <div className="flex items-center gap-2 px-4 py-10 text-sm text-[#B91C1C]">
-            <AlertTriangle className="h-4 w-4" /> {error}
+          <div className="flex flex-col items-start gap-3 px-4 py-10 text-sm text-[#B91C1C]">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" /> {error}
+            </div>
+            {connection.mode === "LIVE" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  window.location.href = "/api/auth/facebook/start?rerequest=1";
+                }}
+              >
+                Đăng nhập lại Facebook
+              </Button>
+            )}
           </div>
         )}
-        {posts && visible.length === 0 && (
-          <div className="py-14 text-center text-sm text-[#6B7280]">Không có bài viết phù hợp.</div>
+        {!loading && posts && visible.length === 0 && (
+          <div className="space-y-2 py-14 text-center text-sm text-[#6B7280]">
+            <p>Không tìm thấy bài viết nào phù hợp.</p>
+            {connection.mode === "LIVE" && posts.length === 0 && (
+              <p className="mx-auto max-w-md text-xs text-[#9CA3AF]">
+                Hãy đăng ít nhất 1 bài bán hàng lên Fanpage mà tài khoản{" "}
+                <b>{connection.accountName}</b> đang quản lý, rồi bấm “Làm mới bài viết”.
+              </p>
+            )}
+          </div>
         )}
 
         <ul className="divide-y divide-slate-100">
@@ -217,6 +364,17 @@ export function ImportStep({ connection, imported, onImport }: ImportStepProps) 
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                           qua tiện ích Chrome
                         </span>
+                      )}
+                      {post.permalink && (
+                        <a
+                          href={post.permalink}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#1877F2] hover:underline"
+                        >
+                          Mở bài gốc <ExternalLink className="h-3 w-3" />
+                        </a>
                       )}
                     </div>
                     <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-[#374151]">

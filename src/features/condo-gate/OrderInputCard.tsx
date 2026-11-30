@@ -30,6 +30,8 @@ import {
 
 export interface ParseRequest {
   text: string;
+  /** Nội dung bài đăng bán hàng / thực đơn (tùy chọn — giúp AI hiểu đúng món & giá) */
+  postContent?: string;
   file: ExtractedFileData | null;
   profile: MerchantProfileId;
   batchLabel: string;
@@ -65,6 +67,8 @@ export function OrderInputCard({
   onLoadDataset,
 }: OrderInputCardProps) {
   const [text, setText] = useState("");
+  const [postContent, setPostContent] = useState("");
+  const [showPostContext, setShowPostContext] = useState(false);
   const [file, setFile] = useState<ExtractedFileData | null>(null);
   const [profile, setProfile] = useState<MerchantProfileId>("AUTO");
   const [dragging, setDragging] = useState(false);
@@ -106,6 +110,7 @@ export function OrderInputCard({
   const submit = (override?: Partial<ParseRequest>) => {
     const req: ParseRequest = {
       text,
+      postContent: postContent.trim() || undefined,
       file,
       profile,
       batchLabel: file ? file.fileName : `Dán lúc ${nowLabel()}`,
@@ -250,20 +255,46 @@ export function OrderInputCard({
       </div>
 
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#4B5563]">
-        {["Dán comment hoặc ảnh", "Bấm “Lên đơn”", "Kiểm tra thẻ vàng, rồi gửi QR"].map(
-          (step, i) => (
-            <li key={step} className="inline-flex items-center gap-1.5">
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#A50064] text-[10px] font-bold text-white">
-                {i + 1}
-              </span>
-              {step}
-            </li>
-          )
-        )}
+        {[
+          "Dán bài bán + bình luận (hoặc tách riêng ngữ cảnh bài)",
+          "Bấm “Lên đơn”",
+          "Kiểm tra thẻ vàng, rồi gửi QR",
+        ].map((step, i) => (
+          <li key={step} className="inline-flex items-center gap-1.5">
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#A50064] text-[10px] font-bold text-white">
+              {i + 1}
+            </span>
+            {step}
+          </li>
+        ))}
       </ol>
 
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setShowPostContext((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A50064] hover:underline cursor-pointer"
+        >
+          <FileText className="h-3.5 w-3.5" />
+          {showPostContext
+            ? "Ẩn ô nội dung bài đăng / thực đơn"
+            : postContent.trim()
+              ? "Đã dán ngữ cảnh bài đăng (bấm để sửa)"
+              : "+ Dán riêng nội dung bài đăng / thực đơn (tùy chọn)"}
+        </button>
+        {showPostContext && (
+          <textarea
+            rows={4}
+            value={postContent}
+            onChange={(e) => setPostContent(e.target.value)}
+            placeholder="Dán nội dung bài bán hàng (thực đơn, giá món, khung giờ, khu vực giao...) để AI hiểu đúng ngữ cảnh và áp đúng đơn giá của quán."
+            className="mt-1.5 block w-full resize-none rounded-xl border border-pink-200 bg-pink-50/30 p-2.5 text-xs leading-relaxed text-[#1A0512] outline-none focus:border-[#A50064] focus:bg-white"
+          />
+        )}
+      </div>
+
       <div
-        className={`relative mt-3 flex-1 rounded-xl border bg-[#F8FAFC] transition ${
+        className={`relative mt-2.5 flex-1 rounded-xl border bg-[#F8FAFC] transition ${
           dragging ? "border-[#3B82F6] bg-blue-50/60" : "border-slate-200 focus-within:border-[#A50064] focus-within:bg-white"
         }`}
         onDragOver={(e) => {
@@ -318,7 +349,7 @@ export function OrderInputCard({
           onChange={(e) => setText(e.target.value)}
           onPaste={handlePaste}
           placeholder={
-            "Ví dụ:\nMèo Ú: Sảnh S2 cho 1 sườn bì chả, không hành\nMinh Khôi: Rào cổng Khu B lấy 2 sườn bì ít cơm\n\nHoặc Ctrl+V để dán ảnh chụp, kéo thả file vào đây."
+            "Dán bình luận khách đặt món — HOẶC copy nguyên cả bài bán hàng Facebook + các bình luận dán thẳng vào đây, AI sẽ tự hiểu thực đơn/giá của bài và tách từng đơn.\n\nHoặc Ctrl+V để dán ảnh chụp, kéo thả file vào đây."
           }
           className="block h-full min-h-[120px] w-full resize-none bg-transparent p-3 text-xs leading-relaxed text-[#1A0512] outline-none"
         />

@@ -44,6 +44,7 @@ interface AnalyticsViewProps {
   orders: Order[];
   customerFlags: CustomerFlag[];
   batchSources?: Record<string, OrderBatchSource>;
+  isLiveMode?: boolean;
   onOpenBatch?: (batchId: string) => void;
   onImportPosts?: () => void;
 }
@@ -65,12 +66,16 @@ export function AnalyticsView({
   orders,
   customerFlags,
   batchSources = {},
+  isLiveMode = false,
   onOpenBatch,
   onImportPosts,
 }: AnalyticsViewProps) {
   const a = useMemo(
-    () => computeAnalytics(orders, customerFlags),
-    [orders, customerFlags]
+    () =>
+      computeAnalytics(orders, customerFlags, new Date(), {
+        includeSampleHistory: !isLiveMode,
+      }),
+    [orders, customerFlags, isLiveMode]
   );
   const postStats = useMemo(
     () => computePostAnalytics(orders, batchSources),
@@ -87,9 +92,15 @@ export function AnalyticsView({
             <BarChart3 className="h-5 w-5 text-[#A50064]" />
             Phân tích kinh doanh
           </h2>
-          <span className="mt-1 inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-            13 ngày trước là dữ liệu mẫu
-          </span>
+          {isLiveMode ? (
+            <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              Dữ liệu thật — không trộn số liệu mẫu
+            </span>
+          ) : (
+            <span className="mt-1 inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+              13 ngày trước là dữ liệu mẫu
+            </span>
+          )}
         </div>
       </div>
 
@@ -113,9 +124,9 @@ export function AnalyticsView({
           sub="tính trên đơn không bom"
         />
         <StatTile
-          label="TB doanh thu / ngày"
-          value={formatVND(a.avgDailyRevenue)}
-          sub="13 ngày trước (mẫu)"
+          label={isLiveMode ? "Dự thu hôm nay" : "TB doanh thu / ngày"}
+          value={formatVND(isLiveMode ? t.expected : a.avgDailyRevenue)}
+          sub={isLiveMode ? "tổng đơn không bom" : "13 ngày trước (mẫu)"}
         />
         <StatTile
           label="Tỉ lệ bom hàng"
