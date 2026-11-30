@@ -77,6 +77,7 @@ export async function listOrders(
         sellerId: row.seller_id ?? sellerId,
         gateType: row.gate_type,
         orderCode: row.order_code,
+        commentHash: row.comment_hash ?? undefined,
         customerAlias: row.customer_alias,
         buildingOrTable: row.building_or_table,
         items: row.items ?? [],
@@ -85,6 +86,14 @@ export async function listOrders(
         status: row.status,
         confidenceMin: Number(row.confidence_min ?? 1),
         escrowEnabled: Boolean(row.escrow_enabled),
+        rawComment: row.raw_comment ?? undefined,
+        batchId: row.batch_id ?? undefined,
+        batchLabel: row.batch_label ?? undefined,
+        batchKind: row.batch_kind ?? undefined,
+        paymentMethod: row.payment_method ?? undefined,
+        cashAmount: row.cash_amount ?? undefined,
+        lastSenderName: row.last_sender_name ?? undefined,
+        deliveryTime: row.delivery_time ?? undefined,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }));
@@ -131,8 +140,16 @@ export async function upsertOrders(
         status: o.status,
         confidence_min: o.confidenceMin,
         escrow_enabled: Boolean(o.escrowEnabled),
+        raw_comment: o.rawComment ?? null,
+        batch_id: o.batchId ?? null,
+        batch_label: o.batchLabel ?? null,
+        batch_kind: o.batchKind ?? null,
+        payment_method: o.paymentMethod ?? null,
+        cash_amount: o.cashAmount ?? 0,
+        last_sender_name: o.lastSenderName ?? null,
+        delivery_time: o.deliveryTime ?? null,
       })),
-      { onConflict: "order_code" }
+      { onConflict: "seller_id,order_code" }
     );
   }
 
@@ -380,6 +397,7 @@ export async function recordTransactionAndUpdateOrder(
       .eq("seller_id", sellerId);
 
     await supabase.from("transactions").insert({
+      seller_id: sellerId,
       provider: tx.provider,
       gateway_transaction_id: tx.gatewayTransactionId ?? tx.externalTxId,
       external_tx_id: tx.externalTxId,
@@ -515,6 +533,7 @@ async function persistCustomerFlag(
   await supabase.from("customer_flags").upsert(
     {
       customer_key: `${sellerId}:${flag.customerKey}`,
+      seller_id: sellerId,
       display_name: flag.displayName,
       boom_count: flag.boomCount,
       last_boom_at: flag.lastBoomAt,

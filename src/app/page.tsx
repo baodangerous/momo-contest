@@ -329,19 +329,38 @@ export default function TinTingAppPage() {
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
+    const localOrdersKey = storageKey("liveOrders", tenantStorageScope);
 
     fetch(`/api/orders?gate=CONDO&mode=${apiMode}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;
-        if (Array.isArray(data.orders)) {
-          const safeOrders = isLiveMode
+        const serverOrders = Array.isArray(data.orders)
+          ? isLiveMode
             ? (data.orders as Order[]).filter((o) => o.batchId !== "demo")
-            : (data.orders as Order[]);
-          setCondoOrders(withDeliveryContacts(safeOrders));
+            : (data.orders as Order[])
+          : [];
+
+        if (isLiveMode && serverOrders.length === 0) {
+          // Trên Vercel serverless (khi chưa nối Supabase), lambda lạnh có thể trả []:
+          // khôi phục lại đơn của ĐÚNG tài khoản này từ localStorage để F5 không bị mất đơn
+          try {
+            const cachedRaw = window.localStorage.getItem(localOrdersKey);
+            const cached = cachedRaw ? (JSON.parse(cachedRaw) as Order[]) : [];
+            if (Array.isArray(cached) && cached.length > 0) {
+              setCondoOrders(
+                withDeliveryContacts(cached.filter((o) => o.batchId !== "demo"))
+              );
+            } else {
+              setCondoOrders([]);
+            }
+          } catch {
+            setCondoOrders([]);
+          }
         } else {
-          setCondoOrders([]);
+          setCondoOrders(withDeliveryContacts(serverOrders));
         }
+
         setUnmatchedTransactions(
           Array.isArray(data.unmatchedTransactions) ? data.unmatchedTransactions : []
         );
@@ -403,6 +422,18 @@ export default function TinTingAppPage() {
     () => (isLiveMode ? condoOrders.filter((o) => o.batchId !== "demo") : condoOrders),
     [condoOrders, isLiveMode]
   );
+
+  // Lưu bản đệm đơn hàng LIVE theo từng tài khoản Facebook (bỏ ảnh base64 nặng) để chống mất đơn khi F5 trên Vercel serverless
+  useEffect(() => {
+    if (!hydrated || !isLiveMode) return;
+    try {
+      const compact = visibleOrders.map(({ sourceImage: _img, ...rest }) => rest);
+      window.localStorage.setItem(
+        storageKey("liveOrders", tenantStorageScope),
+        JSON.stringify(compact)
+      );
+    } catch {}
+  }, [visibleOrders, hydrated, isLiveMode, tenantStorageScope]);
 
   // Bóc đơn mới thì cộng thêm vào danh sách, không trùng ID
   const handleOrdersParsed = (parsed: Order[], batch: OrderBatch) => {
