@@ -1017,6 +1017,24 @@ export default function TinTingAppPage() {
             <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
               Hỗ trợ SePay · Casso · payOS
             </span>
+            <a
+              href="/privacy"
+              className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10 hover:text-white underline-offset-2 hover:underline"
+            >
+              Quyền riêng tư
+            </a>
+            <a
+              href="/terms"
+              className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10 hover:text-white underline-offset-2 hover:underline"
+            >
+              Điều khoản
+            </a>
+            <a
+              href="/data-deletion"
+              className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10 hover:text-white underline-offset-2 hover:underline"
+            >
+              Xóa dữ liệu
+            </a>
           </div>
         </div>
       </footer>
