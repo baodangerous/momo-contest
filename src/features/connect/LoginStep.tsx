@@ -84,9 +84,22 @@ export function LoginStep({
           </p>
 
           {notice && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-              <span>{notice}</span>
+            <div className="mt-4 space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>{notice}</span>
+              </div>
+              {liveAvailable && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.href = "/api/auth/facebook/start?basic=1";
+                  }}
+                  className="ml-6 inline-flex items-center gap-1 font-bold text-[#1877F2] hover:underline cursor-pointer"
+                >
+                  Thử đăng nhập Facebook cơ bản (chưa cần quyền Fanpage) →
+                </button>
+              )}
             </div>
           )}
 

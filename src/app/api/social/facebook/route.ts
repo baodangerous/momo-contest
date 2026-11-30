@@ -7,14 +7,22 @@ import {
   getFacebookAppConfig,
   listFacebookPagePostsWithMeta,
   listFacebookPostComments,
+  listManagedPages,
+  subscribePageToFeedWebhook,
 } from "@/lib/facebook-graph";
 import { listMockFacebookPosts } from "@/lib/mock-facebook";
+import {
+  registerLivePageBinding,
+  registerLivePostContext,
+} from "@/lib/server-store";
+import { getSellerScope } from "@/lib/tenant";
 
 /**
  * GET ?action=status            → Facebook thật đã cấu hình / đã đăng nhập chưa (+ thông tin user từ cookie)
  * GET ?action=posts&mode=live   → danh sách bài viết thật trên các Fanpage user quản lý + metadata quyền
  * GET ?action=posts&mode=mock   → danh sách bài viết giả lập (chỉ dùng cho chế độ Demo)
  * GET ?action=comments&postId=  → bình luận của một bài
+ * POST { action: "subscribe_webhooks" } → đăng ký Meta Feed Webhook real-time cho các Fanpage đã kết nối
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -51,7 +59,31 @@ export async function GET(request: NextRequest) {
       );
     }
     try {
-      const result = await listFacebookPagePostsWithMeta(token);
+      const { sellerId } = getSellerScope(request, "live");
+      const [result, managedPages] = await Promise.all([
+        listFacebookPagePostsWithMeta(token),
+        listManagedPages(token),
+      ]);
+
+      // Lưu ánh xạ pageId -> sellerId & postId -> nội dung bài đăng để Webhook Meta real-time dùng ngay
+      const now = new Date().toISOString();
+      for (const page of managedPages) {
+        registerLivePageBinding({
+          pageId: page.id,
+          pageName: page.name,
+          sellerId,
+          pageAccessToken: page.access_token,
+          updatedAt: now,
+        });
+      }
+      for (const post of result.posts) {
+        registerLivePostContext(post.id, {
+          message: post.message,
+          sourceName: post.sourceName,
+          permalink: post.permalink,
+        });
+      }
+
       return NextResponse.json({ mode: "LIVE", ...result });
     } catch (err) {
       return NextResponse.json(
@@ -89,4 +121,34 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+}
+
+export async function POST(request: NextRequest) {
+  const token = request.cookies.get(FB_TOKEN_COOKIE)?.value;
+  if (!token) {
+    return NextResponse.json({ error: "Chưa đăng nhập Facebook" }, { status: 401 });
+  }
+  const body = await request.json().catch(() => ({}));
+  if ((body as { action?: string }).action !== "subscribe_webhooks") {
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  }
+
+  const { sellerId } = getSellerScope(request, "live");
+  const pages = await listManagedPages(token);
+  const now = new Date().toISOString();
+  const results = await Promise.all(
+    pages.map(async (page) => {
+      registerLivePageBinding({
+        pageId: page.id,
+        pageName: page.name,
+        sellerId,
+        pageAccessToken: page.access_token,
+        updatedAt: now,
+      });
+      const sub = await subscribePageToFeedWebhook(page.id, page.access_token);
+      return { pageId: page.id, pageName: page.name, ...sub };
+    })
+  );
+
+  return NextResponse.json({ ok: true, subscriptions: results });
 }

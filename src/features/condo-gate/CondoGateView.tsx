@@ -67,6 +67,12 @@ interface CondoGateViewProps {
   onResetDemo?: () => Promise<void>;
   isLiveMode?: boolean;
   onImportFromFacebook?: () => void;
+  liveAutoSync?: boolean;
+  onToggleLiveAutoSync?: () => void;
+  onSyncLiveNow?: () => Promise<void>;
+  watchedPostCount?: number;
+  liveSyncing?: boolean;
+  lastSyncedAt?: string | null;
 }
 
 
@@ -112,6 +118,12 @@ export function CondoGateView({
   onResetDemo,
   isLiveMode = false,
   onImportFromFacebook,
+  liveAutoSync = false,
+  onToggleLiveAutoSync,
+  onSyncLiveNow,
+  watchedPostCount = 0,
+  liveSyncing = false,
+  lastSyncedAt = null,
 }: CondoGateViewProps) {
   const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -648,6 +660,51 @@ export function CondoGateView({
         orders={batchOrders}
         onOpenBulkReminder={() => setBulkReminderOpen(true)}
       />
+
+      {/* Thanh theo dõi bình luận Facebook Fanpage real-time (chỉ hiện ở chế độ LIVE) */}
+      {isLiveMode && watchedPostCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-emerald-950">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                liveAutoSync ? "bg-[#10B981] animate-pulse" : "bg-slate-400"
+              }`}
+            />
+            <span className="font-extrabold">
+              {liveAutoSync
+                ? `Đang theo dõi bình luận real-time (${watchedPostCount} bài Fanpage · tự kéo mỗi 15s)`
+                : `Đã tạm dừng tự động kéo bình luận (${watchedPostCount} bài Fanpage)`}
+            </span>
+            {lastSyncedAt && (
+              <span className="text-[11px] text-emerald-800/80">
+                · Cập nhật lúc {lastSyncedAt}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {onSyncLiveNow && (
+              <button
+                type="button"
+                disabled={liveSyncing}
+                onClick={() => onSyncLiveNow()}
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-emerald-900 shadow-2xs hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+              >
+                <RotateCcw className={`h-3 w-3 ${liveSyncing ? "animate-spin" : ""}`} />
+                {liveSyncing ? "Đang kéo…" : "Kéo ngay"}
+              </button>
+            )}
+            {onToggleLiveAutoSync && (
+              <button
+                type="button"
+                onClick={onToggleLiveAutoSync}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-transparent px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+              >
+                {liveAutoSync ? "Tạm dừng" : "Bật real-time"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Trạng thái trống rõ ràng cho tài khoản thật (không trộn dữ liệu mẫu) */}
       {isLiveMode && orders.length === 0 && (

@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type {
   FacebookPageSummary,
   SocialComment,
@@ -418,4 +419,64 @@ export async function listFacebookPostComments(
   }
 
   return comments;
+}
+
+/**
+ * Xác thực chữ ký X-Hub-Signature-256 của Meta Webhook bằng FACEBOOK_APP_SECRET.
+ */
+export function verifyMetaWebhookSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  appSecret: string
+): boolean {
+  if (!signatureHeader || !signatureHeader.startsWith("sha256=")) return false;
+  const providedHex = signatureHeader.slice("sha256=".length).trim();
+  const expectedHex = createHmac("sha256", appSecret).update(rawBody).digest("hex");
+  const a = Buffer.from(providedHex, "utf8");
+  const b = Buffer.from(expectedHex, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Đăng ký nhận sự kiện feed (bình luận mới real-time) cho một Fanpage qua Graph API.
+ * Yêu cầu quyền pages_manage_metadata; nếu chưa có quyền sẽ trả về false an toàn mà không làm lỗi luồng đọc bài.
+ */
+export async function subscribePageToFeedWebhook(
+  pageId: string,
+  pageAccessToken: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const url = new URL(`${graphBase()}/${pageId}/subscribed_apps`);
+    url.searchParams.set("subscribed_fields", "feed");
+    url.searchParams.set("access_token", pageAccessToken);
+    const res = await fetch(url, {
+      method: "POST",
+      signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (data as { error?: { message?: string } })?.error?.message ?? res.statusText;
+      return { ok: false, error: msg };
+    }
+    return { ok: Boolean((data as { success?: boolean }).success) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Đọc nội dung gốc của 1 bài đăng trên Fanpage (dùng khi Webhook báo bình luận mới mà server chưa cache bài đó). */
+export async function fetchFacebookPostMessage(
+  postId: string,
+  pageAccessToken: string
+): Promise<string | null> {
+  try {
+    const data = await graphGet<{ message?: string; story?: string }>(postId, {
+      fields: "message,story",
+      access_token: pageAccessToken,
+    });
+    return (data.message ?? data.story ?? "").trim() || null;
+  } catch {
+    return null;
+  }
 }
