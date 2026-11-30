@@ -16,8 +16,18 @@ interface TenantStore {
   customerFlags: CustomerFlag[];
 }
 
+export interface LivePageBinding {
+  pageId: string;
+  pageName: string;
+  sellerId: string;
+  pageAccessToken: string;
+  updatedAt: string;
+}
+
 interface MultiTenantMemoryStore {
   tenants: Record<string, TenantStore>;
+  pageBindings: Record<string, LivePageBinding>;
+  postContents: Record<string, { message: string; sourceName: string; permalink?: string }>;
 }
 
 const globalForStore = globalThis as unknown as {
@@ -26,9 +36,37 @@ const globalForStore = globalThis as unknown as {
 
 function getRootStore(): MultiTenantMemoryStore {
   if (!globalForStore.__KHOP_MULTI_STORE__) {
-    globalForStore.__KHOP_MULTI_STORE__ = { tenants: {} };
+    globalForStore.__KHOP_MULTI_STORE__ = {
+      tenants: {},
+      pageBindings: {},
+      postContents: {},
+    };
   }
+  globalForStore.__KHOP_MULTI_STORE__.pageBindings ??= {};
+  globalForStore.__KHOP_MULTI_STORE__.postContents ??= {};
   return globalForStore.__KHOP_MULTI_STORE__;
+}
+
+export function registerLivePageBinding(binding: LivePageBinding): void {
+  const root = getRootStore();
+  root.pageBindings[binding.pageId] = binding;
+}
+
+export function getLivePageBinding(pageId: string): LivePageBinding | null {
+  return getRootStore().pageBindings[pageId] ?? null;
+}
+
+export function registerLivePostContext(
+  postId: string,
+  info: { message: string; sourceName: string; permalink?: string }
+): void {
+  getRootStore().postContents[postId] = info;
+}
+
+export function getLivePostContext(
+  postId: string
+): { message: string; sourceName: string; permalink?: string } | null {
+  return getRootStore().postContents[postId] ?? null;
 }
 
 /**
