@@ -1,20 +1,19 @@
 -- ============================================================================
--- Tin Ting — Supabase PostgreSQL Schema
+-- Tin Ting — Supabase PostgreSQL Schema (Multi-Tenant Production Ready)
 -- Tin: Tin nhắn/comment đặt món + Niềm tin hồ sơ uy tín thật
 -- Ting: Tiếng "ting ting" tiền về tự khớp đúng đơn, đủ số
--- 4 Core Tables: sellers, orders, transactions, ephemeral_delivery_info
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- 1. SELLERS: Hồ sơ người bán & chỉ số uy tín thực tế
 CREATE TABLE IF NOT EXISTS public.sellers (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id TEXT PRIMARY KEY, -- VD: "fb:<facebook_uid>" hoặc "demo"
   name TEXT NOT NULL,
   shop_name TEXT NOT NULL,
   bank_code TEXT NOT NULL DEFAULT 'MB',
-  account_no TEXT NOT NULL,
-  account_name TEXT NOT NULL,
+  account_no TEXT NOT NULL DEFAULT '',
+  account_name TEXT NOT NULL DEFAULT '',
   verified_orders_count INTEGER NOT NULL DEFAULT 0,
   active_months INTEGER NOT NULL DEFAULT 0,
   active_buildings TEXT[] NOT NULL DEFAULT '{}',
@@ -22,16 +21,16 @@ CREATE TABLE IF NOT EXISTS public.sellers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. ORDERS: Đơn hàng chuẩn hóa từ nhóm chat Chung cư/KTX/Khu trọ
+-- 2. ORDERS: Đơn hàng tách biệt theo từng chủ quán (seller_id)
 CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  seller_id UUID REFERENCES public.sellers(id) ON DELETE CASCADE,
-  gate_type TEXT NOT NULL CHECK (gate_type IN ('CONDO')),
-  order_code TEXT NOT NULL UNIQUE, -- VD: #S2-09, #RC-01
-  comment_hash TEXT UNIQUE,        -- SHA-256(post_id + customer_alias + raw_text) chống tạo lặp đơn
-  customer_alias TEXT NOT NULL,    -- Nickname hiển thị (VD: Mèo Ú)
-  building_or_table TEXT NOT NULL, -- Điểm nhận, VD: Sảnh S2, Rào cổng sau Khu B
-  items JSONB NOT NULL DEFAULT '[]'::jsonb, -- [{ name, qty, unit_price, note, confidence }]
+  seller_id TEXT NOT NULL DEFAULT 'demo', -- "fb:<facebook_uid>" cho user thật, "demo" cho bản demo
+  gate_type TEXT NOT NULL DEFAULT 'CONDO' CHECK (gate_type IN ('CONDO')),
+  order_code TEXT NOT NULL,               -- VD: #S2-09, #A2-01 (duy nhất trong từng seller_id)
+  comment_hash TEXT,                      -- SHA-256(sellerId|postScope|customer|rawText) chống trùng đơn
+  customer_alias TEXT NOT NULL,
+  building_or_table TEXT NOT NULL,
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
   total_amount INTEGER NOT NULL CHECK (total_amount >= 0),
   paid_amount INTEGER NOT NULL DEFAULT 0 CHECK (paid_amount >= 0),
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (
@@ -39,16 +38,26 @@ CREATE TABLE IF NOT EXISTS public.orders (
   ),
   confidence_min NUMERIC(3,2) NOT NULL DEFAULT 1.00,
   escrow_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  raw_comment TEXT,                       -- Bản đã che PII ([PHONE_MASKED_*], [UNIT_MASKED_*])
+  batch_id TEXT,
+  batch_label TEXT,
+  batch_kind TEXT,
+  payment_method TEXT,
+  cash_amount INTEGER DEFAULT 0,
+  last_sender_name TEXT,
+  delivery_time JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_orders_seller_code UNIQUE (seller_id, order_code)
 );
 
--- 3. TRANSACTIONS: Lịch sử tiền về từ Webhook (SePay / Casso / MoMo / Demo)
+-- 3. TRANSACTIONS: Lịch sử tiền về từ Webhook (SePay / Casso / payOS / MoMo / Cash)
 CREATE TABLE IF NOT EXISTS public.transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  seller_id TEXT NOT NULL DEFAULT 'demo',
   order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
-  provider TEXT NOT NULL DEFAULT 'SEPAY' CHECK (provider IN ('SEPAY', 'CASSO', 'MOMO', 'DEMO', 'CASH')),
-  gateway_transaction_id TEXT UNIQUE, -- Mã giao dịch duy nhất từ SePay/Casso chống bắn webhook trùng 2 lần
+  provider TEXT NOT NULL DEFAULT 'SEPAY' CHECK (provider IN ('SEPAY', 'CASSO', 'PAYOS', 'MOMO', 'DEMO', 'CASH')),
+  gateway_transaction_id TEXT UNIQUE,
   external_tx_id TEXT UNIQUE,
   amount INTEGER NOT NULL CHECK (amount > 0),
   description TEXT NOT NULL,
@@ -59,17 +68,18 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3b. CUSTOMER_FLAGS: Cảnh báo khách bom hàng, lưu theo tên khách đã chuẩn hóa
+-- 3b. CUSTOMER_FLAGS: Cảnh báo khách bom hàng, phân tách theo seller_id
 CREATE TABLE IF NOT EXISTS public.customer_flags (
-  customer_key TEXT PRIMARY KEY,           -- VD: "meo u" (bỏ dấu, chữ thường)
-  display_name TEXT NOT NULL,              -- VD: "Mèo Ú"
+  customer_key TEXT PRIMARY KEY,           -- VD: "fb:<uid>:hoang nam"
+  seller_id TEXT NOT NULL DEFAULT 'demo',
+  display_name TEXT NOT NULL,
   boom_count INTEGER NOT NULL DEFAULT 1 CHECK (boom_count >= 0),
   last_boom_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_order_code TEXT,
-  note TEXT                                -- Lưu ý của người bán cho lần mua sau
+  note TEXT
 );
 
--- 4. EPHEMERAL_DELIVERY_INFO: Thẻ giao hàng tự hủy (Privacy-by-Design)
+-- 4. EPHEMERAL_DELIVERY_INFO: Thẻ giao hàng tự hủy sau khi giao xong
 CREATE TABLE IF NOT EXISTS public.ephemeral_delivery_info (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID NOT NULL UNIQUE REFERENCES public.orders(id) ON DELETE CASCADE,
@@ -81,15 +91,18 @@ CREATE TABLE IF NOT EXISTS public.ephemeral_delivery_info (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Indexes for fast matching & filtering
+-- Indexes tối ưu truy vấn đa người dùng & đối soát webhook
+CREATE INDEX IF NOT EXISTS idx_orders_seller ON public.orders (seller_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_code ON public.orders (order_code);
-CREATE INDEX IF NOT EXISTS idx_orders_comment_hash ON public.orders (comment_hash);
-CREATE INDEX IF NOT EXISTS idx_orders_gate_status ON public.orders (gate_type, status);
+CREATE INDEX IF NOT EXISTS idx_orders_comment_hash ON public.orders (seller_id, comment_hash);
+CREATE INDEX IF NOT EXISTS idx_orders_gate_status ON public.orders (seller_id, gate_type, status);
+CREATE INDEX IF NOT EXISTS idx_transactions_seller ON public.transactions (seller_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_order_id ON public.transactions (order_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_gateway_id ON public.transactions (gateway_transaction_id);
+CREATE INDEX IF NOT EXISTS idx_customer_flags_seller ON public.customer_flags (seller_id);
 CREATE INDEX IF NOT EXISTS idx_ephemeral_expires ON public.ephemeral_delivery_info (expires_at);
 
--- Auto-purge ephemeral delivery info when order is marked DELIVERED
+-- Tự hủy SĐT & số phòng khi đơn chuyển sang DELIVERED
 CREATE OR REPLACE FUNCTION public.purge_delivery_info_on_delivered()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -112,7 +125,6 @@ CREATE TRIGGER trg_purge_delivery_info
   FOR EACH ROW
   EXECUTE FUNCTION public.purge_delivery_info_on_delivered();
 
--- Enable Supabase Realtime for instant "Đã trả" updates
+-- Bật Supabase Realtime cho bảng orders & transactions
 ALTER PUBLICATION supabase_realtime ADD TABLE public.orders;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.transactions;
-
