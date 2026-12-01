@@ -174,10 +174,13 @@ export default function TinTingAppPage() {
   const tenantScopeRef = useRef<string>("demo");
 
   const facebookConnection = session?.connections.find((c) => c.platform === "FACEBOOK");
-  const isLiveMode = facebookConnection?.mode === "LIVE";
-  const tenantStorageScope = isLiveMode
+  const hasLiveFanpage = facebookConnection?.mode === "LIVE";
+  const isLiveMode = hasLiveFanpage || Boolean(session?.momoUser?.isReal);
+  const tenantStorageScope = hasLiveFanpage
     ? `fb-${facebookConnection?.accountId || "live"}`
-    : "demo";
+    : session?.momoUser?.isReal
+      ? `shop-${session.momoUser.shopId || "local"}`
+      : "demo";
   const apiMode = isLiveMode ? "live" : "demo";
 
   useEffect(() => {
@@ -314,16 +317,20 @@ export default function TinTingAppPage() {
         }
       }
 
-      // Kiểm tra trạng thái Facebook thật từ cookie httpOnly trên server
+      // Kiểm tra song song phiên Facebook Fanpage (cookie tt_fb_*) và phiên Chủ quán mở (cookie tt_shop_*) trên server
       try {
-        const statusRes = await fetch("/api/social/facebook?action=status", {
-          cache: "no-store",
-        });
-        const statusData = await statusRes.json();
+        const [statusRes, shopRes] = await Promise.all([
+          fetch("/api/social/facebook?action=status", { cache: "no-store" }),
+          fetch("/api/auth/shop", { cache: "no-store" }),
+        ]);
+        const [statusData, shopData] = await Promise.all([
+          statusRes.json().catch(() => ({})),
+          shopRes.json().catch(() => ({})),
+        ]);
         if (!cancelled) {
           setLiveFacebook(Boolean(statusData.liveAvailable));
           if (statusData.liveConnected && statusData.user?.id) {
-            // Đồng bộ phiên thật từ cookie nếu người dùng mở tab mới hoặc chưa có session localStorage
+            // Đồng bộ phiên Facebook thật từ cookie nếu người dùng mở tab mới hoặc chưa có session localStorage
             const existingFb = current?.connections.find((c) => c.platform === "FACEBOOK");
             if (
               !current ||
@@ -367,6 +374,23 @@ export default function TinTingAppPage() {
             setConnectNotice("Phiên Facebook đã hết hạn, vui lòng đăng nhập lại Facebook.");
             step = "CONNECT";
           }
+
+          // Khôi phục phiên Chủ quán từ cookie httpOnly (hỗ trợ mở tab mới & F5 không cần đăng nhập lại)
+          if (shopData?.authenticated && shopData.shop?.id) {
+            if (!current || !current.momoUser?.isReal || !current.momoUser.shopId) {
+              current = {
+                momoUser: {
+                  shopId: shopData.shop.id,
+                  name: shopData.shop.ownerName || shopData.shop.shopName,
+                  shopName: shopData.shop.shopName,
+                  phoneMasked: shopData.shop.phoneMasked || "Tài khoản chủ quán",
+                  isReal: true,
+                },
+                connections: current?.connections ?? [],
+              };
+              saveSession(current);
+            }
+          }
         }
       } catch {
         // Bỏ qua lỗi mạng khi kiểm tra status
@@ -374,7 +398,11 @@ export default function TinTingAppPage() {
 
       if (cancelled) return;
       if (!step) {
-        step = !current ? "LOGIN" : current.connections.length === 0 ? "CONNECT" : null;
+        step = !current
+          ? "LOGIN"
+          : current.momoUser.isReal || current.connections.length > 0
+            ? null
+            : "CONNECT";
       }
       setSession(current);
       setFlowStep(step);
@@ -503,6 +531,17 @@ export default function TinTingAppPage() {
     const newIds = new Set(newOrders.map((o) => o.id));
     setCondoOrders((prev) => [...newOrders, ...prev.filter((o) => !newIds.has(o.id))]);
     setActiveBatchId(batch.id);
+    if ((batch.kind === "PASTE" || batch.kind === "FILE") && newOrders.length > 0) {
+      rememberBatchSource({
+        batchId: batch.id,
+        platform: "TINTING",
+        sourceType: "GROUP",
+        sourceName: batch.kind === "FILE" ? "Ảnh / File nhập tay" : "Bài Group / Dán bình luận",
+        title: batch.label,
+        postedAt: new Date().toISOString(),
+        commentCount: newOrders.length,
+      });
+    }
   };
 
   const handleOrderUpdated = (updated: Order) => {
@@ -525,7 +564,7 @@ export default function TinTingAppPage() {
 
   const handlePostsLoaded = useCallback(
     (loadedPosts: SocialPost[], loadedPages: FacebookPageSummary[]) => {
-      if (!isLiveMode) return;
+      if (!hasLiveFanpage) return;
       setLivePosts(loadedPosts);
       try {
         window.localStorage.setItem(
@@ -557,11 +596,11 @@ export default function TinTingAppPage() {
         }
       }
     },
-    [isLiveMode, tenantStorageScope, updateSession]
+    [hasLiveFanpage, tenantStorageScope, updateSession]
   );
 
   const handleRefreshLivePosts = useCallback(async () => {
-    if (!isLiveMode) return;
+    if (!hasLiveFanpage) return;
     const res = await fetch("/api/social/facebook?action=posts&mode=live", {
       cache: "no-store",
     });
@@ -807,13 +846,13 @@ export default function TinTingAppPage() {
   );
 
   const watchedLivePosts = useMemo(
-    () => (isLiveMode ? selectWatchTargets(livePosts) : []),
-    [isLiveMode, livePosts, selectWatchTargets]
+    () => (hasLiveFanpage ? selectWatchTargets(livePosts) : []),
+    [hasLiveFanpage, livePosts, selectWatchTargets]
   );
 
-  // Luồng đồng bộ REAL-TIME thống nhất duy nhất (quét bài Fanpage + bình luận mới + đơn từ Meta/Bank Webhook)
+  // Luồng đồng bộ REAL-TIME thống nhất duy nhất (chỉ chạy Graph API khi đã nối Facebook Fanpage LIVE)
   const runLiveRealtimeSync = useCallback(async () => {
-    if (!isLiveMode || autoSyncRunningRef.current) return;
+    if (!hasLiveFanpage || autoSyncRunningRef.current) return;
     autoSyncRunningRef.current = true;
     setAutoSyncing(true);
     let addedFromComments = 0;
@@ -931,18 +970,23 @@ export default function TinTingAppPage() {
       autoSyncRunningRef.current = false;
       setAutoSyncing(false);
     }
-  }, [isLiveMode, handlePostsLoaded, selectWatchTargets, runPostImport]);
+  }, [hasLiveFanpage, handlePostsLoaded, selectWatchTargets, runPostImport]);
 
   const runLiveRealtimeSyncRef = useRef(runLiveRealtimeSync);
   useEffect(() => {
     runLiveRealtimeSyncRef.current = runLiveRealtimeSync;
   }, [runLiveRealtimeSync]);
 
+  // Đăng nhập chủ quán (3 giây): vào thẳng bảng đơn riêng của quán ngay lập tức, không ép qua bước trung gian
   const handleLoggedIn = useCallback(
     (user: MomoUser) => {
       updateSession({ momoUser: user, connections: [] });
       setConnectNotice(null);
-      setFlowStep("CONNECT");
+      setFlowStep(null);
+      setActiveTab("CONDO");
+      setAutoSyncToast(
+        `Chào mừng "${user.shopName}"! Hãy dán bài Group/bình luận hoặc bật Extension để lên đơn ngay.`
+      );
     },
     [updateSession]
   );
@@ -952,6 +996,7 @@ export default function TinTingAppPage() {
     updateSession(null);
     setFlowStep(null);
     setActiveTab("MAP");
+    fetch("/api/auth/facebook/logout", { method: "POST" }).catch(() => {});
   }, [updateSession]);
 
   // Tự động ẩn toast thông báo đồng bộ real-time sau 6 giây
@@ -961,16 +1006,16 @@ export default function TinTingAppPage() {
     return () => window.clearTimeout(t);
   }, [autoSyncToast]);
 
-  // Chu kỳ đồng bộ REAL-TIME duy nhất mỗi 20 giây ở chế độ Facebook LIVE (dùng ref để tránh vòng lặp effect)
+  // Chu kỳ đồng bộ REAL-TIME duy nhất mỗi 20 giây khi có kết nối Facebook Fanpage LIVE
   useEffect(() => {
-    if (!hydrated || !autoSyncEnabled || !isLiveMode || flowStep) return;
+    if (!hydrated || !autoSyncEnabled || !hasLiveFanpage || flowStep) return;
     void runLiveRealtimeSyncRef.current();
     const interval = window.setInterval(() => {
       if (document.hidden) return;
       void runLiveRealtimeSyncRef.current();
     }, 20_000);
     return () => window.clearInterval(interval);
-  }, [hydrated, autoSyncEnabled, isLiveMode, flowStep]);
+  }, [hydrated, autoSyncEnabled, hasLiveFanpage, flowStep]);
 
   // Cầu nối Tin Ting Chrome Extension v2.0: nhận bài đăng & bình luận Group Facebook real-time trực tiếp vào tab này
   useEffect(() => {
@@ -1369,8 +1414,10 @@ export default function TinTingAppPage() {
           <div className="flex items-center gap-2">
             <AccountMenu
               session={session}
+              extensionVersion={extensionVersion}
               onImportPosts={() => setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")}
               onManageConnections={() => setFlowStep(session ? "CONNECT" : "LOGIN")}
+              onOpenGroupGuide={() => setGroupGuideOpen(true)}
               onLogin={() => setFlowStep("LOGIN")}
               onLogout={handleLogout}
             />
@@ -1378,26 +1425,32 @@ export default function TinTingAppPage() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
                 bankConfig.connected || realtimeLive
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : isLiveMode
+                  : hasLiveFanpage
                     ? "bg-blue-50 border-blue-200 text-blue-800"
-                    : "bg-amber-50 border-amber-200 text-amber-900"
+                    : isLiveMode
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-amber-50 border-amber-200 text-amber-900"
               }`}
             >
               <Radio
                 className={`h-3.5 w-3.5 ${
                   bankConfig.connected || realtimeLive
                     ? "text-[#10B981] animate-pulse"
-                    : isLiveMode
+                    : hasLiveFanpage
                       ? "text-[#1877F2] animate-pulse"
-                      : "text-amber-600"
+                      : isLiveMode
+                        ? "text-[#10B981]"
+                        : "text-amber-600"
                 }`}
               />
               <span className="hidden sm:inline">
                 {bankConfig.connected || realtimeLive
                   ? "Tự động báo tiền về"
-                  : isLiveMode
+                  : hasLiveFanpage
                     ? "Facebook LIVE"
-                    : "Chế độ Demo"}
+                    : isLiveMode
+                      ? "Quán của bạn · LIVE"
+                      : "Chế độ Demo"}
               </span>
             </span>
           </div>
@@ -1469,7 +1522,7 @@ export default function TinTingAppPage() {
 
       {/* Clean Main Workspace */}
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12">
-        {isLiveMode && liveSyncWarning && (
+        {hasLiveFanpage && liveSyncWarning && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-xs">
             <div className="flex items-start gap-2.5 min-w-0">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -1528,12 +1581,18 @@ export default function TinTingAppPage() {
             orders={visibleOrders}
             bankConfig={bankConfig}
             isLiveMode={isLiveMode}
+            hasLiveFanpage={hasLiveFanpage}
             shopName={session?.momoUser.shopName}
             onOrderUpdated={handleOrderUpdated}
             onOpenKitchenTab={() => setActiveTab("CONDO")}
             onImportFromFacebook={() =>
               setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
             }
+            onOpenGroupGuide={() => setGroupGuideOpen(true)}
+            onOpenPasteOrder={() => {
+              setActiveTab("CONDO");
+              setOpenPasteSignal((n) => n + 1);
+            }}
           />
         )}
 
@@ -1541,6 +1600,7 @@ export default function TinTingAppPage() {
           <CondoGateView
             orders={visibleOrders}
             isLiveMode={isLiveMode}
+            hasLiveFanpage={hasLiveFanpage}
             onImportFromFacebook={() =>
               setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
             }
@@ -1574,6 +1634,7 @@ export default function TinTingAppPage() {
         {activeTab === "COMMUNITY" && (
           <CommunityFeedView
             isLiveMode={isLiveMode}
+            hasLiveFanpage={hasLiveFanpage}
             autoSyncEnabled={autoSyncEnabled}
             autoSyncing={autoSyncing}
             lastSyncedAt={lastSyncedAt}
@@ -1583,6 +1644,10 @@ export default function TinTingAppPage() {
             liveOrderCounts={liveOrderCounts}
             extensionVersion={extensionVersion}
             onOpenGroupGuide={() => setGroupGuideOpen(true)}
+            onOpenPasteOrder={() => {
+              setActiveTab("CONDO");
+              setOpenPasteSignal((n) => n + 1);
+            }}
             onImportLivePosts={() =>
               setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
             }
