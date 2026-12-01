@@ -12,6 +12,7 @@ import {
   Music2,
   Puzzle,
   RefreshCw,
+  Users,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -22,8 +23,10 @@ interface ConnectStepProps {
   connections: SocialConnection[];
   liveAvailable: boolean;
   notice?: string | null;
+  extensionVersion?: string | null;
   onConnected: (connection: SocialConnection) => void;
   onContinue: () => void;
+  onOpenGroupGuide?: () => void;
 }
 
 const PLATFORMS: Array<{
@@ -72,8 +75,10 @@ export function ConnectStep({
   connections,
   liveAvailable,
   notice,
+  extensionVersion,
   onConnected,
   onContinue,
+  onOpenGroupGuide,
 }: ConnectStepProps) {
   const [consentOpen, setConsentOpen] = useState(false);
   const facebook = connections.find((c) => c.platform === "FACEBOOK");
@@ -96,6 +101,35 @@ export function ConnectStep({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
+        {onOpenGroupGuide && (
+          <div
+            className={`flex items-center gap-4 rounded-2xl border bg-white p-4 ${
+              extensionVersion ? "border-emerald-300" : "border-purple-200"
+            }`}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#7E22CE] text-white">
+              <Users className="h-6 w-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-extrabold text-[#1A0512]">
+                Facebook Group (Real-Time)
+              </div>
+              <div className="truncate text-xs text-[#6B7280]">
+                {extensionVersion ? (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#059669]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Extension v{extensionVersion} đã kết nối
+                  </span>
+                ) : (
+                  "Đọc mọi Group chung cư, KTX qua Extension"
+                )}
+              </div>
+            </div>
+            <Button size="sm" variant="outline" onClick={onOpenGroupGuide}>
+              {extensionVersion ? "Hướng dẫn" : "Kết nối Group"}
+            </Button>
+          </div>
+        )}
         {PLATFORMS.map((p) => {
           const connected = p.id === "FACEBOOK" ? facebook : undefined;
           return (

@@ -1,146 +1,269 @@
-const VN_PHONE_RE = /(?<!\d)(0[35789])([\s.-]?\d){8}(?!\d)/g;
-const UNIT_RE =
-  /\b(?:(?:tầng|tang|lầu|lau)\s*\d{1,2}\s*[-,]?\s*(?:phòng|phong|căn|can|p\.?)\s*\d{2,4}[A-Za-z]?|(?:phòng|phong|căn\s*hộ|căn|p\.)\s*\d{2,4}[A-Za-z]?)\b/gi;
+const DEFAULT_ENDPOINT = "https://momo-tin-ting.vercel.app";
 
-function maskPII(text) {
-  let p = 0;
-  let u = 0;
-  const masked = text
-    .replace(VN_PHONE_RE, () => `[PHONE_MASKED_${++p}]`)
-    .replace(UNIT_RE, () => `[UNIT_MASKED_${++u}]`);
-  return { masked, p, u };
+const endpointInput = document.getElementById("endpoint");
+const syncBtn = document.getElementById("syncBtn");
+const rescanAllBtn = document.getElementById("rescanAllBtn");
+const openAppBtn = document.getElementById("openAppBtn");
+const watchToggle = document.getElementById("watchToggle");
+const skipAuthorInput = document.getElementById("skipAuthor");
+const autoExpandInput = document.getElementById("autoExpand");
+const sourceBadge = document.getElementById("sourceBadge");
+const sourceName = document.getElementById("sourceName");
+const sourceMeta = document.getElementById("sourceMeta");
+const statusBox = document.getElementById("status");
+const presetButtons = Array.from(document.querySelectorAll(".preset"));
+
+let activeTab = null;
+let isFacebookTab = false;
+
+function setStatus(message, kind = "info") {
+  statusBox.textContent = message;
+  statusBox.className = `show ${kind === "ok" ? "ok" : kind === "err" ? "err" : ""}`;
 }
 
-document.getElementById("syncBtn").addEventListener("click", async () => {
-  const btn = document.getElementById("syncBtn");
-  const status = document.getElementById("status");
-  const baseUrl = document.getElementById("endpoint").value.replace(/\/$/, "");
+function updatePresetHighlight(val) {
+  const clean = (val || "").replace(/\/$/, "");
+  for (const btn of presetButtons) {
+    btn.classList.toggle("active", btn.dataset.url === clean);
+  }
+}
 
-  btn.disabled = true;
-  status.textContent = "Đang đọc nội dung bài viết và bình luận trên tab hiện tại...";
+async function saveSettings() {
+  const clean = (endpointInput.value || DEFAULT_ENDPOINT).trim().replace(/\/$/, "");
+  updatePresetHighlight(clean);
+  await chrome.storage.local.set({
+    tinting_endpoint: clean,
+    tinting_skip_author: skipAuthorInput.checked,
+    tinting_auto_expand: autoExpandInput.checked,
+  });
+}
+
+async function ensureFbWatcher(tabId) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, { type: "GET_FB_STATUS" });
+  } catch {
+    // Tiêm fb-watcher.js nếu tab Facebook mở sẵn trước khi cài extension
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ["fb-watcher.js"],
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    return chrome.tabs.sendMessage(tabId, { type: "GET_FB_STATUS" });
+  }
+}
+
+async function refreshTabStatus() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  activeTab = tab || null;
+
+  if (!tab?.id || !tab.url) {
+    sourceBadge.textContent = "Chưa có tab hợp lệ";
+    sourceName.textContent = "Không đọc được tab hiện tại";
+    syncBtn.disabled = true;
+    watchToggle.disabled = true;
+    return;
+  }
+
+  let hostname = "";
+  try {
+    hostname = new URL(tab.url).hostname;
+  } catch {}
+  isFacebookTab = /facebook\.com$/i.test(hostname);
+
+  if (!isFacebookTab) {
+    sourceBadge.textContent = "Tab ngoài Facebook";
+    sourceBadge.className = "context-badge";
+    sourceName.textContent = tab.title || hostname || "Trang web hiện tại";
+    sourceMeta.textContent =
+      "Hãy mở một bài bán hàng trên Group Facebook hoặc Fanpage (hoặc bôi đen đoạn comment rồi bấm Quét).";
+    watchToggle.disabled = true;
+    rescanAllBtn.disabled = true;
+    return;
+  }
 
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) throw new Error("Không tìm thấy tab đang mở.");
+    const info = await ensureFbWatcher(tab.id);
+    if (!info?.ok) throw new Error("Không kết nối được với tab Facebook.");
 
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => {
-        const sel = window.getSelection()?.toString()?.trim();
-        if (sel) return { text: sel, postContent: "", source: "selection" };
+    watchToggle.disabled = false;
+    watchToggle.checked = Boolean(info.watchActive);
+    sourceBadge.textContent =
+      info.sourceType === "GROUP"
+        ? "Group Facebook"
+        : info.sourceType === "PROFILE"
+          ? "Trang cá nhân"
+          : "Facebook Fanpage";
+    sourceBadge.className = `context-badge ${info.sourceType === "GROUP" ? "group" : ""}`;
+    sourceName.textContent = info.sourceName || "Bài viết Facebook";
+    sourceMeta.textContent = [
+      info.hasPostContent ? "✓ Đã đọc nội dung bài/menu" : "Chưa thấy nội dung bài gốc (hãy mở hẳn bài viết)",
+      `${info.visibleComments} bình luận hiển thị`,
+      info.syncedComments > 0 ? `đã quét ${info.syncedComments}` : "",
+      info.hasSelection ? "đang bôi đen văn bản" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  } catch (err) {
+    sourceBadge.textContent = "Cần tải lại tab Facebook";
+    sourceName.textContent = "Chưa gắn được bộ đọc Facebook";
+    sourceMeta.textContent = err instanceof Error ? err.message : String(err);
+  }
+}
 
-        const noiseRe =
-          /^(thích|like|phản hồi|reply|trả lời|chia sẻ|share|đã chỉnh sửa|edited|tác giả|author|fan cứng|top fan|quản trị viên|admin|người đóng góp|theo dõi|follow|xem thêm|see more|ẩn|hide|báo cáo|report|viết bình luận|write a comment|\d+\s*(giờ|phút|ngày|tuần|tháng|năm|h|m|d|w)|vừa xong|just now|\d+)$/i;
+async function triggerScan({ forceAll = false } = {}) {
+  if (!activeTab?.id) return;
+  await saveSettings();
+  const endpoint = (endpointInput.value || DEFAULT_ENDPOINT).trim().replace(/\/$/, "");
 
-        const isFacebook = /facebook\.com$/i.test(window.location.hostname);
-        if (isFacebook) {
-          // 1) Đọc nội dung bài đăng gốc (thực đơn, giá, khu vực giao) để AI hiểu ngữ cảnh
-          let postContent = "";
-          const postMessageEl =
-            document.querySelector('[data-ad-preview="message"]') ||
-            document.querySelector('[data-ad-comet-preview="message"]');
-          if (postMessageEl) {
-            postContent = postMessageEl.innerText.trim().slice(0, 3500);
-          } else {
-            // Dự phòng: lấy article ngoài cùng (chứa các comment article bên trong)
-            const outerArticle = Array.from(document.querySelectorAll('div[role="article"]')).find(
-              (el) => Boolean(el.querySelector('div[role="article"]'))
-            );
-            if (outerArticle) {
-              const blocks = Array.from(outerArticle.querySelectorAll('div[dir="auto"]'))
-                .filter((el) => !el.closest('ul li div[role="article"]'))
-                .map((el) => el.innerText.trim())
-                .filter((t) => t.length >= 6 && !noiseRe.test(t));
-              postContent = Array.from(new Set(blocks)).join("\n").slice(0, 3500);
-            }
-          }
+  syncBtn.disabled = true;
+  rescanAllBtn.disabled = true;
+  setStatus(
+    isFacebookTab
+      ? "Đang đọc bài viết & bình luận trên Facebook, che SĐT/phòng và đẩy sang Tin Ting AI..."
+      : "Đang đọc văn bản trên tab hiện tại..."
+  );
 
-          // 2) Đọc từng khối bình luận khách hàng trên Facebook
-          const commentNodes = Array.from(
-            document.querySelectorAll(
-              'div[role="article"][aria-label*="Bình luận" i], div[role="article"][aria-label*="Comment" i], ul li div[role="article"]'
-            )
-          );
-
-          const extracted = [];
-          const seen = new Set();
-
-          for (const node of commentNodes) {
-            if (node.querySelector('div[role="article"]')) continue;
-
-            const textBlocks = Array.from(
-              node.querySelectorAll('div[dir="auto"], span[dir="auto"]')
-            )
-              .map((el) => el.innerText.trim())
-              .filter((t) => t.length >= 2 && !noiseRe.test(t));
-
-            if (textBlocks.length === 0) continue;
-
-            const authorEl = node.querySelector('a[role="link"] span, a span[dir="auto"]');
-            const author = authorEl ? authorEl.innerText.trim() : "";
-
-            const body = textBlocks
-              .filter((t) => t !== author)
-              .filter((t, idx, arr) => arr.indexOf(t) === idx)
-              .join(", ");
-
-            if (!body || body.length < 2 || noiseRe.test(body)) continue;
-            const line = author ? `${author}: ${body}` : body;
-            if (!seen.has(line)) {
-              seen.add(line);
-              extracted.push(line);
-            }
-          }
-
-          if (extracted.length > 0) {
-            return {
-              text: extracted.join("\n"),
-              postContent,
-              source: "fb_comments",
-              count: extracted.length,
-            };
-          }
-          return { text: "", postContent, source: "fb_empty" };
-        }
-
-        return { text: document.body.innerText.slice(0, 4000), postContent: "", source: "body" };
-      },
-    });
-
-    if (!result?.text) {
-      throw new Error(
-        "Chưa tìm thấy bình luận trên trang Facebook này. Hãy mở bài viết (hoặc bôi đen đoạn comment) rồi bấm lại."
-      );
+  try {
+    let result;
+    if (isFacebookTab) {
+      await ensureFbWatcher(activeTab.id);
+      result = await chrome.tabs.sendMessage(activeTab.id, {
+        type: "SCAN_NOW",
+        endpoint,
+        forceAll,
+        useSelection: true,
+        skipAuthorReplies: skipAuthorInput.checked,
+        autoExpandPost: autoExpandInput.checked,
+        focusAppTab: false,
+      });
+    } else {
+      // Hỗ trợ bôi đen comment trên Zalo Web hoặc trang bất kỳ
+      const [{ result: text }] = await chrome.scripting.executeScript({
+        target: { tabId: activeTab.id },
+        func: () =>
+          window.getSelection()?.toString()?.trim() || document.body.innerText.slice(0, 4000),
+      });
+      if (!text) throw new Error("Chưa có văn bản để bóc đơn.");
+      const lines = text
+        .split(/\n+/)
+        .map((l) => l.trim())
+        .filter((l) => l.length >= 2);
+      result = await chrome.runtime.sendMessage({
+        type: "SYNC_FROM_FACEBOOK",
+        endpoint,
+        openTabIfMissing: true,
+        payload: {
+          sourceType: "GROUP",
+          sourceName: activeTab.title || "Tab trình duyệt",
+          postId: `ext-${Date.now()}`,
+          postUrl: activeTab.url,
+          postContent: "",
+          comments: lines.map((l, idx) => ({
+            id: `web-${Date.now()}-${idx}`,
+            author: "",
+            text: l,
+            createdAt: new Date().toISOString(),
+          })),
+          totalVisibleComments: lines.length,
+          forceAll: true,
+        },
+      });
     }
 
-    const { masked, p, u } = maskPII(String(result.text || ""));
-    const hasPostCtx = Boolean(result.postContent && result.postContent.length > 15);
-    status.textContent = `Đã đọc ${hasPostCtx ? "ngữ cảnh bài đăng + " : ""}${result.count ? result.count + " bình luận, " : ""}che ${p} SĐT & ${u} phòng. Đang gửi AI...`;
+    if (!result?.ok) {
+      throw new Error(result?.error || "Không đồng bộ được sang Tin Ting.");
+    }
 
-    const res = await fetch(`${baseUrl}/api/parse-order`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        gateType: "CONDO",
-        postId: tab.url || "chrome-ext",
-        postContent: result.postContent || undefined,
-        maskedText: masked,
-        batch: {
-          id: `ext-${Date.now()}`,
-          label: `Chrome Extension (${new URL(tab.url || baseUrl).hostname})`,
-          kind: "PASTE",
-        },
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) throw new Error(data.error || "API lỗi");
+    if (result.noNewComments) {
+      setStatus(
+        `Chưa có bình luận mới (${result.totalVisibleComments || 0} bình luận đã quét trước đó). Bấm "Quét lại toàn bộ" nếu muốn đọc lại.`,
+        "info"
+      );
+    } else if (result.queued) {
+      setStatus(result.message || `Đã mở ${endpoint} và tự động đẩy đơn vào Bếp AI!`, "ok");
+    } else {
+      const parts = [
+        `✓ Tạo ${result.createdOrders || 0} đơn mới từ ${result.sourceName || "Facebook"}`,
+      ];
+      if (result.menuCount > 0) parts.push(`hiểu ${result.menuCount} món từ bài đăng`);
+      if ((result.maskedPhones || 0) + (result.maskedRooms || 0) > 0) {
+        parts.push(`đã che ${result.maskedPhones || 0} SĐT & ${result.maskedRooms || 0} phòng`);
+      }
+      if (result.skippedDuplicates > 0) parts.push(`bỏ qua ${result.skippedDuplicates} trùng`);
+      setStatus(`${parts.join(" · ")}. Đơn đã ghim trên Bản đồ & Bếp!`, "ok");
+    }
 
-    const ctxCount = data.postContext?.menu?.length || 0;
-    status.textContent = `✓ Đã tạo ${data.orders.length} đơn mới${ctxCount ? ` (hiểu ${ctxCount} món từ bài đăng)` : ""} · bỏ qua ${data.skippedDuplicates || 0} trùng! Mở ${baseUrl} để xem.`;
+    await refreshTabStatus();
   } catch (err) {
-    status.textContent = `Lỗi: ${err.message}`;
+    setStatus(`Lỗi: ${err instanceof Error ? err.message : String(err)}`, "err");
   } finally {
-    btn.disabled = false;
+    syncBtn.disabled = false;
+    rescanAllBtn.disabled = !isFacebookTab;
+  }
+}
+
+presetButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    endpointInput.value = btn.dataset.url || DEFAULT_ENDPOINT;
+    void saveSettings();
+  });
+});
+
+endpointInput.addEventListener("change", () => void saveSettings());
+skipAuthorInput.addEventListener("change", () => void saveSettings());
+autoExpandInput.addEventListener("change", () => void saveSettings());
+
+syncBtn.addEventListener("click", () => void triggerScan({ forceAll: false }));
+rescanAllBtn.addEventListener("click", () => void triggerScan({ forceAll: true }));
+
+openAppBtn.addEventListener("click", async () => {
+  await saveSettings();
+  const endpoint = (endpointInput.value || DEFAULT_ENDPOINT).trim().replace(/\/$/, "");
+  await chrome.runtime.sendMessage({ type: "OPEN_TINTING_APP", endpoint });
+});
+
+watchToggle.addEventListener("change", async () => {
+  if (!activeTab?.id || !isFacebookTab) return;
+  await saveSettings();
+  const endpoint = (endpointInput.value || DEFAULT_ENDPOINT).trim().replace(/\/$/, "");
+  try {
+    await ensureFbWatcher(activeTab.id);
+    const res = await chrome.tabs.sendMessage(activeTab.id, {
+      type: "SET_WATCH",
+      active: watchToggle.checked,
+      endpoint,
+      skipAuthorReplies: skipAuthorInput.checked,
+      autoExpandPost: autoExpandInput.checked,
+    });
+    if (res?.watchActive) {
+      setStatus(
+        "✓ Đã bật theo dõi Group Real-Time (tự quét mỗi 15s + bắt bình luận mới ngay lập tức)!",
+        "ok"
+      );
+    } else {
+      setStatus("Đã tắt theo dõi real-time trên tab này.", "info");
+    }
+  } catch (err) {
+    watchToggle.checked = !watchToggle.checked;
+    setStatus(`Lỗi: ${err instanceof Error ? err.message : String(err)}`, "err");
   }
 });
+
+(async () => {
+  try {
+    const saved = await chrome.storage.local.get([
+      "tinting_endpoint",
+      "tinting_skip_author",
+      "tinting_auto_expand",
+    ]);
+    if (saved.tinting_endpoint) endpointInput.value = saved.tinting_endpoint;
+    if (typeof saved.tinting_skip_author === "boolean") {
+      skipAuthorInput.checked = saved.tinting_skip_author;
+    }
+    if (typeof saved.tinting_auto_expand === "boolean") {
+      autoExpandInput.checked = saved.tinting_auto_expand;
+    }
+  } catch {}
+  updatePresetHighlight(endpointInput.value);
+  await refreshTabStatus();
+})();

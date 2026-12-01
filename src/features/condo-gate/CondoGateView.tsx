@@ -1,7 +1,7 @@
 "use client";
 
 import { toServerSnapshot } from "@/lib/order-snapshot";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bot,
   RotateCcw,
@@ -73,6 +73,9 @@ interface CondoGateViewProps {
   watchedPostCount?: number;
   liveSyncing?: boolean;
   lastSyncedAt?: string | null;
+  extensionVersion?: string | null;
+  onOpenGroupGuide?: () => void;
+  openPasteSignal?: number;
 }
 
 
@@ -124,6 +127,9 @@ export function CondoGateView({
   watchedPostCount = 0,
   liveSyncing = false,
   lastSyncedAt = null,
+  extensionVersion = null,
+  onOpenGroupGuide,
+  openPasteSignal = 0,
 }: CondoGateViewProps) {
   const [agentMeta, setAgentMeta] = useState<AgentAnalysisMeta | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -144,6 +150,10 @@ export function CondoGateView({
   const [sortByTime, setSortByTime] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [inputOpen, setInputOpen] = useState(false);
+
+  useEffect(() => {
+    if (openPasteSignal > 0) setInputOpen(true);
+  }, [openPasteSignal]);
   const closeInput = useCallback(() => setInputOpen(false), []);
 
   const flagByKey = useMemo(
@@ -629,6 +639,28 @@ export function CondoGateView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onOpenGroupGuide && (
+            <Button
+              variant="outline"
+              size="md"
+              icon={
+                <span className="relative">
+                  <Users className="h-4 w-4 text-[#7E22CE]" />
+                  {extensionVersion && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
+                  )}
+                </span>
+              }
+              onClick={onOpenGroupGuide}
+              title={
+                extensionVersion
+                  ? `Tin Ting Extension v${extensionVersion} đã kết nối — sẵn sàng đồng bộ Group Facebook`
+                  : "Đồng bộ bài đăng trên Group Facebook theo thời gian thực"
+              }
+            >
+              {extensionVersion ? "Group LIVE" : "Group Facebook"}
+            </Button>
+          )}
           <Button
             variant="outline"
             size="md"
@@ -725,6 +757,16 @@ export function CondoGateView({
                 Chọn bài từ Fanpage Facebook
               </Button>
             )}
+            {onOpenGroupGuide && (
+              <Button
+                size="md"
+                variant="outline"
+                icon={<Users className="h-4 w-4 text-[#7E22CE]" />}
+                onClick={onOpenGroupGuide}
+              >
+                Đồng bộ Group Facebook
+              </Button>
+            )}
             <Button
               size="md"
               variant="outline"
@@ -800,6 +842,8 @@ export function CondoGateView({
         isParsing={isParsing}
         onSubmit={runParse}
         onLoadDataset={handleLoadDataset}
+        extensionVersion={extensionVersion}
+        onOpenGroupGuide={onOpenGroupGuide}
       />
 
       {toast && (

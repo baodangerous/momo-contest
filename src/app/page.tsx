@@ -39,6 +39,7 @@ import { CustomerPayView } from "@/features/customer-pay/CustomerPayView";
 import { DeliveryMapView } from "@/features/delivery-map/DeliveryMapView";
 import { AccountMenu } from "@/features/connect/AccountMenu";
 import { ConnectStep } from "@/features/connect/ConnectStep";
+import { GroupSyncGuideModal } from "@/features/connect/GroupSyncGuideModal";
 import { ImportStep, type ImportedPostInfo } from "@/features/connect/ImportStep";
 import { LoginStep } from "@/features/connect/LoginStep";
 import { OnboardingLayout, type FlowStep } from "@/features/connect/OnboardingLayout";
@@ -156,6 +157,11 @@ export default function TinTingAppPage() {
   const [batchSources, setBatchSources] = useState<Record<string, OrderBatchSource>>({});
   // Lưu danh sách bài viết thật từ Fanpage của người dùng đang đăng nhập để hiển thị ở Tab Bài viết
   const [livePosts, setLivePosts] = useState<SocialPost[]>([]);
+  // Lưu danh sách bài viết từ Group Facebook / bài cá nhân đồng bộ qua Tin Ting Extension v2.0
+  const [syncedGroupPosts, setSyncedGroupPosts] = useState<SocialPost[]>([]);
+  const [extensionVersion, setExtensionVersion] = useState<string | null>(null);
+  const [groupGuideOpen, setGroupGuideOpen] = useState(false);
+  const [openPasteSignal, setOpenPasteSignal] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [liveSyncWarning, setLiveSyncWarning] = useState<{
     warning: string;
@@ -163,6 +169,9 @@ export default function TinTingAppPage() {
     expired?: boolean;
   } | null>(null);
   const sessionRef = useRef<TinTingSession | null>(null);
+  const parsedCommentIdsRef = useRef<Record<string, string[]>>({});
+  const apiModeRef = useRef<"live" | "demo">("demo");
+  const tenantScopeRef = useRef<string>("demo");
 
   const facebookConnection = session?.connections.find((c) => c.platform === "FACEBOOK");
   const isLiveMode = facebookConnection?.mode === "LIVE";
@@ -174,6 +183,15 @@ export default function TinTingAppPage() {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+
+  useEffect(() => {
+    parsedCommentIdsRef.current = parsedCommentIds;
+  }, [parsedCommentIds]);
+
+  useEffect(() => {
+    apiModeRef.current = apiMode;
+    tenantScopeRef.current = tenantStorageScope;
+  }, [apiMode, tenantStorageScope]);
 
   const updateSession = useCallback((next: TinTingSession | null) => {
     sessionRef.current = next;
@@ -226,10 +244,16 @@ export default function TinTingAppPage() {
         storageKey("livePosts", tenantStorageScope)
       );
       setLivePosts(savedLivePosts ? JSON.parse(savedLivePosts) : []);
+
+      const savedGroupPosts = window.localStorage.getItem(
+        storageKey("groupPosts", tenantStorageScope)
+      );
+      setSyncedGroupPosts(savedGroupPosts ? JSON.parse(savedGroupPosts) : []);
     } catch {
       setBatchSources({});
       setParsedCommentIds({});
       setLivePosts([]);
+      setSyncedGroupPosts([]);
     }
     setActiveBatchId(ALL_BATCHES);
   }, [hydrated, tenantStorageScope]);
@@ -948,6 +972,199 @@ export default function TinTingAppPage() {
     return () => window.clearInterval(interval);
   }, [hydrated, autoSyncEnabled, isLiveMode, flowStep]);
 
+  // Cầu nối Tin Ting Chrome Extension v2.0: nhận bài đăng & bình luận Group Facebook real-time trực tiếp vào tab này
+  useEffect(() => {
+    if (!hydrated) return;
+
+    const existingExt = document.documentElement.dataset.tintingExtension;
+    if (existingExt) setExtensionVersion(existingExt);
+    window.postMessage({ type: "TINTING_EXTENSION_PING" }, window.location.origin);
+
+    const handleExtensionMessage = async (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      const msg = event.data as
+        | {
+            type?: string;
+            version?: string;
+            requestId?: string;
+            payload?: {
+              sourceType?: "GROUP" | "PAGE" | "PROFILE";
+              sourceName?: string;
+              postId?: string;
+              postUrl?: string;
+              postContent?: string;
+              comments?: SocialComment[];
+              totalVisibleComments?: number;
+              forceAll?: boolean;
+            };
+          }
+        | undefined;
+
+      if (!msg?.type) return;
+
+      if (msg.type === "TINTING_EXTENSION_READY" && msg.version) {
+        setExtensionVersion(msg.version);
+        return;
+      }
+
+      if (msg.type !== "TINTING_EXTENSION_SYNC" || !msg.payload || !msg.requestId) return;
+
+      const reply = (result: Record<string, unknown>) => {
+        window.postMessage(
+          {
+            type: "TINTING_EXTENSION_SYNC_RESULT",
+            requestId: msg.requestId,
+            result,
+          },
+          window.location.origin
+        );
+      };
+
+      try {
+        const p = msg.payload;
+        const postId = String(p.postId || `group-${Date.now()}`);
+        const sourceType = p.sourceType || "GROUP";
+        const sourceName = String(p.sourceName || "Group Facebook").trim();
+        const postContent = String(p.postContent || "").trim();
+        const incomingComments = Array.isArray(p.comments) ? p.comments : [];
+
+        const done = new Set(p.forceAll ? [] : parsedCommentIdsRef.current[postId] ?? []);
+        const fresh = incomingComments.filter((c) => c?.text && !done.has(c.id));
+
+        if (fresh.length === 0) {
+          reply({
+            ok: true,
+            createdOrders: 0,
+            newComments: 0,
+            skippedDuplicates: 0,
+            menuCount: 0,
+            maskedPhones: 0,
+            maskedRooms: 0,
+          });
+          return;
+        }
+
+        const rawLines = fresh
+          .map((c) => (c.author ? `${c.author}: ${c.text}` : c.text))
+          .join("\n");
+        const { maskedText, tokenMap, phoneCount, roomCount } = maskPIIBeforeAI(rawLines);
+        const batchId = `social-${postId}`;
+        const batch: OrderBatch = {
+          id: batchId,
+          label: `${sourceName} · ${postExcerpt(postContent || sourceName, 26)}`,
+          kind: "POST",
+        };
+
+        const res = await fetch("/api/parse-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gateType: "CONDO",
+            mode: apiModeRef.current,
+            merchantProfile: "AUTO",
+            maskedText,
+            postContent: postContent || undefined,
+            batch,
+            postId: batchId,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !Array.isArray(data.orders)) {
+          throw new Error(data.error || "AI chưa phân tích được đơn từ bài Group.");
+        }
+
+        const orders: Order[] = restoreOriginalComments(data.orders as Order[], tokenMap);
+        if (orders.length > 0) {
+          handleOrdersParsed(orders, batch);
+          // Tự động đưa người dùng vào màn hình chính nếu đang ở màn hình đăng nhập/kết nối
+          setFlowStep(null);
+        }
+
+        const nowIso = new Date().toISOString();
+        rememberBatchSource({
+          batchId,
+          platform: "FACEBOOK",
+          sourceType,
+          sourceName,
+          title: (postContent || sourceName).split("\n")[0],
+          postedAt: nowIso,
+          commentCount: Math.max(Number(p.totalVisibleComments || 0), fresh.length),
+          permalink: p.postUrl,
+        });
+
+        setParsedCommentIds((prev) => ({
+          ...prev,
+          [postId]: Array.from(new Set([...(prev[postId] ?? []), ...fresh.map((c) => c.id)])),
+        }));
+
+        const groupSocialPost: SocialPost = {
+          id: postId,
+          platform: "FACEBOOK",
+          sourceType,
+          sourceName,
+          sourceDetail: "Đồng bộ qua Tin Ting Extension",
+          message: postContent || `Bài bán hàng từ ${sourceName}`,
+          createdAt: nowIso,
+          permalink: p.postUrl,
+          commentCount: Math.max(Number(p.totalVisibleComments || 0), fresh.length),
+          reactionCount: 0,
+        };
+
+        setSyncedGroupPosts((prev) => {
+          const next = [groupSocialPost, ...prev.filter((item) => item.id !== postId)].slice(
+            0,
+            25
+          );
+          try {
+            window.localStorage.setItem(
+              storageKey("groupPosts", tenantScopeRef.current),
+              JSON.stringify(next)
+            );
+          } catch {}
+          return next;
+        });
+
+        setLastSyncedAt(
+          new Date().toLocaleTimeString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
+
+        if (orders.length > 0) {
+          setAutoSyncToast(
+            `Ting! Vừa nhận +${orders.length} đơn mới từ ${sourceType === "GROUP" ? "Group" : "Facebook"} "${sourceName}" & ghim lên Bản đồ 3D!`
+          );
+        } else {
+          setAutoSyncToast(
+            `Đã quét ${fresh.length} bình luận từ "${sourceName}" (chưa thấy bình luận đặt món mới).`
+          );
+        }
+
+        reply({
+          ok: true,
+          createdOrders: orders.length,
+          newComments: fresh.length,
+          skippedDuplicates: Number(data.skippedDuplicates ?? 0),
+          menuCount: Array.isArray(data.postContext?.menu) ? data.postContext.menu.length : 0,
+          maskedPhones: phoneCount,
+          maskedRooms: roomCount,
+        });
+      } catch (err) {
+        reply({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    };
+
+    window.addEventListener("message", handleExtensionMessage);
+    return () => window.removeEventListener("message", handleExtensionMessage);
+    // handleOrdersParsed chỉ dùng setState ổn định
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, rememberBatchSource]);
+
   // Quay về dữ liệu demo ban đầu (chỉ dùng cho chế độ Demo)
   const handleResetDemo = async () => {
     const res = await fetch("/api/orders", {
@@ -962,10 +1179,12 @@ export default function TinTingAppPage() {
     setUnmatchedTransactions([]);
     setParsedCommentIds({});
     setBatchSources({});
+    setSyncedGroupPosts([]);
     setActiveBatchId(ALL_BATCHES);
     try {
       window.localStorage.removeItem(storageKey("batchSources", "demo"));
       window.localStorage.removeItem(storageKey("parsedComments", "demo"));
+      window.localStorage.removeItem(storageKey("groupPosts", "demo"));
     } catch {}
   };
 
@@ -976,6 +1195,7 @@ export default function TinTingAppPage() {
     setCustomerFlags([]);
     setUnmatchedTransactions([]);
     setLivePosts([]);
+    setSyncedGroupPosts([]);
     setBatchSources({});
     setParsedCommentIds({});
     setConnectNotice(null);
@@ -1004,6 +1224,19 @@ export default function TinTingAppPage() {
     return <div className="min-h-screen bg-[#FBF7F9]" />;
   }
 
+  const groupGuideModal = (
+    <GroupSyncGuideModal
+      open={groupGuideOpen}
+      onClose={() => setGroupGuideOpen(false)}
+      extensionVersion={extensionVersion}
+      onUsePasteFallback={() => {
+        setFlowStep(null);
+        setActiveTab("CONDO");
+        setOpenPasteSignal((n) => n + 1);
+      }}
+    />
+  );
+
   if (flowStep) {
     const skip = (
       <button
@@ -1018,61 +1251,68 @@ export default function TinTingAppPage() {
       </button>
     );
     return (
-      <OnboardingLayout step={flowStep} aside={flowStep === "PROCESS" ? undefined : skip}>
-        {flowStep === "LOGIN" && (
-          <LoginStep
-            liveAvailable={liveFacebook}
-            notice={connectNotice}
-            onLoggedIn={handleLoggedIn}
-            onTryDemo={handleTryDemo}
-          />
-        )}
-        {flowStep === "CONNECT" && (
-          <ConnectStep
-            connections={session?.connections ?? []}
-            liveAvailable={liveFacebook}
-            notice={connectNotice}
-            onConnected={(connection) => {
-              if (!session) return;
-              updateSession({
-                ...session,
-                connections: [
-                  ...session.connections.filter((c) => c.platform !== connection.platform),
-                  connection,
-                ],
-              });
-              setConnectNotice(null);
-              setFlowStep("IMPORT");
-            }}
-            onContinue={() => setFlowStep("IMPORT")}
-          />
-        )}
-        {flowStep === "IMPORT" && facebookConnection && (
-          <ImportStep
-            connection={facebookConnection}
-            imported={importedPosts}
-            onPostsLoaded={handlePostsLoaded}
-            onGoToWorkspace={() => setFlowStep(null)}
-            onImport={(posts) => {
-              setImportQueue(posts);
-              setFlowStep("PROCESS");
-            }}
-          />
-        )}
-        {flowStep === "PROCESS" && (
-          <ProcessStep
-            posts={importQueue}
-            runImport={runPostImport}
-            onFinish={(firstBatchId) => {
-              setFlowStep(null);
-              setActiveTab("CONDO");
-              setActiveBatchId(
-                importQueue.length === 1 && firstBatchId ? firstBatchId : ALL_BATCHES
-              );
-            }}
-          />
-        )}
-      </OnboardingLayout>
+      <>
+        <OnboardingLayout step={flowStep} aside={flowStep === "PROCESS" ? undefined : skip}>
+          {flowStep === "LOGIN" && (
+            <LoginStep
+              liveAvailable={liveFacebook}
+              notice={connectNotice}
+              extensionVersion={extensionVersion}
+              onLoggedIn={handleLoggedIn}
+              onTryDemo={handleTryDemo}
+              onOpenGroupGuide={() => setGroupGuideOpen(true)}
+            />
+          )}
+          {flowStep === "CONNECT" && (
+            <ConnectStep
+              connections={session?.connections ?? []}
+              liveAvailable={liveFacebook}
+              notice={connectNotice}
+              extensionVersion={extensionVersion}
+              onConnected={(connection) => {
+                if (!session) return;
+                updateSession({
+                  ...session,
+                  connections: [
+                    ...session.connections.filter((c) => c.platform !== connection.platform),
+                    connection,
+                  ],
+                });
+                setConnectNotice(null);
+                setFlowStep("IMPORT");
+              }}
+              onContinue={() => setFlowStep("IMPORT")}
+              onOpenGroupGuide={() => setGroupGuideOpen(true)}
+            />
+          )}
+          {flowStep === "IMPORT" && facebookConnection && (
+            <ImportStep
+              connection={facebookConnection}
+              imported={importedPosts}
+              onPostsLoaded={handlePostsLoaded}
+              onGoToWorkspace={() => setFlowStep(null)}
+              onImport={(posts) => {
+                setImportQueue(posts);
+                setFlowStep("PROCESS");
+              }}
+            />
+          )}
+          {flowStep === "PROCESS" && (
+            <ProcessStep
+              posts={importQueue}
+              runImport={runPostImport}
+              onFinish={(firstBatchId) => {
+                setFlowStep(null);
+                setActiveTab("CONDO");
+                setActiveBatchId(
+                  importQueue.length === 1 && firstBatchId ? firstBatchId : ALL_BATCHES
+                );
+              }}
+            />
+          )}
+        </OnboardingLayout>
+        {groupGuideModal}
+      </>
     );
   }
 
@@ -1310,6 +1550,9 @@ export default function TinTingAppPage() {
             watchedPostCount={watchedLivePosts.length}
             liveSyncing={autoSyncing}
             lastSyncedAt={lastSyncedAt}
+            extensionVersion={extensionVersion}
+            onOpenGroupGuide={() => setGroupGuideOpen(true)}
+            openPasteSignal={openPasteSignal}
             unmatchedTransactions={unmatchedTransactions}
             bankConfig={bankConfig}
             onBankConfigChange={setBankConfig}
@@ -1336,7 +1579,10 @@ export default function TinTingAppPage() {
             lastSyncedAt={lastSyncedAt}
             onToggleAutoSync={() => setAutoSyncEnabled((v) => !v)}
             livePosts={livePosts}
+            syncedGroupPosts={syncedGroupPosts}
             liveOrderCounts={liveOrderCounts}
+            extensionVersion={extensionVersion}
+            onOpenGroupGuide={() => setGroupGuideOpen(true)}
             onImportLivePosts={() =>
               setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
             }
@@ -1426,6 +1672,7 @@ export default function TinTingAppPage() {
           </div>
         </div>
       </footer>
+      {groupGuideModal}
     </div>
   );
 }
