@@ -52,19 +52,39 @@ export async function POST(request: NextRequest) {
           : undefined;
     const unmatchedSellerId = preferredSellerId ?? DEMO_SELLER_ID;
 
-    // Normalize SePay / Casso / Demo payload fields
+    // Chuẩn hóa payload MoMo Business IPN / SePay / Casso / payOS / Demo
+    if (typeof body.resultCode === "number" && body.resultCode !== 0) {
+      return NextResponse.json({
+        ok: true,
+        matched: false,
+        provider: "MOMO",
+        message: `Giao dịch MoMo chưa thành công (resultCode=${body.resultCode})`,
+      });
+    }
+
     const amount = Number(body.transferAmount ?? body.amount ?? 0);
     const description = String(
-      body.content ?? body.description ?? body.memo ?? ""
+      body.orderInfo ?? body.content ?? body.description ?? body.memo ?? ""
     );
     const senderName = String(
-      body.senderName ?? body.counterAccountName ?? "NGUOI CHUYEN KHOAN"
+      body.senderName ??
+        body.counterAccountName ??
+        (body.partnerCode ? "KHACH VI MOMO" : "NGUOI CHUYEN KHOAN")
     );
+    const isMoMoIpn = Boolean(body.partnerCode || body.transId || body.payType);
     const provider: PaymentTransaction["provider"] =
-      body.provider ?? (body.transferAmount ? "SEPAY" : body.tid ? "CASSO" : "DEMO");
+      body.provider ??
+      (isMoMoIpn
+        ? "MOMO"
+        : body.transferAmount
+          ? "SEPAY"
+          : body.tid
+            ? "CASSO"
+            : "DEMO");
     const gatewayTransactionId = String(
       body.gateway_transaction_id ??
         body.gatewayTransactionId ??
+        body.transId ??
         body.referenceCode ??
         body.tid ??
         body.txId ??

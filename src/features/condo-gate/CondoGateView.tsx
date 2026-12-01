@@ -456,7 +456,7 @@ export function CondoGateView({
         null,
         amount,
         "LE THI MINH",
-        "SEPAY",
+        bankConfig.provider,
         "LE THI MINH CHUYEN TIEN COM TRUA"
       );
       if (data.ok && data.transaction) {
@@ -491,7 +491,7 @@ export function CondoGateView({
         order,
         order.totalAmount - order.paidAmount,
         sender,
-        "SEPAY"
+        bankConfig.provider
       );
       if (data.ok && data.order) {
         onOrderUpdated(data.order);
@@ -655,9 +655,19 @@ export function CondoGateView({
               </span>
             }
             onClick={() => setBankModalOpen(true)}
-            title={bankConfig.connected ? `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})` : "Chưa nối ngân hàng"}
+            title={
+              bankConfig.connected
+                ? bankConfig.provider === "MOMO"
+                  ? `Đã nối Ví MoMo (${bankConfig.accountNo})`
+                  : `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})`
+                : "Liên kết Ví MoMo hoặc Ngân hàng"
+            }
           >
-            {bankConfig.connected ? bankConfig.provider : "Nối ngân hàng"}
+            {bankConfig.connected
+              ? bankConfig.provider === "MOMO"
+                ? "Ví MoMo"
+                : bankConfig.provider
+              : "Nối MoMo / NH"}
           </Button>
           <Button
             variant="primary"
@@ -1049,7 +1059,9 @@ export function CondoGateView({
         onSave={(cfg) => {
           onBankConfigChange(cfg);
           showToast(
-            `Đã kết nối ${cfg.provider} (${cfg.bankCode} ${cfg.accountNo}) — tiền về sẽ tự khớp`
+            cfg.provider === "MOMO"
+              ? `Đã liên kết Ví MoMo (${cfg.accountNo}) — tiền về sẽ tự khớp`
+              : `Đã liên kết ${cfg.provider} (${cfg.bankCode} ${cfg.accountNo}) — tiền về sẽ tự khớp`
           );
         }}
         onClose={() => setBankModalOpen(false)}

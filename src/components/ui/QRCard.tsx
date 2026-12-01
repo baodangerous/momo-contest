@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { Check, Copy, QrCode } from "lucide-react";
-import { buildVietQRUrl, formatVND } from "@/lib/core-engine";
+import { buildMoMoQRUrl, buildVietQRUrl, formatVND } from "@/lib/core-engine";
 
 interface QRCardProps {
+  provider?: "MOMO" | "SEPAY" | "CASSO" | "PAYOS";
   bankCode: string;
   accountNo: string;
   accountName: string;
@@ -14,6 +15,7 @@ interface QRCardProps {
 }
 
 export function QRCard({
+  provider,
   bankCode,
   accountNo,
   accountName,
@@ -24,14 +26,11 @@ export function QRCard({
   const [copied, setCopied] = useState(false);
   const [imgError, setImgError] = useState(false);
 
+  const isMoMo = provider === "MOMO" || bankCode.toUpperCase() === "MOMO";
   const memo = `TINTING ${orderCode.replace("#", "")}`;
-  const qrUrl = buildVietQRUrl({
-    bankCode,
-    accountNo,
-    accountName,
-    amount,
-    orderCode,
-  });
+  const qrUrl = isMoMo
+    ? buildMoMoQRUrl({ accountNo, accountName, amount, orderCode })
+    : buildVietQRUrl({ bankCode, accountNo, accountName, amount, orderCode });
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(memo);
@@ -40,24 +39,40 @@ export function QRCard({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-xs">
+    <div
+      className={`rounded-2xl border bg-white p-4 text-center shadow-xs ${
+        isMoMo ? "border-pink-200" : "border-slate-200"
+      }`}
+    >
       <div className="mb-2 flex items-center justify-between text-xs">
-        <span className="font-bold text-[#A50064]">VietQR Động</span>
+        <span
+          className={`inline-flex items-center gap-1.5 font-extrabold ${
+            isMoMo ? "text-[#A50064]" : "text-[#A50064]"
+          }`}
+        >
+          {isMoMo ? (
+            <span className="rounded-md bg-[#A50064] px-2 py-0.5 text-[10px] font-extrabold text-white">
+              MoMo QR
+            </span>
+          ) : (
+            "VietQR Động"
+          )}
+        </span>
         <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono font-bold text-[#111827]">
           {orderCode}
         </span>
       </div>
 
       <div
-        className={`mx-auto flex items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-[#F8FAFC] ${
-          compact ? "h-44 w-44" : "h-56 w-56"
-        }`}
+        className={`mx-auto flex items-center justify-center overflow-hidden rounded-xl border bg-[#F8FAFC] ${
+          isMoMo ? "border-pink-100 bg-white" : "border-slate-100"
+        } ${compact ? "h-44 w-44" : "h-56 w-56"}`}
       >
         {!imgError ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={qrUrl}
-            alt={`VietQR ${orderCode}`}
+            alt={isMoMo ? `QR MoMo ${orderCode}` : `VietQR ${orderCode}`}
             className="h-full w-full object-contain"
             onError={() => setImgError(true)}
           />
@@ -74,12 +89,12 @@ export function QRCard({
           {formatVND(amount)}
         </div>
         <div className="text-xs text-[#6B7280]">
-          {bankCode} • {accountNo} • {accountName}
+          {isMoMo ? "Ví MoMo" : bankCode} • {accountNo} • {accountName}
         </div>
         <button
           type="button"
           onClick={handleCopy}
-          className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-mono font-semibold text-[#111827] hover:bg-slate-200 transition cursor-pointer"
+          className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 font-mono text-xs font-semibold text-[#111827] transition hover:bg-slate-200 cursor-pointer"
         >
           <span>ND: {memo}</span>
           {copied ? (
@@ -92,4 +107,3 @@ export function QRCard({
     </div>
   );
 }
-

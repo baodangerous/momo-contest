@@ -24,6 +24,7 @@ export function SendQRModal({ order, bankConfig, onClose }: SendQRModalProps) {
   if (!order) return null;
 
   const isRisky = order.sellerId === RISKY_SELLER.id;
+  const provider = !isRisky && bankConfig?.provider ? bankConfig.provider : "MOMO";
   const bankCode = !isRisky && bankConfig?.bankCode ? bankConfig.bankCode : TRUSTED_SELLER.bankCode;
   const accountNo =
     !isRisky && bankConfig?.accountNo ? bankConfig.accountNo : TRUSTED_SELLER.accountNo;
@@ -33,11 +34,13 @@ export function SendQRModal({ order, bankConfig, onClose }: SendQRModalProps) {
   const message = buildPaymentQRMessage(order, amount);
 
   const downloadUrl = `/api/qr?${new URLSearchParams({
+    provider,
     bank: bankCode,
     acc: accountNo,
     name: accountName,
     amount: String(amount),
     code: order.orderCode,
+    download: "1",
   }).toString()}`;
 
   const fileBase = `QR-${order.orderCode.replace(/[^A-Za-z0-9-]/g, "")}`;
@@ -137,6 +140,7 @@ export function SendQRModal({ order, bankConfig, onClose }: SendQRModalProps) {
         </div>
 
         <QRCard
+          provider={provider}
           bankCode={bankCode}
           accountNo={accountNo}
           accountName={accountName}

@@ -905,7 +905,7 @@ function PaymentDonut({
 }) {
   const total = bank + cash + uncollected;
   const parts = [
-    { key: "bank", label: "Chuyển khoản (VietQR)", value: bank, color: COLOR.bank },
+    { key: "bank", label: "MoMo / VietQR", value: bank, color: COLOR.bank },
     { key: "cash", label: "Tiền mặt", value: cash, color: COLOR.cash },
     { key: "none", label: "Chưa thu", value: uncollected, color: COLOR.neutral },
   ];

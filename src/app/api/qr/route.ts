@@ -1,20 +1,64 @@
 import { NextResponse } from "next/server";
-import { buildVietQRUrl } from "@/lib/core-engine";
+import QRCode from "qrcode";
+import { buildMoMoQRPayload, buildVietQRUrl } from "@/lib/core-engine";
 
 /**
- * Tải ảnh VietQR về máy (img.vietqr.io không cho trình duyệt tải trực tiếp vì CORS).
- * Chỉ dựng link VietQR từ tham số, không phải proxy mở cho URL tùy ý.
+ * Tạo / tải ảnh QR động:
+ * - MoMo (`provider=MOMO` hoặc `bank=MOMO`): render trực tiếp QR SVG chuẩn MoMo (`2|99|...`) quét được ngay trên app MoMo.
+ * - Ngân hàng (`MB`, `VCB`, `TCB`...): tải ảnh VietQR chuẩn Napas về máy (tránh lỗi CORS từ img.vietqr.io).
  */
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
-  const bankCode = (p.get("bank") ?? "").slice(0, 20);
-  const accountNo = (p.get("acc") ?? "").slice(0, 30);
+  const provider = (p.get("provider") ?? "").toUpperCase();
+  const bankCode = (p.get("bank") ?? "").toUpperCase().slice(0, 20);
+  const accountNo = (p.get("acc") ?? "").replace(/\s+/g, "").slice(0, 30);
   const accountName = (p.get("name") ?? "").slice(0, 60);
   const orderCode = (p.get("code") ?? "").slice(0, 20);
   const amount = Number(p.get("amount") ?? 0);
 
-  if (!/^[A-Za-z0-9]+$/.test(bankCode) || !/^\d{4,30}$/.test(accountNo) || !orderCode || !Number.isFinite(amount)) {
+  if (
+    !orderCode ||
+    !Number.isFinite(amount) ||
+    !/^\d{4,30}$/.test(accountNo)
+  ) {
     return NextResponse.json({ error: "Thiếu thông tin QR" }, { status: 400 });
+  }
+
+  const fileNameBase = `QR-${orderCode.replace(/[^A-Za-z0-9-]/g, "")}`;
+
+  // 1. Tạo QR MoMo chuẩn quét trực tiếp trên app MoMo
+  if (provider === "MOMO" || bankCode === "MOMO") {
+    const payload = buildMoMoQRPayload({
+      accountNo,
+      accountName: accountName || "TIN TING",
+      amount,
+      orderCode,
+    });
+    const svg = await QRCode.toString(payload, {
+      type: "svg",
+      width: 480,
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: {
+        dark: "#A50064",
+        light: "#FFFFFF",
+      },
+    });
+    const isDownload = p.get("download") === "1";
+    return new NextResponse(svg, {
+      headers: {
+        "Content-Type": "image/svg+xml; charset=utf-8",
+        ...(isDownload
+          ? { "Content-Disposition": `attachment; filename="${fileNameBase}-MoMo.svg"` }
+          : {}),
+        "Cache-Control": "private, max-age=300",
+      },
+    });
+  }
+
+  // 2. VietQR Ngân hàng chuẩn Napas
+  if (!/^[A-Za-z0-9]+$/.test(bankCode)) {
+    return NextResponse.json({ error: "Thiếu mã ngân hàng" }, { status: 400 });
   }
 
   const url = buildVietQRUrl({ bankCode, accountNo, accountName, amount, orderCode });
@@ -25,12 +69,11 @@ export async function GET(req: Request) {
 
   const contentType = upstream.headers.get("content-type") ?? "image/png";
   const ext = contentType.includes("svg") ? "svg" : contentType.includes("jpeg") ? "jpg" : "png";
-  const fileName = `QR-${orderCode.replace(/[^A-Za-z0-9-]/g, "")}.${ext}`;
 
   return new NextResponse(await upstream.arrayBuffer(), {
     headers: {
       "Content-Type": contentType,
-      "Content-Disposition": `attachment; filename="${fileName}"`,
+      "Content-Disposition": `attachment; filename="${fileNameBase}.${ext}"`,
       "Cache-Control": "private, max-age=300",
     },
   });

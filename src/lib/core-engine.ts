@@ -100,6 +100,46 @@ export function buildVietQRUrl({
   return `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(accountNo)}-compact2.png?${params.toString()}`;
 }
 
+/**
+ * Chuẩn mã QR chuyển tiền Ví MoMo (quét trực tiếp bằng app MoMo sẽ điền sẵn SĐT nhận, số tiền và nội dung mã đơn).
+ */
+export function buildMoMoQRPayload({
+  accountNo,
+  accountName,
+  amount,
+  orderCode,
+  extraNote,
+}: Omit<VietQRParams, "bankCode">): string {
+  const cleanPhone = accountNo.replace(/\D/g, "");
+  const cleanName = accountName.replace(/\|/g, " ").trim();
+  const cleanCode = orderCode.replace("#", "").replace(/\|/g, "");
+  const memo = extraNote
+    ? `TINTING ${cleanCode} ${extraNote.replace(/\|/g, " ")}`
+    : `TINTING ${cleanCode}`;
+  const roundedAmount = Math.max(0, Math.round(amount));
+  return `2|99|${cleanPhone}|${cleanName}||0|0|${roundedAmount}|${memo}|transfer_myqr`;
+}
+
+/**
+ * URL ảnh QR MoMo động được render trực tiếp tại /api/qr (không phụ thuộc CDN bên thứ 3).
+ */
+export function buildMoMoQRUrl({
+  accountNo,
+  accountName,
+  amount,
+  orderCode,
+}: Omit<VietQRParams, "bankCode">): string {
+  const params = new URLSearchParams({
+    provider: "MOMO",
+    bank: "MOMO",
+    acc: accountNo.replace(/\D/g, ""),
+    name: accountName,
+    amount: String(Math.max(0, Math.round(amount))),
+    code: orderCode,
+  });
+  return `/api/qr?${params.toString()}`;
+}
+
 export interface ReconciliationResult {
   matchStatus: MatchStatus;
   diffAmount: number; // positive = overpaid, negative = shortfall, 0 = exact
