@@ -11,9 +11,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
-import { SparkleField } from "@/components/ui/SparkleField";
 import { TinTingLogo } from "@/components/ui/TinTingLogo";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
 import {
@@ -71,14 +69,14 @@ const TABS: Array<{
 }> = [
   {
     id: "MAP",
-    label: "Bản đồ giao",
+    label: "Bản đồ",
     shortLabel: "Bản đồ",
     roleHint: "SELLER",
     icon: <MapIcon className="h-4 w-4" />,
   },
   {
     id: "CONDO",
-    label: "Bếp & Đơn hàng",
+    label: "Đơn hàng",
     shortLabel: "Đơn hàng",
     roleHint: "SELLER",
     icon: <Building2 className="h-4 w-4" />,
@@ -92,14 +90,14 @@ const TABS: Array<{
   },
   {
     id: "ANALYTICS",
-    label: "Báo cáo cuối ngày",
+    label: "Báo cáo",
     shortLabel: "Báo cáo",
     roleHint: "SELLER",
     icon: <BarChart3 className="h-4 w-4" />,
   },
   {
     id: "CUSTOMER",
-    label: "Góc Khách mua",
+    label: "Khách mua",
     shortLabel: "Khách mua",
     roleHint: "BUYER",
     icon: <QrCode className="h-4 w-4" />,
@@ -146,6 +144,7 @@ export default function TinTingAppPage() {
   });
   const [customerFlags, setCustomerFlags] = useState<CustomerFlag[]>([]);
   const [realtimeLive, setRealtimeLive] = useState(false);
+  const [ordersHydratedScope, setOrdersHydratedScope] = useState<string | null>(null);
 
   // Luồng đăng nhập thật (Facebook OAuth Fanpage) tách biệt với chế độ Demo
   const [hydrated, setHydrated] = useState(false);
@@ -452,10 +451,26 @@ export default function TinTingAppPage() {
         setUnmatchedTransactions(
           Array.isArray(data.unmatchedTransactions) ? data.unmatchedTransactions : []
         );
+        setOrdersHydratedScope(tenantStorageScope);
       })
       .catch(() => {
         if (cancelled) return;
-        setCondoOrders(isLiveMode ? [] : INITIAL_DEMO_CONDO_ORDERS);
+        if (isLiveMode) {
+          try {
+            const cachedRaw = window.localStorage.getItem(localOrdersKey);
+            const cached = cachedRaw ? (JSON.parse(cachedRaw) as Order[]) : [];
+            setCondoOrders(
+              Array.isArray(cached)
+                ? withDeliveryContacts(cached.filter((o) => o.batchId !== "demo"))
+                : []
+            );
+          } catch {
+            setCondoOrders([]);
+          }
+        } else {
+          setCondoOrders(INITIAL_DEMO_CONDO_ORDERS);
+        }
+        setOrdersHydratedScope(tenantStorageScope);
       });
 
     fetch(`/api/customers?mode=${apiMode}`, { cache: "no-store" })
@@ -511,9 +526,9 @@ export default function TinTingAppPage() {
     [condoOrders, isLiveMode]
   );
 
-  // Lưu bản đệm đơn hàng LIVE theo từng tài khoản Facebook (bỏ ảnh base64 nặng) để chống mất đơn khi F5 trên Vercel serverless
+  // Lưu bản đệm đơn hàng LIVE theo từng tài khoản (chỉ ghi SAU khi đã nạp xong để F5 không ghi đè rỗng!)
   useEffect(() => {
-    if (!hydrated || !isLiveMode) return;
+    if (!hydrated || !isLiveMode || ordersHydratedScope !== tenantStorageScope) return;
     try {
       const compact = visibleOrders.map(({ sourceImage: _img, ...rest }) => rest);
       window.localStorage.setItem(
@@ -521,7 +536,7 @@ export default function TinTingAppPage() {
         JSON.stringify(compact)
       );
     } catch {}
-  }, [visibleOrders, hydrated, isLiveMode, tenantStorageScope]);
+  }, [visibleOrders, hydrated, isLiveMode, ordersHydratedScope, tenantStorageScope]);
 
   // Bóc đơn mới thì cộng thêm vào danh sách, không trùng ID
   const handleOrdersParsed = (parsed: Order[], batch: OrderBatch) => {
@@ -984,9 +999,7 @@ export default function TinTingAppPage() {
       setConnectNotice(null);
       setFlowStep(null);
       setActiveTab("CONDO");
-      setAutoSyncToast(
-        `Chào mừng "${user.shopName}"! Hãy dán bài Group/bình luận hoặc bật Extension để lên đơn ngay.`
-      );
+      setAutoSyncToast(`Đã vào "${user.shopName}" — sẵn sàng nhận đơn!`);
     },
     [updateSession]
   );
@@ -1445,12 +1458,12 @@ export default function TinTingAppPage() {
               />
               <span className="hidden sm:inline">
                 {bankConfig.connected || realtimeLive
-                  ? "Tự động báo tiền về"
+                  ? "Báo tiền tự động"
                   : hasLiveFanpage
-                    ? "Facebook LIVE"
+                    ? "Fanpage LIVE"
                     : isLiveMode
-                      ? "Quán của bạn · LIVE"
-                      : "Chế độ Demo"}
+                      ? "LIVE"
+                      : "Demo"}
               </span>
             </span>
           </div>
@@ -1477,51 +1490,8 @@ export default function TinTingAppPage() {
         </div>
       </nav>
 
-      {/* Full-Bleed Neon Glassmorphism Hero Banner */}
-      <section className="bg-techday-hero relative w-full overflow-hidden text-white shadow-md">
-        <SparkleField count={32} seed={2026} />
-        <div
-          aria-hidden
-          className="bg-dot-grid pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black_20%,transparent_75%)]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-[3.5rem] border border-white/12 rotate-12"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-12 -top-12 h-60 w-60 rounded-[2.5rem] border border-[#5CA9FB]/30 rotate-12"
-        />
-
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5 sm:py-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="flex items-center gap-3">
-              <TinTingLogo variant="white" size="lg" showWordmark={false} />
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-                Tin <span className="text-[#6FA0FF]">Ting</span>
-              </h1>
-            </div>
-            <span className="badge-techday-glow inline-block rounded-full px-4 py-1 text-xs sm:text-sm font-bold shadow-xs">
-              Comment thành đơn · Tiền về tự khớp
-            </span>
-          </div>
-
-          <div className="hidden items-center gap-4 sm:flex">
-            <div className="hidden overflow-hidden rounded-2xl border border-white/25 shadow-lg lg:block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/cover-hero.jpg"
-                alt="Tin Ting — Trợ lý bán đồ ăn & đối soát thanh toán"
-                className="h-20 w-36 object-cover"
-              />
-            </div>
-            <KeycapPair compact />
-          </div>
-        </div>
-      </section>
-
       {/* Clean Main Workspace */}
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-10">
         {hasLiveFanpage && liveSyncWarning && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-xs">
             <div className="flex items-start gap-2.5 min-w-0">
@@ -1691,47 +1661,23 @@ export default function TinTingAppPage() {
         )}
       </main>
 
-      {/* Dark Wine Footer Band */}
-      <footer className="mt-auto bg-[#2B0218] text-pink-100/80 border-t border-pink-900/60">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+      {/* Minimal Clean Footer */}
+      <footer className="mt-auto border-t border-slate-200/80 bg-white/80">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#6B7280]">
+          <div className="flex items-center gap-2 font-semibold text-[#1A0512]">
             <TinTingLogo variant="badge" size="sm" showWordmark={false} />
-            <div>
-              <div className="text-sm font-extrabold tracking-tight text-white">
-                Tin <span className="text-[#6FA0FF]">Ting</span>
-              </div>
-              <div className="text-[11px] text-pink-200/70">
-                Phát triển bởi Đội Frozen III — Nguyễn Lê Bảo Đăng &amp; Lê Diễm Quỳnh Như
-              </div>
-            </div>
+            <span>Tin Ting</span>
+            <span className="font-normal text-[#9CA3AF]">· Đội Frozen III</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-pink-200/80">
-            <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
-              Tên, SĐT &amp; số phòng khách được ẩn an toàn
-            </span>
-            <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
-              Địa chỉ tự xóa sau khi giao
-            </span>
-            <span className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10">
-              Hỗ trợ SePay · Casso · payOS
-            </span>
-            <a
-              href="/privacy"
-              className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10 hover:text-white underline-offset-2 hover:underline"
-            >
+          <div className="flex items-center gap-4 font-medium">
+            <a href="/privacy" className="hover:text-[#A50064]">
               Quyền riêng tư
             </a>
-            <a
-              href="/terms"
-              className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10 hover:text-white underline-offset-2 hover:underline"
-            >
+            <a href="/terms" className="hover:text-[#A50064]">
               Điều khoản
             </a>
-            <a
-              href="/data-deletion"
-              className="rounded-md bg-white/8 px-2.5 py-1 border border-white/10 hover:text-white underline-offset-2 hover:underline"
-            >
+            <a href="/data-deletion" className="hover:text-[#A50064]">
               Xóa dữ liệu
             </a>
           </div>

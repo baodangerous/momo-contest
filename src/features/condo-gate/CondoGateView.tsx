@@ -641,28 +641,6 @@ export function CondoGateView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {onOpenGroupGuide && (
-            <Button
-              variant="outline"
-              size="md"
-              icon={
-                <span className="relative">
-                  <Users className="h-4 w-4 text-[#7E22CE]" />
-                  {extensionVersion && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
-                  )}
-                </span>
-              }
-              onClick={onOpenGroupGuide}
-              title={
-                extensionVersion
-                  ? `Tin Ting Extension v${extensionVersion} đã kết nối — sẵn sàng đồng bộ Group Facebook`
-                  : "Đồng bộ bài đăng trên Group Facebook theo thời gian thực"
-              }
-            >
-              {extensionVersion ? "Group LIVE" : "Group Facebook"}
-            </Button>
-          )}
           <Button
             variant="outline"
             size="md"
@@ -743,16 +721,12 @@ export function CondoGateView({
         </div>
       )}
 
-      {/* Trạng thái trống rõ ràng cho tài khoản thật (không trộn dữ liệu mẫu) */}
+      {/* Trạng thái trống gọn nhẹ cho tài khoản thật */}
       {isLiveMode && orders.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-pink-200 bg-white px-5 py-7 text-center space-y-3">
-          <div className="text-sm font-extrabold text-[#1A0512]">
-            Quán của bạn đã sẵn sàng nhận đơn!
-          </div>
-          <p className="mx-auto max-w-lg text-xs leading-relaxed text-[#6B7280]">
-            Dữ liệu hoàn toàn riêng tư và tách biệt khỏi bản Demo. Bạn có thể dán ngay bài bán hàng
-            + bình luận từ Group Facebook/Zalo, dùng Extension đồng bộ Group real-time, hoặc nối
-            thêm Fanpage Facebook.
+        <div className="rounded-2xl border border-dashed border-pink-200 bg-white px-5 py-8 text-center space-y-3">
+          <div className="text-base font-extrabold text-[#1A0512]">Chưa có đơn hàng</div>
+          <p className="mx-auto max-w-sm text-xs text-[#6B7280]">
+            Dán bình luận khách hoặc đồng bộ từ Facebook để bắt đầu.
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Button
@@ -761,21 +735,11 @@ export function CondoGateView({
               icon={<Plus className="h-4 w-4" />}
               onClick={() => setInputOpen(true)}
             >
-              Dán bài Group / bình luận ngay
+              Thêm đơn
             </Button>
-            {onOpenGroupGuide && (
-              <Button
-                size="md"
-                variant="outline"
-                icon={<Users className="h-4 w-4 text-[#7E22CE]" />}
-                onClick={onOpenGroupGuide}
-              >
-                Đồng bộ Group Real-Time
-              </Button>
-            )}
             {onImportFromFacebook && (
               <Button size="md" variant="outline" onClick={onImportFromFacebook}>
-                {hasLiveFanpage ? "Chọn bài từ Fanpage" : "Kết nối thêm Fanpage"}
+                {hasLiveFanpage ? "Chọn bài Fanpage" : "Nối Fanpage"}
               </Button>
             )}
           </div>
@@ -946,10 +910,13 @@ export function CondoGateView({
               })}
           </div>
         </div>
+        {(batchOrders.length >= 4 || hasExtraFilter) && (
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-3 py-2.5">
           <label className="relative flex min-w-[180px] flex-1 items-center">
             <Search className="pointer-events-none absolute left-2.5 h-4 w-4 text-[#9CA3AF]" />
             <input
+              id="tinting-order-search"
+              name="orderSearch"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -1013,6 +980,7 @@ export function CondoGateView({
             </button>
           )}
         </div>
+        )}
       </div>
 
       {isParsing ? (

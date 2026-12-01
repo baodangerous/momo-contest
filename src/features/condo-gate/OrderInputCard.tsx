@@ -7,10 +7,8 @@ import {
   ImageIcon,
   Mic,
   Paperclip,
-  Puzzle,
   ShieldCheck,
   Sparkles,
-  Users,
   Wand2,
   X,
 } from "lucide-react";
@@ -69,8 +67,6 @@ export function OrderInputCard({
   isParsing,
   onSubmit,
   onLoadDataset,
-  extensionVersion,
-  onOpenGroupGuide,
 }: OrderInputCardProps) {
   const [text, setText] = useState("");
   const [postContent, setPostContent] = useState("");
@@ -168,12 +164,10 @@ export function OrderInputCard({
     >
     <div role="dialog" aria-modal="true" aria-label="Thêm đơn từ comment" className="w-full max-w-2xl">
     <Card className="flex w-full flex-col shadow-xl">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-extrabold text-[#1A0512]">Thêm đơn từ comment</h3>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-base font-extrabold text-[#1A0512]">Thêm đơn mới</h3>
 
-        <div className="flex shrink-0 items-start gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
         <div className="relative" ref={menuRef}>
           <Button
             variant="outline"
@@ -260,41 +254,6 @@ export function OrderInputCard({
         </div>
       </div>
 
-      <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#4B5563]">
-        {[
-          "Dán nguyên bài Group + bình luận (hoặc tách riêng ngữ cảnh bài)",
-          "Bấm “Lên đơn”",
-          "Kiểm tra thẻ vàng, rồi gửi QR",
-        ].map((step, i) => (
-          <li key={step} className="inline-flex items-center gap-1.5">
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#A50064] text-[10px] font-bold text-white">
-              {i + 1}
-            </span>
-            {step}
-          </li>
-        ))}
-      </ol>
-
-      {onOpenGroupGuide && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-purple-50/70 px-3 py-2 text-[11px] text-purple-950">
-          <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Users className="h-3.5 w-3.5 text-[#7E22CE]" />
-            Bán trên Group Facebook? Có thể đọc tự động 1-click &amp; real-time bằng Extension!
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenGroupGuide();
-            }}
-            className="inline-flex items-center gap-1 font-extrabold text-[#7E22CE] hover:underline cursor-pointer"
-          >
-            <Puzzle className="h-3.5 w-3.5" />
-            {extensionVersion ? `Extension v${extensionVersion} LIVE` : "Cài Extension Group"}
-          </button>
-        </div>
-      )}
-
       <div className="mt-3">
         <button
           type="button"
@@ -303,21 +262,22 @@ export function OrderInputCard({
         >
           <FileText className="h-3.5 w-3.5" />
           {showPostContext
-            ? "Ẩn ô nội dung bài đăng / thực đơn"
+            ? "Ẩn thực đơn bài đăng"
             : postContent.trim()
-              ? "Đã dán ngữ cảnh bài đăng (bấm để sửa)"
-              : "+ Dán riêng nội dung bài đăng / thực đơn (tùy chọn)"}
+              ? "Đã thêm thực đơn bài đăng"
+              : "+ Thêm thực đơn riêng"}
         </button>
-        {showPostContext && (
-          <textarea
-            rows={4}
-            value={postContent}
-            onChange={(e) => setPostContent(e.target.value)}
-            placeholder="Dán nội dung bài bán hàng (thực đơn, giá món, khung giờ, khu vực giao...) để AI hiểu đúng ngữ cảnh và áp đúng đơn giá của quán."
-            className="mt-1.5 block w-full resize-none rounded-xl border border-pink-200 bg-pink-50/30 p-2.5 text-xs leading-relaxed text-[#1A0512] outline-none focus:border-[#A50064] focus:bg-white"
-          />
-        )}
       </div>
+
+      {showPostContext && (
+        <textarea
+          rows={3}
+          value={postContent}
+          onChange={(e) => setPostContent(e.target.value)}
+          placeholder="Dán thực đơn / giá món của bài viết (nếu tách riêng)..."
+          className="mt-2 block w-full resize-none rounded-xl border border-pink-200 bg-pink-50/30 p-2.5 text-xs leading-relaxed text-[#1A0512] outline-none focus:border-[#A50064] focus:bg-white"
+        />
+      )}
 
       <div
         className={`relative mt-2.5 flex-1 rounded-xl border bg-[#F8FAFC] transition ${
@@ -374,9 +334,7 @@ export function OrderInputCard({
           value={text}
           onChange={(e) => setText(e.target.value)}
           onPaste={handlePaste}
-          placeholder={
-            "Dán bình luận khách đặt món — HOẶC copy nguyên cả bài bán hàng Facebook + các bình luận dán thẳng vào đây, AI sẽ tự hiểu thực đơn/giá của bài và tách từng đơn.\n\nHoặc Ctrl+V để dán ảnh chụp, kéo thả file vào đây."
-          }
+          placeholder="Dán bài bán hàng + bình luận khách (hoặc Ctrl+V ảnh chụp)..."
           className="block h-full min-h-[120px] w-full resize-none bg-transparent p-3 text-xs leading-relaxed text-[#1A0512] outline-none"
         />
 

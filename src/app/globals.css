@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 :root {
   /* Core Brand — Tin Ting */
   --momo-dark: #4d042d;
@@ -28,10 +32,12 @@
 }
 
 body {
-  background: linear-gradient(180deg, #fff5fa 0%, #f8fafc 32%, #f4f7ff 100%);
+  background: linear-gradient(180deg, #fff6fa 0%, #f8fafc 30%, #f6f8fc 100%);
   color: var(--text-dark);
-  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Nền Hero Neon Glassmorphism */
