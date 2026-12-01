@@ -23,7 +23,7 @@
   let watchBusy = false;
   let skipAuthorReplies = true;
   let autoExpandPost = true;
-  let targetEndpoint = "https://momo-tin-ting.vercel.app";
+  let targetEndpoint = "https://tin-ting.vercel.app";
   let lastPostKey = "";
   let sentCommentIds = new Set();
   let totalOrdersCreated = 0;

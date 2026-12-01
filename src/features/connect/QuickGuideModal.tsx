@@ -37,20 +37,20 @@ const STEPS: GuideStep[] = [
   {
     icon: <Sparkles className="h-6 w-6" />,
     title: "Thêm đơn, AI lên đơn",
-    body: "Ở tab Đơn hàng, bấm “Thêm đơn”: dán bình luận, ảnh chụp nhóm chat hoặc file ghi âm. AI tách thành từng đơn có món, giá, điểm giao.",
+    body: "Bấm “Thêm đơn” (tab Đơn hàng, hoặc nút + trên điện thoại): dán bình luận, ảnh chụp nhóm chat hoặc file ghi âm. AI tách thành từng đơn có món, giá, điểm giao.",
     points: ["SĐT, số phòng của khách được che trước khi gửi AI.", "Món chưa rõ sẽ hiện màu vàng để bạn chọn nhanh."],
   },
   {
     icon: <QrCode className="h-6 w-6" />,
     title: "Thu tiền, tự khớp",
-    body: "Bấm “Gửi QR” để gửi mã chuyển khoản riêng cho từng đơn. Tiền về được tự khớp đúng đơn: Đã trả, Thiếu tiền hay Chưa rõ đơn.",
+    body: "Bấm “Gửi QR” để gửi QR MoMo (hoặc VietQR ngân hàng) có sẵn số tiền và mã đơn. Tiền về được tự khớp đúng đơn: Đã trả, Thiếu tiền hay Chưa rõ đơn.",
     points: ["“Nhắc tất cả” soạn sẵn tin nhắc khách chưa trả.", "Không tin ảnh chụp bill: chỉ đổi trạng thái khi tiền thật về."],
   },
   {
     icon: <Truck className="h-6 w-6" />,
     title: "Đi giao & hỏi trợ lý",
     body: "Tab Bản đồ gom đơn theo điểm giao, bấm “Tối ưu tuyến” để đi điểm gần trước. Lạc chỗ thì bấm “Về vị trí quán”.",
-    points: ["Bấm “Hỏi Tin Ting” ở góc phải: “Còn ai chưa trả?”, “Món nào bán chạy?”…"],
+    points: ["Bấm nút ✦ “Hỏi Tin Ting” ở góc phải: “Còn ai chưa trả?”, “Doanh thu 14 ngày thế nào?”…", "Trên điện thoại: thanh tab ở dưới đáy, nút + ở giữa để thêm đơn."],
   },
 ];
 

@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Tin Ting — Đồng bộ Group & Fanpage Facebook Real-Time",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tự động đọc bài đăng & bình luận từ Group Facebook, Fanpage hoặc trang cá nhân theo thời gian thực, che SĐT/phòng và đẩy thẳng về Tin Ting AI.",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
   "host_permissions": [
-    "https://momo-tin-ting.vercel.app/*",
+    "https://tin-ting.vercel.app/*",
     "https://*.vercel.app/*",
     "http://localhost:3000/*",
     "https://www.facebook.com/*",
@@ -18,7 +18,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://momo-tin-ting.vercel.app/*",
+        "https://tin-ting.vercel.app/*",
         "https://*.vercel.app/*",
         "http://localhost:3000/*"
       ],
