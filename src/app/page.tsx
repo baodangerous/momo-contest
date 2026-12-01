@@ -1776,6 +1776,8 @@ export default function TinTingAppPage() {
           session?.momoUser.shopName || (isLiveMode ? "Quán của bạn" : "Cơm Tấm Sườn Nướng Cô Lan")
         }
         isDemo={!isLiveMode}
+        apiMode={apiMode}
+        fallbackTransactions={unmatchedTransactions}
       />
       <KitchenLocationModal
         open={kitchenModal.open}

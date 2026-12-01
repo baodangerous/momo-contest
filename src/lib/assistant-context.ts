@@ -1,10 +1,21 @@
+import { computeAnalytics } from "@/lib/analytics";
 import { formatDeliveryTime, formatVND } from "@/lib/core-engine";
-import type { CustomerFlag, Order, OrderStatus } from "@/types/khop";
+import { maskPIIBeforeAI } from "@/lib/privacy";
+import type {
+  CustomerFlag,
+  MatchStatus,
+  Order,
+  OrderStatus,
+  PaymentTransaction,
+} from "@/types/khop";
 
 /**
  * Ngữ cảnh cho Trợ lý hỏi đáp.
- * Chỉ gồm thông tin kinh doanh (mã đơn, tên gọi khách, điểm giao, món, tiền, trạng thái, giờ giao).
+ * Chỉ gồm thông tin kinh doanh (mã đơn, tên gọi khách, điểm giao, món, tiền, trạng thái, giờ giao),
+ * giao dịch tiền về và doanh thu 14 ngày (cùng cách tính với tab Báo cáo).
  * KHÔNG đưa SĐT, số phòng, comment gốc hay ảnh của khách ra khỏi trình duyệt.
+ * Tên chủ tài khoản chuyển khoản được rút gọn (VD "L. M. KHOI"), nội dung chuyển khoản được che
+ * SĐT/số phòng và mọi dãy từ 9 chữ số (số tài khoản, số thẻ).
  */
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -16,6 +27,60 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   DELIVERED: "Đã giao",
   BOOMED: "Bom hàng",
 };
+
+const MATCH_LABEL: Record<MatchStatus, string> = {
+  EXACT: "khớp đủ",
+  SHORTFALL: "thiếu tiền",
+  OVERPAYMENT: "chuyển dư",
+  UNMATCHED: "chưa rõ đơn",
+};
+
+const PROVIDER_LABEL: Record<PaymentTransaction["provider"], string> = {
+  SEPAY: "SePay",
+  CASSO: "Casso",
+  PAYOS: "payOS",
+  MOMO: "MoMo",
+  DEMO: "giả lập",
+  CASH: "tiền mặt",
+};
+
+/** "LE MINH KHOI" → "L. M. KHOI": đủ để nhận ra khách, không gửi nguyên họ tên thật cho AI */
+export function shortenSenderName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return parts[0] ?? "";
+  return [...parts.slice(0, -1).map((p) => `${p[0]}.`), parts[parts.length - 1]].join(" ");
+}
+
+function stripAccents(text: string): string {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+}
+
+/**
+ * Nội dung chuyển khoản: che SĐT/số phòng, dãy từ 9 chữ số (số tài khoản, số thẻ),
+ * và rút gọn họ tên người chuyển nếu ngân hàng tự chèn vào nội dung ("LE THI MINH CHUYEN TIEN").
+ */
+function sanitizeMemo(memo: string, senderName: string): string {
+  let text = maskPIIBeforeAI(memo).maskedText.replace(/\d{9,}/g, "[SỐ_TK_ĐÃ_CHE]");
+  const words = stripAccents(senderName).trim().split(/\s+/).filter((w) => w.length > 0);
+  if (words.length >= 2) {
+    const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const pattern = new RegExp(`\\b${escaped.join("\\s+")}\\b`, "gi");
+    text = stripAccents(text).replace(pattern, shortenSenderName(senderName));
+  }
+  return text.slice(0, 80);
+}
+
+function timeLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+  });
+}
 
 /** Số liệu tính sẵn: dùng cho bộ trả lời dự phòng khi không gọi được AI */
 export interface AssistantFacts {
@@ -32,6 +97,20 @@ export interface AssistantFacts {
   topDishes: Array<{ name: string; qty: number; revenue: number }>;
   zones: Array<{ name: string; orders: number; portions: number; owed: number; earliest?: string }>;
   riskyCustomers: Array<{ name: string; boomCount: number }>;
+  revenueHistory: Array<{ date: string; collected: number; orders: number; isSample: boolean; isToday: boolean }>;
+  avgDailyRevenue: number;
+  historyIsSample: boolean;
+  transactions: Array<{
+    time: string;
+    amount: number;
+    provider: string;
+    sender: string;
+    match: string;
+    orderCode?: string;
+    diff: number;
+  }>;
+  unmatchedCount: number;
+  unmatchedAmount: number;
 }
 
 export interface AssistantContext {
@@ -39,15 +118,21 @@ export interface AssistantContext {
   facts: AssistantFacts;
 }
 
-const MAX_ORDER_LINES = 60;
+const MAX_ORDER_LINES = 50;
+const MAX_TX_LINES = 30;
 
 export function buildAssistantContext(params: {
   orders: Order[];
   customerFlags: CustomerFlag[];
   shopName: string;
   isDemo: boolean;
+  /** Toàn bộ giao dịch tiền về (mới nhất trước) */
+  transactions?: PaymentTransaction[];
 }): AssistantContext {
   const { orders, customerFlags, shopName, isDemo } = params;
+  const transactions = [...(params.transactions ?? [])].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
   const active = orders.filter((o) => o.status !== "BOOMED");
 
   let portions = 0;
@@ -89,6 +174,13 @@ export function buildAssistantContext(params: {
     }))
     .sort((a, b) => b.owed - a.owed);
 
+  // Doanh thu 14 ngày: dùng đúng cách tính của tab Báo cáo (bản Demo có 13 ngày trước là dữ liệu mẫu)
+  const analytics = computeAnalytics(orders, customerFlags, new Date(), {
+    includeSampleHistory: isDemo,
+  });
+  const historyIsSample = analytics.history.some((d) => d.isSample);
+  const unmatchedTx = transactions.filter((t) => t.matchStatus === "UNMATCHED" && !t.assignedOrderCode);
+
   const facts: AssistantFacts = {
     shopName,
     totalOrders: active.length,
@@ -118,6 +210,26 @@ export function buildAssistantContext(params: {
       .filter((f) => f.boomCount > 0)
       .map((f) => ({ name: f.displayName, boomCount: f.boomCount }))
       .sort((a, b) => b.boomCount - a.boomCount),
+    revenueHistory: analytics.history.map((d) => ({
+      date: d.date,
+      collected: d.collected,
+      orders: d.orders,
+      isSample: d.isSample,
+      isToday: d.isToday,
+    })),
+    avgDailyRevenue: analytics.avgDailyRevenue,
+    historyIsSample,
+    transactions: transactions.slice(0, MAX_TX_LINES).map((t) => ({
+      time: timeLabel(t.createdAt),
+      amount: t.amount,
+      provider: PROVIDER_LABEL[t.provider] ?? t.provider,
+      sender: shortenSenderName(t.senderName || ""),
+      match: t.assignedOrderCode ? `gán tay vào ${t.assignedOrderCode}` : MATCH_LABEL[t.matchStatus],
+      orderCode: t.assignedOrderCode ?? t.orderCode,
+      diff: t.diffAmount,
+    })),
+    unmatchedCount: unmatchedTx.length,
+    unmatchedAmount: unmatchedTx.reduce((s, t) => s + t.amount, 0),
   };
 
   const now = new Date();
@@ -153,6 +265,51 @@ export function buildAssistantContext(params: {
       "KHÁCH TỪNG BOM HÀNG: " +
         facts.riskyCustomers.map((c) => `${c.name} (${c.boomCount} lần)`).join("; ")
     );
+  }
+
+  // Doanh thu 14 ngày
+  const dayLabel = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  if (historyIsSample) {
+    lines.push(
+      `DOANH THU 14 NGÀY (đã thu theo ngày; các ngày ghi "mẫu" là DỮ LIỆU MẪU của bản Demo để minh họa xu hướng, không phải số thật; chỉ hôm nay là số thật): ` +
+        facts.revenueHistory
+          .map(
+            (d) =>
+              `${dayLabel(d.date)}${d.isToday ? " (hôm nay)" : ""}: ${formatVND(d.collected)}, ${d.orders} đơn${d.isSample ? " (mẫu)" : ""}`
+          )
+          .join("; ") +
+        `. Trung bình 13 ngày trước (mẫu): ${formatVND(facts.avgDailyRevenue)}/ngày.`
+    );
+  } else {
+    lines.push(
+      `DOANH THU THEO NGÀY: app chưa lưu lịch sử các ngày trước của quán này; chỉ có số hôm nay: đã thu ${formatVND(collected)}, ${facts.totalOrders} đơn. Nếu được hỏi về các ngày trước, trả lời là chưa có dữ liệu.`
+    );
+  }
+
+  // Giao dịch tiền về
+  if (transactions.length === 0) {
+    lines.push(
+      "GIAO DỊCH TIỀN VỀ: chưa ghi nhận giao dịch chuyển khoản nào qua webhook (tiền mặt được ghi trên từng đơn)."
+    );
+  } else {
+    lines.push(
+      `GIAO DỊCH TIỀN VỀ (mới nhất trước${transactions.length > MAX_TX_LINES ? `, hiển thị ${MAX_TX_LINES}/${transactions.length}` : ""}; ${facts.unmatchedCount} khoản chưa rõ đơn, tổng ${formatVND(facts.unmatchedAmount)}; tên người chuyển đã rút gọn):`
+    );
+    for (const t of transactions.slice(0, MAX_TX_LINES)) {
+      const parts = [
+        timeLabel(t.createdAt),
+        formatVND(t.amount),
+        PROVIDER_LABEL[t.provider] ?? t.provider,
+        `từ ${shortenSenderName(t.senderName || "") || "không rõ"}`,
+        `nội dung "${sanitizeMemo(t.description || "", t.senderName || "")}"`,
+        t.assignedOrderCode
+          ? `gán tay vào ${t.assignedOrderCode}`
+          : `${MATCH_LABEL[t.matchStatus]}${t.orderCode ? ` ${t.orderCode}` : ""}`,
+      ];
+      if (t.matchStatus === "SHORTFALL") parts.push(`thiếu ${formatVND(Math.abs(t.diffAmount))}`);
+      if (t.matchStatus === "OVERPAYMENT") parts.push(`dư ${formatVND(t.diffAmount)}`);
+      lines.push(parts.join(" | "));
+    }
   }
 
   const sorted = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt));

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, RotateCcw, Send, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useEscapeToClose } from "@/components/ui/useEscapeToClose";
 import { buildAssistantContext } from "@/lib/assistant-context";
-import type { CustomerFlag, Order } from "@/types/khop";
+import type { CustomerFlag, Order, PaymentTransaction } from "@/types/khop";
 
 interface AssistantMessage {
   id: string;
@@ -18,13 +18,33 @@ interface AssistantPanelProps {
   customerFlags: CustomerFlag[];
   shopName: string;
   isDemo: boolean;
+  /** "live" | "demo": để lấy đúng giao dịch của tài khoản hiện tại */
+  apiMode: "live" | "demo";
+  /** Dùng khi không tải được danh sách giao dịch mới nhất */
+  fallbackTransactions?: PaymentTransaction[];
+}
+
+/** Lấy toàn bộ giao dịch tiền về mới nhất của tài khoản (có cả khoản vừa về sau khi mở trang) */
+async function fetchLatestTransactions(apiMode: "live" | "demo"): Promise<PaymentTransaction[] | null> {
+  try {
+    const res = await fetch(`/api/orders?gate=CONDO&mode=${apiMode}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data.transactions) ? (data.transactions as PaymentTransaction[]) : null;
+  } catch {
+    return null;
+  }
 }
 
 const SUGGESTIONS = [
   "Còn ai chưa trả tiền?",
   "Hôm nay cần nấu bao nhiêu phần mỗi món?",
   "Nên giao điểm nào trước?",
-  "Phân tích doanh thu hôm nay",
+  "Doanh thu 14 ngày qua thế nào?",
+  "Tiền về gần đây có khoản nào chưa rõ đơn?",
   "Khách nào cần lưu ý?",
 ];
 
@@ -85,7 +105,14 @@ function RichText({ text }: { text: string }) {
   return <>{blocks}</>;
 }
 
-export function AssistantPanel({ orders, customerFlags, shopName, isDemo }: AssistantPanelProps) {
+export function AssistantPanel({
+  orders,
+  customerFlags,
+  shopName,
+  isDemo,
+  apiMode,
+  fallbackTransactions = [],
+}: AssistantPanelProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [input, setInput] = useState("");
@@ -118,10 +145,12 @@ export function AssistantPanel({ orders, customerFlags, shopName, isDemo }: Assi
     setInput("");
     setLoading(true);
     try {
+      const transactions = (await fetchLatestTransactions(apiMode)) ?? fallbackTransactions;
+      const ctx = buildAssistantContext({ orders, customerFlags, shopName, isDemo, transactions });
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, history, context: context.text, facts: context.facts }),
+        body: JSON.stringify({ question: q, history, context: ctx.text, facts: ctx.facts }),
       });
       const data = await res.json().catch(() => ({}));
       setMessages((prev) => [
@@ -206,7 +235,7 @@ export function AssistantPanel({ orders, customerFlags, shopName, isDemo }: Assi
             {messages.length === 0 && (
               <div className="space-y-3">
                 <div className="rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-3 text-[13px] leading-relaxed text-[#374151] shadow-2xs">
-                  Chào bạn! Mình đọc được <b>{context.facts.totalOrders} đơn</b> hiện có của quán. Hỏi mình bất cứ điều gì về đơn hàng, tiền thu, món cần nấu, điểm giao hay xin gợi ý bán hàng nhé.
+                  Chào bạn! Mình đọc được <b>{context.facts.totalOrders} đơn</b> hiện có của quán. Hỏi mình về đơn hàng, tiền về, doanh thu 14 ngày, món cần nấu, điểm giao hay xin gợi ý bán hàng nhé.
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {SUGGESTIONS.map((s) => (

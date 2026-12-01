@@ -16,7 +16,7 @@ const MAX_CONTEXT = 20_000;
 const MAX_HISTORY_TURNS = 8;
 
 const SYSTEM_PROMPT = `Bạn là "Trợ lý Tin Ting", trợ lý AI cho người bán đồ ăn online trong nhóm chung cư, KTX, khu trọ.
-Bạn trả lời câu hỏi của chủ quán về đơn hàng, tiền thu, món, điểm giao, giờ giao, khách cần lưu ý, và đưa ra phân tích, gợi ý kinh doanh.
+Bạn trả lời câu hỏi của chủ quán về đơn hàng, tiền thu, giao dịch tiền về, doanh thu theo ngày, món, điểm giao, giờ giao, khách cần lưu ý, và đưa ra phân tích, gợi ý kinh doanh.
 
 Quy tắc:
 - Chỉ dựa trên DỮ LIỆU QUÁN bên dưới. Không bịa số liệu, mã đơn hay tên khách. Nếu dữ liệu không có thông tin đó, nói rõ là chưa có.
@@ -24,7 +24,9 @@ Quy tắc:
 - Trả lời bằng tiếng Việt, ngắn gọn, đi thẳng vào ý: 1–2 câu kết luận trước, sau đó gạch đầu dòng nếu cần liệt kê. Dùng **in đậm** cho con số quan trọng.
 - Khi liệt kê đơn, ghi mã đơn (VD #S2-09) và tên khách.
 - Có thể gợi ý hành động trong app: "Nhắc tất cả", "Gửi QR", "Giao sớm trước", "Tối ưu tuyến", "Nhận tiền mặt".
-- Không yêu cầu hay suy đoán SĐT, số phòng của khách (app đã ẩn để bảo vệ dữ liệu cá nhân).
+- Doanh thu các ngày ghi "(mẫu)" là dữ liệu minh họa của bản Demo: được dùng để nói xu hướng, nhưng phải nói rõ đó là dữ liệu mẫu, không phải doanh thu thật.
+- Giao dịch "chưa rõ đơn" là tiền đã về nhưng nội dung chuyển khoản không có mã đơn: có thể gợi ý đơn khả nghi (cùng số tiền, chưa trả) nhưng phải nói là gợi ý, người bán tự gán ở mục "Tiền về chưa rõ đơn".
+- Không yêu cầu hay suy đoán SĐT, số phòng, số tài khoản hay họ tên đầy đủ của khách (app đã ẩn để bảo vệ dữ liệu cá nhân).
 - Câu hỏi không liên quan việc bán hàng: trả lời rất ngắn rồi hướng về việc của quán.`;
 
 interface AssistantRequest {
@@ -65,6 +67,25 @@ function fallbackAnswer(question: string, f: AssistantFacts | null): string {
   const q = norm(question);
   const list = (rows: string[], max = 8) =>
     rows.slice(0, max).map((r) => `- ${r}`).join("\n") + (rows.length > max ? `\n- … và ${rows.length - max} mục nữa` : "");
+
+  if (/(giao dich|tien ve|chuyen khoan|\bck\b|sao ke|chua ro don|webhook)/.test(q)) {
+    const txs = f.transactions ?? [];
+    if (txs.length === 0) return "Chưa ghi nhận khoản chuyển khoản nào về tài khoản (tiền mặt được ghi trên từng đơn).";
+    return `Có **${txs.length} giao dịch** gần đây${f.unmatchedCount ? `, trong đó **${f.unmatchedCount} khoản chưa rõ đơn** (${formatVND(f.unmatchedAmount)}) cần gán tay ở mục **Tiền về chưa rõ đơn**` : ""}:\n${list(
+      txs.map((t) => `${t.time} · ${formatVND(t.amount)} · ${t.sender || "không rõ"} · ${t.match}${t.orderCode && !t.match.includes(t.orderCode) ? ` ${t.orderCode}` : ""}`)
+    )}`;
+  }
+  if (/(14 ngay|tuan|hom qua|xu huong|lich su|cac ngay|trung binh)/.test(q)) {
+    const hist = f.revenueHistory ?? [];
+    if (!f.historyIsSample || hist.length <= 1) {
+      return `App chưa lưu doanh thu các ngày trước của quán này. Hôm nay đã thu **${formatVND(f.collected)}** từ ${f.totalOrders} đơn.`;
+    }
+    const past = hist.filter((d) => !d.isToday);
+    const best = [...past].sort((a, b) => b.collected - a.collected)[0];
+    const worst = [...past].sort((a, b) => a.collected - b.collected)[0];
+    const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+    return `Doanh thu 14 ngày (13 ngày trước là **dữ liệu mẫu** của bản Demo, chỉ hôm nay là số thật):\n- Trung bình 13 ngày trước: **${formatVND(f.avgDailyRevenue)}/ngày**\n- Cao nhất: ${day(best.date)} với ${formatVND(best.collected)} (${best.orders} đơn)\n- Thấp nhất: ${day(worst.date)} với ${formatVND(worst.collected)} (${worst.orders} đơn)\n- Hôm nay: đã thu **${formatVND(f.collected)}** / dự thu ${formatVND(f.expected)}`;
+  }
 
   if (/(chua tra|chua thanh toan|no|thieu|con phai thu|chua thu|nhac)/.test(q)) {
     if (f.unpaid.length === 0) return `Tất cả **${f.totalOrders} đơn** đã thanh toán đủ. Không còn ai nợ.`;
