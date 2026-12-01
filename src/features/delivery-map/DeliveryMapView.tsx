@@ -49,20 +49,26 @@ interface DeliveryMapViewProps {
   orders: Order[];
   bankConfig: BankConnectionConfig;
   isLiveMode?: boolean;
+  hasLiveFanpage?: boolean;
   shopName?: string;
   onOrderUpdated: (updated: Order) => void;
   onOpenKitchenTab?: () => void;
   onImportFromFacebook?: () => void;
+  onOpenGroupGuide?: () => void;
+  onOpenPasteOrder?: () => void;
 }
 
 export function DeliveryMapView({
   orders,
   bankConfig,
   isLiveMode = false,
+  hasLiveFanpage = false,
   shopName,
   onOrderUpdated,
   onOpenKitchenTab,
   onImportFromFacebook,
+  onOpenGroupGuide,
+  onOpenPasteOrder,
 }: DeliveryMapViewProps) {
   const [filter, setFilter] = useState<MapFilter>("ALL");
   const [selectedHubId, setSelectedHubId] = useState<string | null>(null);
@@ -425,21 +431,31 @@ export function DeliveryMapView({
               </div>
               <div className="text-sm font-extrabold text-[#1A0512]">
                 {isLiveMode && orders.length === 0
-                  ? "Chưa có đơn thật trên bản đồ"
+                  ? "Chưa có đơn hàng nào trên bản đồ"
                   : "Chưa có đơn hàng phù hợp bộ lọc"}
               </div>
               <p className="text-xs text-[#6B7280]">
                 {isLiveMode && orders.length === 0
-                  ? "Hệ thống đang tự đồng bộ Fanpage của bạn, hoặc bạn có thể chọn bài viết thủ công."
+                  ? "Dán bài bán hàng + bình luận, hoặc bật Extension đồng bộ Group Facebook để ghim đơn lên bản đồ 3D."
                   : "Chọn bộ lọc “Tất cả” hoặc chuyển sang tab Bếp & Đơn hàng để xem thêm."}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
-                {isLiveMode && onImportFromFacebook && (
-                  <Button size="sm" onClick={onImportFromFacebook}>
-                    Chọn bài từ Fanpage
+                {isLiveMode && onOpenPasteOrder && (
+                  <Button size="sm" onClick={onOpenPasteOrder}>
+                    Dán bài / thêm đơn ngay
                   </Button>
                 )}
-                {onOpenKitchenTab && (
+                {isLiveMode && onOpenGroupGuide && (
+                  <Button size="sm" variant="outline" onClick={onOpenGroupGuide}>
+                    Đồng bộ Group Facebook
+                  </Button>
+                )}
+                {hasLiveFanpage && onImportFromFacebook && (
+                  <Button size="sm" variant="outline" onClick={onImportFromFacebook}>
+                    Chọn bài Fanpage
+                  </Button>
+                )}
+                {!isLiveMode && onOpenKitchenTab && (
                   <Button size="sm" variant="outline" onClick={onOpenKitchenTab}>
                     Mở Bếp &amp; Đơn hàng
                   </Button>

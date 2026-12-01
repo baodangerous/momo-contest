@@ -9,10 +9,12 @@ export type SocialPlatform = "FACEBOOK" | "ZALO" | "INSTAGRAM" | "TIKTOK";
 export type PostSourceType = "PAGE" | "GROUP" | "PROFILE";
 
 export interface MomoUser {
+  /** ID định danh quán trên server (cookie tt_shop_uid) khi đăng nhập không cần Fanpage */
+  shopId?: string;
   name: string;
   phoneMasked: string;
   shopName: string;
-  /** true khi tài khoản được tạo từ đăng nhập thật (Facebook OAuth hoặc thông tin quán thật) */
+  /** true khi tài khoản được tạo từ đăng nhập thật (Facebook OAuth hoặc tài khoản chủ quán) */
   isReal?: boolean;
 }
 

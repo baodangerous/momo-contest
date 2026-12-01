@@ -66,6 +66,7 @@ interface CondoGateViewProps {
   onFlagsChanged: (flags: CustomerFlag[]) => void;
   onResetDemo?: () => Promise<void>;
   isLiveMode?: boolean;
+  hasLiveFanpage?: boolean;
   onImportFromFacebook?: () => void;
   liveAutoSync?: boolean;
   onToggleLiveAutoSync?: () => void;
@@ -120,6 +121,7 @@ export function CondoGateView({
   onFlagsChanged,
   onResetDemo,
   isLiveMode = false,
+  hasLiveFanpage = false,
   onImportFromFacebook,
   liveAutoSync = false,
   onToggleLiveAutoSync,
@@ -696,8 +698,8 @@ export function CondoGateView({
         onOpenBulkReminder={() => setBulkReminderOpen(true)}
       />
 
-      {/* Thanh theo dõi bình luận Facebook Fanpage real-time (chỉ hiện ở chế độ LIVE) */}
-      {isLiveMode && watchedPostCount > 0 && (
+      {/* Thanh theo dõi bình luận Facebook Fanpage real-time (chỉ hiện khi có kết nối Fanpage LIVE) */}
+      {hasLiveFanpage && watchedPostCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-emerald-950">
             <span
@@ -745,18 +747,22 @@ export function CondoGateView({
       {isLiveMode && orders.length === 0 && (
         <div className="rounded-2xl border border-dashed border-pink-200 bg-white px-5 py-7 text-center space-y-3">
           <div className="text-sm font-extrabold text-[#1A0512]">
-            Chưa có đơn hàng thật nào trong tài khoản của bạn
+            Quán của bạn đã sẵn sàng nhận đơn!
           </div>
-          <p className="mx-auto max-w-md text-xs text-[#6B7280]">
-            Dữ liệu được tách riêng hoàn toàn khỏi bản Demo. Chọn bài viết từ Fanpage Facebook để
-            AI tự động đọc bình luận &amp; lên đơn, hoặc dán bình luận thủ công.
+          <p className="mx-auto max-w-lg text-xs leading-relaxed text-[#6B7280]">
+            Dữ liệu hoàn toàn riêng tư và tách biệt khỏi bản Demo. Bạn có thể dán ngay bài bán hàng
+            + bình luận từ Group Facebook/Zalo, dùng Extension đồng bộ Group real-time, hoặc nối
+            thêm Fanpage Facebook.
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
-            {onImportFromFacebook && (
-              <Button size="md" onClick={onImportFromFacebook}>
-                Chọn bài từ Fanpage Facebook
-              </Button>
-            )}
+            <Button
+              size="md"
+              variant="primary"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={() => setInputOpen(true)}
+            >
+              Dán bài Group / bình luận ngay
+            </Button>
             {onOpenGroupGuide && (
               <Button
                 size="md"
@@ -764,17 +770,14 @@ export function CondoGateView({
                 icon={<Users className="h-4 w-4 text-[#7E22CE]" />}
                 onClick={onOpenGroupGuide}
               >
-                Đồng bộ Group Facebook
+                Đồng bộ Group Real-Time
               </Button>
             )}
-            <Button
-              size="md"
-              variant="outline"
-              icon={<Plus className="h-4 w-4" />}
-              onClick={() => setInputOpen(true)}
-            >
-              Dán bài / bình luận thủ công
-            </Button>
+            {onImportFromFacebook && (
+              <Button size="md" variant="outline" onClick={onImportFromFacebook}>
+                {hasLiveFanpage ? "Chọn bài từ Fanpage" : "Kết nối thêm Fanpage"}
+              </Button>
+            )}
           </div>
         </div>
       )}

@@ -33,14 +33,17 @@ interface CommunityFeedViewProps {
   autoSyncing?: boolean;
   lastSyncedAt?: string | null;
   onToggleAutoSync?: () => void;
-  /** Chế độ LIVE (đăng nhập Facebook thật): hiển thị bài viết thật từ Fanpage thay vì dữ liệu mẫu */
+  /** Chế độ LIVE (tài khoản thật: Chủ quán hoặc Fanpage Facebook): tách khỏi dữ liệu mẫu */
   isLiveMode?: boolean;
+  /** true khi đã kết nối Facebook OAuth Fanpage thật */
+  hasLiveFanpage?: boolean;
   livePosts?: SocialPost[];
   /** Các bài viết từ Group Facebook (hoặc trang cá nhân) được đồng bộ qua Tin Ting Extension */
   syncedGroupPosts?: SocialPost[];
   liveOrderCounts?: Record<string, number>;
   extensionVersion?: string | null;
   onOpenGroupGuide?: () => void;
+  onOpenPasteOrder?: () => void;
   onImportLivePosts?: () => void;
   onRefreshLivePosts?: () => Promise<void>;
   onSyncLivePost?: (post: SocialPost) => Promise<void>;
@@ -57,11 +60,13 @@ export function CommunityFeedView({
   lastSyncedAt = null,
   onToggleAutoSync,
   isLiveMode = false,
+  hasLiveFanpage = false,
   livePosts = [],
   syncedGroupPosts = [],
   liveOrderCounts = {},
   extensionVersion = null,
   onOpenGroupGuide,
+  onOpenPasteOrder,
   onImportLivePosts,
   onRefreshLivePosts,
   onSyncLivePost,
@@ -98,38 +103,49 @@ export function CommunityFeedView({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-xs">
-              <Facebook className="h-5 w-5" />
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs ${
+                hasLiveFanpage ? "bg-[#1877F2]" : "bg-[#7E22CE]"
+              }`}
+            >
+              {hasLiveFanpage ? <Facebook className="h-5 w-5" /> : <Users className="h-5 w-5" />}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-extrabold text-[#1A0512]">
-                  Bài viết Fanpage của bạn
+                  {hasLiveFanpage ? "Bài viết Fanpage & Group của bạn" : "Bài viết bán hàng của quán bạn"}
                 </h2>
-                <button
-                  type="button"
-                  onClick={onToggleAutoSync}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer ${
-                    autoSyncEnabled
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-slate-200 bg-slate-50 text-slate-600"
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      autoSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                {hasLiveFanpage ? (
+                  <button
+                    type="button"
+                    onClick={onToggleAutoSync}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer ${
+                      autoSyncEnabled
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 bg-slate-50 text-slate-600"
                     }`}
-                  />
-                  {autoSyncing
-                    ? "Đang đồng bộ real-time…"
-                    : autoSyncEnabled
-                      ? "Tự động lên đơn · Real-time"
-                      : "Tạm tắt tự động đồng bộ"}
-                </button>
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        autoSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                      }`}
+                    />
+                    {autoSyncing
+                      ? "Đang đồng bộ real-time…"
+                      : autoSyncEnabled
+                        ? "Tự động lên đơn · Real-time"
+                        : "Tạm tắt tự động đồng bộ"}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-[#7E22CE]">
+                    {extensionVersion ? `Extension v${extensionVersion} LIVE` : "Tài khoản riêng · Không lẫn Demo"}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-[#6B7280]">
-                Tự động quét bài viết &amp; bình luận mới từ Facebook Graph API mỗi 20 giây
-                {lastSyncedAt ? ` · Cập nhật lúc ${lastSyncedAt}` : ""}.
+                {hasLiveFanpage
+                  ? `Tự động quét bài viết & bình luận mới từ Fanpage mỗi 20 giây${lastSyncedAt ? ` · Cập nhật lúc ${lastSyncedAt}` : ""}.`
+                  : "Đồng bộ bài Group Facebook theo thời gian thực qua Extension hoặc dán bài & bình luận bằng AI."}
               </p>
             </div>
           </div>
@@ -137,11 +153,11 @@ export function CommunityFeedView({
           <div className="flex flex-wrap items-center gap-2">
             {onOpenGroupGuide && (
               <Button
-                variant="outline"
+                variant={hasLiveFanpage ? "outline" : "primary"}
                 size="sm"
                 icon={
                   <span className="relative">
-                    <Users className="h-4 w-4 text-[#7E22CE]" />
+                    <Users className={`h-4 w-4 ${hasLiveFanpage ? "text-[#7E22CE]" : "text-white"}`} />
                     {extensionVersion && (
                       <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
                     )}
@@ -149,10 +165,20 @@ export function CommunityFeedView({
                 }
                 onClick={onOpenGroupGuide}
               >
-                {extensionVersion ? `Group LIVE (v${extensionVersion})` : "Kết nối Group Facebook"}
+                {extensionVersion ? `Group LIVE (v${extensionVersion})` : "Đồng bộ Group Facebook"}
               </Button>
             )}
-            {onRefreshLivePosts && (
+            {!hasLiveFanpage && onOpenPasteOrder && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<PlusCircle className="h-4 w-4 text-[#A50064]" />}
+                onClick={onOpenPasteOrder}
+              >
+                Dán bài &amp; bình luận AI
+              </Button>
+            )}
+            {hasLiveFanpage && onRefreshLivePosts && (
               <Button
                 variant="outline"
                 size="sm"
@@ -169,12 +195,12 @@ export function CommunityFeedView({
             )}
             {onImportLivePosts && (
               <Button
-                variant="primary"
+                variant={hasLiveFanpage ? "primary" : "outline"}
                 size="sm"
                 icon={<Download className="h-4 w-4" />}
                 onClick={onImportLivePosts}
               >
-                Chọn nhiều bài lên đơn
+                {hasLiveFanpage ? "Chọn nhiều bài lên đơn" : "Kết nối thêm Fanpage"}
               </Button>
             )}
           </div>
@@ -190,40 +216,44 @@ export function CommunityFeedView({
         )}
 
         {livePosts.length === 0 && syncedGroupPosts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1877F2]">
-              <FileText className="h-6 w-6" />
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center space-y-3">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50 text-[#7E22CE]">
+              <Users className="h-6 w-6" />
             </div>
             <div className="text-sm font-extrabold text-[#1A0512]">
-              Chưa có bài viết Fanpage nào được tải về
+              {hasLiveFanpage
+                ? "Chưa có bài viết Fanpage hoặc Group nào được tải về"
+                : "Chưa có bài viết nào được đồng bộ vào quán của bạn"}
             </div>
-            <p className="mx-auto max-w-md text-xs text-[#6B7280]">
-              Bấm “Chọn nhiều bài lên đơn” hoặc “Tải lại từ Facebook” để lấy các bài đăng bán hàng
-              trên Fanpage mà tài khoản Facebook của bạn đang quản lý.
+            <p className="mx-auto max-w-md text-xs leading-relaxed text-[#6B7280]">
+              {hasLiveFanpage
+                ? "Bấm “Chọn nhiều bài lên đơn” cho Fanpage, hoặc dùng Tin Ting Extension để đọc bài Group Facebook theo thời gian thực."
+                : "Mở bất kỳ bài bán hàng nào trên Group Facebook rồi bấm Tin Ting Extension (hoặc copy-paste thẳng bài & bình luận vào AI)."}
             </p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
-              {onImportLivePosts && (
+              {onOpenGroupGuide && (
+                <Button size="md" icon={<Users className="h-4 w-4" />} onClick={onOpenGroupGuide}>
+                  Đồng bộ Group Facebook (Real-Time)
+                </Button>
+              )}
+              {onOpenPasteOrder && (
                 <Button
                   size="md"
+                  variant="outline"
+                  icon={<PlusCircle className="h-4 w-4" />}
+                  onClick={onOpenPasteOrder}
+                >
+                  Dán bài &amp; bình luận ngay
+                </Button>
+              )}
+              {hasLiveFanpage && onImportLivePosts && (
+                <Button
+                  size="md"
+                  variant="outline"
                   icon={<Download className="h-4 w-4" />}
                   onClick={onImportLivePosts}
                 >
                   Chọn bài từ Fanpage
-                </Button>
-              )}
-              {onRefreshLivePosts && (
-                <Button
-                  size="md"
-                  variant="outline"
-                  disabled={refreshing}
-                  icon={
-                    <RefreshCw
-                      className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-                    />
-                  }
-                  onClick={handleRefresh}
-                >
-                  Tải lại ngay
                 </Button>
               )}
             </div>
