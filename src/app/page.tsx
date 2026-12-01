@@ -6,6 +6,7 @@ import {
   BarChart3,
   Building2,
   Map as MapIcon,
+  Plus,
   QrCode,
   Radio,
   Sparkles,
@@ -1494,6 +1495,19 @@ export default function TinTingAppPage() {
 
           {/* Right Status Pill (Phân biệt rõ LIVE thật vs Demo) */}
           <div className="flex items-center gap-2">
+            {/* Điện thoại: "Khách mua" nằm trên header vì thanh tab dưới đáy dành cho việc của người bán */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("CUSTOMER")}
+              aria-label="Góc Khách mua"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition md:hidden cursor-pointer ${
+                activeTab === "CUSTOMER"
+                  ? "border-[#A50064] bg-[#A50064] text-white"
+                  : "border-slate-200 bg-white text-[#4B5563]"
+              }`}
+            >
+              <QrCode className="h-4 w-4" />
+            </button>
             <AccountMenu
               session={session}
               extensionVersion={extensionVersion}
@@ -1538,29 +1552,10 @@ export default function TinTingAppPage() {
           </div>
         </div>
 
-        {/* Mobile Bottom-of-Nav Compact 5-Tab Bar */}
-        <div className="grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5 md:hidden">
-          {TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition cursor-pointer ${
-                  active ? "bg-[#A50064] text-white" : "text-[#6B7280] hover:bg-slate-50"
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
       </nav>
 
       {/* Clean Main Workspace */}
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-10">
+      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 md:pb-10">
         {hasLiveFanpage && liveSyncWarning && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-xs">
             <div className="flex items-start gap-2.5 min-w-0">
@@ -1747,7 +1742,7 @@ export default function TinTingAppPage() {
       </main>
 
       {/* Minimal Clean Footer */}
-      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 pb-16 sm:pb-0 sm:pr-44">
+      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 pb-24 md:pb-0 md:pr-44">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#6B7280]">
           <div className="flex items-center gap-2 font-semibold text-[#1A0512]">
             <TinTingLogo variant="badge" size="sm" showWordmark={false} />
@@ -1769,6 +1764,74 @@ export default function TinTingAppPage() {
         </div>
       </footer>
       {groupGuideModal}
+
+      {/* Điện thoại: thanh tab dưới đáy, nút "+" ở giữa để thêm đơn bằng một chạm */}
+      <nav
+        aria-label="Điều hướng chính"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5 pb-2">
+          {[TABS[0], TABS[1], null, TABS[2], TABS[3]].map((tab) => {
+            if (!tab) {
+              return (
+                <div key="add" className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("CONDO");
+                      setOpenPasteSignal((n) => n + 1);
+                    }}
+                    aria-label="Thêm đơn"
+                    className="-mt-6 flex flex-col items-center gap-1 cursor-pointer"
+                  >
+                    <span className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A50064] to-[#E1147B] text-white shadow-lg shadow-pink-900/30 ring-4 ring-white transition active:scale-95">
+                      <Plus className="h-6 w-6" strokeWidth={2.5} />
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-[#A50064]">Thêm đơn</span>
+                  </button>
+                </div>
+              );
+            }
+            const active = activeTab === tab.id;
+            const badge =
+              tab.id === "CONDO" && unpaidAlertCount > 0
+                ? unpaidAlertCount
+                : tab.id === "MAP" && visibleOrders.length > 0
+                  ? visibleOrders.length
+                  : 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex flex-col items-center gap-1 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                  active ? "text-[#A50064]" : "text-[#6B7280]"
+                }`}
+              >
+                <span
+                  className={`relative flex h-8 w-12 items-center justify-center rounded-full transition [&_svg]:h-5 [&_svg]:w-5 ${
+                    active ? "bg-pink-50" : ""
+                  }`}
+                >
+                  {tab.icon}
+                  {badge > 0 && (
+                    <span
+                      className={`absolute -top-0.5 right-1 min-w-[16px] rounded-full px-1 text-center text-[9.5px] font-bold leading-4 text-white ${
+                        tab.id === "CONDO" ? "bg-[#E11D48]" : "bg-[#A50064]"
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </span>
+                {tab.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       <AssistantPanel
         orders={visibleOrders}
         customerFlags={customerFlags}

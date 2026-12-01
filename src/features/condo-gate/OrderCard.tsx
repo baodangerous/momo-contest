@@ -25,6 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { PaidStamp } from "@/components/ui/PaidStamp";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDeliveryTime, formatVND } from "@/lib/core-engine";
 import { maskForDisplay, maskPIIBeforeAI } from "@/lib/privacy";
@@ -292,15 +293,28 @@ export function OrderCard({
           Khách bom hàng{order.boomedAt && ` lúc ${formatTime(order.boomedAt)}`} · đã lưu cảnh báo
         </div>
       ) : isPaid && order.paymentMethod === "CASH" ? (
-        <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-          <Banknote className="h-3.5 w-3.5 shrink-0" />
-          Đã thu tiền mặt {formatVND(order.cashAmount ?? order.totalAmount)}
-          {order.cashCollectedAt && ` lúc ${formatTime(order.cashCollectedAt)}`}
+        <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 px-3 py-2">
+          <PaidStamp kind="CASH" size={56} />
+          <div className="min-w-0 text-[11.5px] leading-snug text-amber-900">
+            <div className="flex items-center gap-1 font-semibold">
+              <Banknote className="h-3.5 w-3.5 shrink-0" />
+              Đã thu tiền mặt {formatVND(order.cashAmount ?? order.totalAmount)}
+            </div>
+            {order.cashCollectedAt && (
+              <div className="text-amber-800/80">Lúc {formatTime(order.cashCollectedAt)}</div>
+            )}
+          </div>
         </div>
       ) : (
         isPaid && (
-          <div className="mt-2 truncate rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-            ✓ Tiền về khớp{order.lastSenderName ? ` từ ${order.lastSenderName}` : ""}
+          <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2">
+            <PaidStamp kind="BANK" size={56} />
+            <div className="min-w-0 text-[11.5px] leading-snug text-emerald-900">
+              <div className="font-semibold">Tiền về tự khớp đúng đơn {order.orderCode}</div>
+              <div className="truncate text-emerald-800/80">
+                {order.lastSenderName ? `Từ ${order.lastSenderName} · ` : ""}đã đủ {formatVND(order.paidAmount)}
+              </div>
+            </div>
           </div>
         )
       )}

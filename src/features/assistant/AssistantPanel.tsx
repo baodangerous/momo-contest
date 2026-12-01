@@ -183,11 +183,11 @@ export function AssistantPanel({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#A50064] to-[#D81174] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-pink-900/30 transition hover:scale-[1.03] hover:shadow-xl cursor-pointer"
+          className="fixed bottom-24 right-3 z-40 inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#A50064] to-[#D81174] text-sm font-semibold text-white shadow-lg shadow-pink-900/30 ring-4 ring-white/70 transition hover:scale-[1.03] hover:shadow-xl md:bottom-5 md:right-5 md:h-auto md:w-auto md:px-4 md:py-3 md:ring-0 cursor-pointer"
           aria-label="Mở Trợ lý Tin Ting"
         >
-          <Sparkles className="h-4 w-4" />
-          Hỏi Tin Ting
+          <Sparkles className="h-5 w-5 md:h-4 md:w-4" />
+          <span className="hidden md:inline">Hỏi Tin Ting</span>
         </button>
       )}
 

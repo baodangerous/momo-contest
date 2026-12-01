@@ -346,6 +346,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 | [OSRM](https://project-osrm.org) (`router.project-osrm.org`) | Tính tuyến đường thật và quãng đường giữa Bếp và các điểm giao (máy chủ demo công khai) |
 | Google Maps (đường link) | Nút **Chỉ đường** mở chỉ đường từ Bếp tới điểm giao, không gọi API |
 | Font [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) | Font giao diện, thiết kế cho tiếng Việt (SIL Open Font License) |
+| Font [Playfair Display](https://fonts.google.com/specimen/Playfair+Display) (nghiêng) | Chữ nhấn “Tiền về tự khớp.” ở màn đăng nhập (SIL Open Font License) |
 | `public/images/*.svg`, `docs/*.svg` | Ảnh minh họa món ăn và banner README |
 | `public/samples/ghi-am-dat-mon.m4a` | Ghi âm đặt món mẫu, tạo bằng giọng đọc tổng hợp tiếng Việt của macOS |
 

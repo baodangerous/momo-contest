@@ -72,10 +72,12 @@ export function LoginStep({
       {/* Left: Visual Brand Panel */}
       <section className="bg-techday-hero relative flex flex-col justify-between gap-6 p-7 text-white md:col-span-5 sm:p-8">
         <div className="space-y-4">
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-[26px]">
+          <h1 className="text-[26px] font-extrabold leading-[1.15] tracking-tight">
             Comment thành đơn.
             <br />
-            Tiền về tự khớp.
+            <span className="text-accent-serif text-[34px] leading-[1.25]">
+              Tiền về tự khớp.
+            </span>
           </h1>
           <div className="overflow-hidden rounded-2xl border border-white/20 shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -103,7 +105,7 @@ export function LoginStep({
       {/* Right: 1-step Login */}
       <section className="flex flex-col justify-between p-7 md:col-span-7 sm:p-9">
         <div className="space-y-5">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
             <div>
               <h2 className="text-xl font-extrabold tracking-tight text-[#1A0512]">
                 Vào quán của bạn
