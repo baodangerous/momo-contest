@@ -67,7 +67,6 @@ export function DeliveryMapView({
   onOrderUpdated,
   onOpenKitchenTab,
   onImportFromFacebook,
-  onOpenGroupGuide,
   onOpenPasteOrder,
 }: DeliveryMapViewProps) {
   const [filter, setFilter] = useState<MapFilter>("ALL");
@@ -390,7 +389,7 @@ export function DeliveryMapView({
             }`}
           >
             <Route className="h-4 w-4" />
-            {optimized ? "Đã tối ưu lộ trình" : "Tối ưu lộ trình"}
+            {optimized ? "Tối ưu tuyến" : "Tối ưu"}
           </button>
 
           <button
@@ -403,7 +402,7 @@ export function DeliveryMapView({
             }`}
           >
             <Bike className="h-4 w-4" />
-            {shipperActive ? "Shipper: Đang giao" : "Bật vị trí Shipper"}
+            Shipper
           </button>
         </div>
       </div>
@@ -430,24 +429,17 @@ export function DeliveryMapView({
                 <MapPin className="h-6 w-6" />
               </div>
               <div className="text-sm font-extrabold text-[#1A0512]">
-                {isLiveMode && orders.length === 0
-                  ? "Chưa có đơn hàng nào trên bản đồ"
-                  : "Chưa có đơn hàng phù hợp bộ lọc"}
+                {isLiveMode && orders.length === 0 ? "Chưa có đơn trên bản đồ" : "Không có đơn phù hợp"}
               </div>
               <p className="text-xs text-[#6B7280]">
                 {isLiveMode && orders.length === 0
-                  ? "Dán bài bán hàng + bình luận, hoặc bật Extension đồng bộ Group Facebook để ghim đơn lên bản đồ 3D."
-                  : "Chọn bộ lọc “Tất cả” hoặc chuyển sang tab Bếp & Đơn hàng để xem thêm."}
+                  ? "Thêm đơn để ghim điểm giao lên bản đồ 3D."
+                  : "Thử chọn lại bộ lọc “Tất cả”."}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {isLiveMode && onOpenPasteOrder && (
                   <Button size="sm" onClick={onOpenPasteOrder}>
-                    Dán bài / thêm đơn ngay
-                  </Button>
-                )}
-                {isLiveMode && onOpenGroupGuide && (
-                  <Button size="sm" variant="outline" onClick={onOpenGroupGuide}>
-                    Đồng bộ Group Facebook
+                    Thêm đơn
                   </Button>
                 )}
                 {hasLiveFanpage && onImportFromFacebook && (
@@ -457,7 +449,7 @@ export function DeliveryMapView({
                 )}
                 {!isLiveMode && onOpenKitchenTab && (
                   <Button size="sm" variant="outline" onClick={onOpenKitchenTab}>
-                    Mở Bếp &amp; Đơn hàng
+                    Xem đơn hàng
                   </Button>
                 )}
               </div>

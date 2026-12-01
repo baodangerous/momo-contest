@@ -112,9 +112,7 @@ export function CommunityFeedView({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-extrabold text-[#1A0512]">
-                  {hasLiveFanpage ? "Bài viết Fanpage & Group của bạn" : "Bài viết bán hàng của quán bạn"}
-                </h2>
+                <h2 className="text-base font-extrabold text-[#1A0512]">Bài viết</h2>
                 {hasLiveFanpage ? (
                   <button
                     type="button"
@@ -131,22 +129,19 @@ export function CommunityFeedView({
                       }`}
                     />
                     {autoSyncing
-                      ? "Đang đồng bộ real-time…"
+                      ? "Đang đồng bộ…"
                       : autoSyncEnabled
-                        ? "Tự động lên đơn · Real-time"
-                        : "Tạm tắt tự động đồng bộ"}
+                        ? `Real-time${lastSyncedAt ? ` · ${lastSyncedAt}` : ""}`
+                        : "Đã tạm dừng"}
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-[#7E22CE]">
-                    {extensionVersion ? `Extension v${extensionVersion} LIVE` : "Tài khoản riêng · Không lẫn Demo"}
-                  </span>
+                  extensionVersion && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                      Extension v{extensionVersion}
+                    </span>
+                  )
                 )}
               </div>
-              <p className="text-xs text-[#6B7280]">
-                {hasLiveFanpage
-                  ? `Tự động quét bài viết & bình luận mới từ Fanpage mỗi 20 giây${lastSyncedAt ? ` · Cập nhật lúc ${lastSyncedAt}` : ""}.`
-                  : "Đồng bộ bài Group Facebook theo thời gian thực qua Extension hoặc dán bài & bình luận bằng AI."}
-              </p>
             </div>
           </div>
 
@@ -165,7 +160,7 @@ export function CommunityFeedView({
                 }
                 onClick={onOpenGroupGuide}
               >
-                {extensionVersion ? `Group LIVE (v${extensionVersion})` : "Đồng bộ Group Facebook"}
+                Group Facebook
               </Button>
             )}
             {!hasLiveFanpage && onOpenPasteOrder && (
@@ -175,7 +170,7 @@ export function CommunityFeedView({
                 icon={<PlusCircle className="h-4 w-4 text-[#A50064]" />}
                 onClick={onOpenPasteOrder}
               >
-                Dán bài &amp; bình luận AI
+                Thêm đơn
               </Button>
             )}
             {hasLiveFanpage && onRefreshLivePosts && (
@@ -190,7 +185,7 @@ export function CommunityFeedView({
                 }
                 onClick={handleRefresh}
               >
-                Tải lại từ Facebook
+                Tải lại
               </Button>
             )}
             {onImportLivePosts && (
@@ -200,7 +195,7 @@ export function CommunityFeedView({
                 icon={<Download className="h-4 w-4" />}
                 onClick={onImportLivePosts}
               >
-                {hasLiveFanpage ? "Chọn nhiều bài lên đơn" : "Kết nối thêm Fanpage"}
+                {hasLiveFanpage ? "Chọn bài" : "Nối Fanpage"}
               </Button>
             )}
           </div>
@@ -216,24 +211,15 @@ export function CommunityFeedView({
         )}
 
         {livePosts.length === 0 && syncedGroupPosts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50 text-[#7E22CE]">
-              <Users className="h-6 w-6" />
-            </div>
-            <div className="text-sm font-extrabold text-[#1A0512]">
-              {hasLiveFanpage
-                ? "Chưa có bài viết Fanpage hoặc Group nào được tải về"
-                : "Chưa có bài viết nào được đồng bộ vào quán của bạn"}
-            </div>
-            <p className="mx-auto max-w-md text-xs leading-relaxed text-[#6B7280]">
-              {hasLiveFanpage
-                ? "Bấm “Chọn nhiều bài lên đơn” cho Fanpage, hoặc dùng Tin Ting Extension để đọc bài Group Facebook theo thời gian thực."
-                : "Mở bất kỳ bài bán hàng nào trên Group Facebook rồi bấm Tin Ting Extension (hoặc copy-paste thẳng bài & bình luận vào AI)."}
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center space-y-3">
+            <div className="text-base font-extrabold text-[#1A0512]">Chưa có bài viết</div>
+            <p className="mx-auto max-w-sm text-xs text-[#6B7280]">
+              Đồng bộ bài từ Group Facebook hoặc dán bình luận để tạo đơn.
             </p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               {onOpenGroupGuide && (
                 <Button size="md" icon={<Users className="h-4 w-4" />} onClick={onOpenGroupGuide}>
-                  Đồng bộ Group Facebook (Real-Time)
+                  Group Facebook
                 </Button>
               )}
               {onOpenPasteOrder && (
@@ -243,7 +229,7 @@ export function CommunityFeedView({
                   icon={<PlusCircle className="h-4 w-4" />}
                   onClick={onOpenPasteOrder}
                 >
-                  Dán bài &amp; bình luận ngay
+                  Thêm đơn
                 </Button>
               )}
               {hasLiveFanpage && onImportLivePosts && (
@@ -253,7 +239,7 @@ export function CommunityFeedView({
                   icon={<Download className="h-4 w-4" />}
                   onClick={onImportLivePosts}
                 >
-                  Chọn bài từ Fanpage
+                  Chọn bài Fanpage
                 </Button>
               )}
             </div>
@@ -412,9 +398,7 @@ export function CommunityFeedView({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-extrabold text-[#1A0512]">
-                Bài viết bán hàng trong nhóm
-              </h2>
+              <h2 className="text-base font-extrabold text-[#1A0512]">Bài viết</h2>
               <button
                 type="button"
                 onClick={onToggleAutoSync}
@@ -429,14 +413,9 @@ export function CommunityFeedView({
                     autoSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
                   }`}
                 />
-                {autoSyncEnabled
-                  ? "Tự động lên đơn · Real-time"
-                  : "Đang tắt tự động đồng bộ"}
+                {autoSyncEnabled ? "Tự động lên đơn" : "Tạm tắt"}
               </button>
             </div>
-            <p className="text-xs text-[#6B7280]">
-              Khách vừa bình luận đặt món bên dưới, AI sẽ tự động lên đơn &amp; ghim lên Bản đồ giao ngay lập tức.
-            </p>
           </div>
         </div>
 

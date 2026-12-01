@@ -138,24 +138,20 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-black text-[#1A0512]">
-            <BarChart3 className="h-5 w-5 text-[#A50064]" />
-            Báo cáo &amp; Phân tích kinh doanh
-          </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            {isLiveMode ? (
-              <span className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                Dữ liệu thật — không trộn số liệu mẫu
-              </span>
-            ) : (
-              <span className="inline-block rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                13 ngày trước là dữ liệu mẫu · Hôm nay cập nhật trực tiếp từ đơn hàng
-              </span>
-            )}
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1A0512]">
+          <BarChart3 className="h-5 w-5 text-[#A50064]" />
+          Báo cáo
+        </h2>
+        {isLiveMode ? (
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+            Dữ liệu thật
+          </span>
+        ) : (
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+            Demo · Hôm nay cập nhật trực tiếp
+          </span>
+        )}
       </div>
 
       {/* KPI tiles */}
@@ -201,11 +197,7 @@ export function AnalyticsView({
           <RevenueChart data={a.history} avgDaily={a.avgDailyRevenue} />
         </Card>
         <Card className="lg:col-span-4">
-          <PanelTitle
-            icon={<Wallet className="h-4 w-4" />}
-            title="Cơ cấu thanh toán hôm nay"
-            subtitle="Tỉ trọng chuyển khoản, tiền mặt & chưa thu"
-          />
+          <PanelTitle icon={<Wallet className="h-4 w-4" />} title="Thanh toán hôm nay" />
           <PaymentDonut bank={t.bank} cash={t.cash} uncollected={t.uncollected} />
         </Card>
       </div>
@@ -216,11 +208,7 @@ export function AnalyticsView({
           <HourlyDistributionChart buckets={hourlyBuckets} />
         </Card>
         <Card className="lg:col-span-5">
-          <PanelTitle
-            icon={<Lightbulb className="h-4 w-4" />}
-            title="Gợi ý tối ưu bán hàng"
-            subtitle="Tự động phân tích từ đơn, giờ cao điểm & lịch sử bom"
-          />
+          <PanelTitle icon={<Lightbulb className="h-4 w-4" />} title="Gợi ý bán hàng" />
           {a.insights.length === 0 ? (
             <p className="text-xs text-[#6B7280]">Chưa đủ dữ liệu để gợi ý.</p>
           ) : (
@@ -239,32 +227,30 @@ export function AnalyticsView({
         </Card>
       </div>
 
-      {/* Row 3: Top Items & Delivery Zones with explicit X-axis scale + food thumbnails */}
+      {/* Row 3: Top Items & Delivery Zones */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <PanelTitle
             icon={<UtensilsCrossed className="h-4 w-4" />}
-            title="Món mang về nhiều doanh thu nhất"
-            subtitle="Trục dọc: Tên món · Trục ngang: Doanh thu (VNĐ)"
+            title="Món bán chạy"
           />
           <HorizontalAxisBars
             rows={a.topItems}
             empty="Chưa có đơn hôm nay"
             showFoodThumb
-            xAxisLabel="Doanh thu theo món (VNĐ)"
+            xAxisLabel="Doanh thu (VNĐ)"
           />
         </Card>
         <Card>
           <PanelTitle
             icon={<MapPin className="h-4 w-4" />}
-            title="Doanh thu theo điểm giao"
-            subtitle="Trục dọc: Tòa / Cổng nhận · Trục ngang: Doanh thu (VNĐ)"
+            title="Theo điểm giao"
           />
           <HorizontalAxisBars
             rows={a.zones}
             empty="Chưa có đơn hôm nay"
             barColor={COLOR.bank}
-            xAxisLabel="Doanh thu theo điểm giao (VNĐ)"
+            xAxisLabel="Doanh thu (VNĐ)"
           />
         </Card>
       </div>
@@ -466,16 +452,7 @@ function RevenueChart({ data, avgDaily }: { data: DailyRevenue[]; avgDaily: numb
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <PanelTitle
           icon={<BarChart3 className="h-4 w-4" />}
-          title={
-            metric === "REVENUE"
-              ? "Biểu đồ doanh thu 14 ngày gần nhất"
-              : "Biểu đồ số lượng đơn hàng 14 ngày gần nhất"
-          }
-          subtitle={
-            metric === "REVENUE"
-              ? "Trục dọc: Doanh thu (VNĐ) · Trục ngang: Ngày bán"
-              : "Trục dọc: Số đơn (đơn) · Trục ngang: Ngày bán"
-          }
+          title={metric === "REVENUE" ? "Doanh thu 14 ngày" : "Số đơn 14 ngày"}
         />
 
         <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs font-bold">
@@ -792,8 +769,7 @@ function HourlyDistributionChart({ buckets }: { buckets: HourlyBucket[] }) {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <PanelTitle
           icon={<Clock className="h-4 w-4" />}
-          title="Phân bổ đơn hàng theo khung giờ"
-          subtitle="Trục dọc: Số đơn (đơn) · Trục ngang: Khung giờ trong ngày"
+          title="Đơn theo khung giờ"
         />
         {peak && peak.orders > 0 && (
           <span className="rounded-full bg-pink-50 border border-pink-200 px-2.5 py-1 text-[11px] font-bold text-[#A50064]">
@@ -1114,8 +1090,7 @@ function PostPerformance({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <PanelTitle
           icon={<Megaphone className="h-4 w-4" />}
-          title="Hiệu quả nơi đăng bán (nhóm / Fanpage)"
-          subtitle="So sánh doanh thu, số đơn/bài và tỉ lệ chốt đơn theo từng kênh"
+          title="Hiệu quả theo kênh bán"
         />
         {onImportPosts && (
           <button
