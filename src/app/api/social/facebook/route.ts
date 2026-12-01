@@ -32,11 +32,13 @@ export async function GET(request: NextRequest) {
   const name = request.cookies.get(FB_NAME_COOKIE)?.value;
 
   if (action === "status") {
+    const appCfg = getFacebookAppConfig();
     return NextResponse.json({
-      liveAvailable: Boolean(getFacebookAppConfig()),
+      liveAvailable: Boolean(appCfg),
       liveConnected: Boolean(token && uid),
       user: token && uid ? { id: uid, name: name || "Facebook" } : null,
       configuredScopes: FB_SCOPES,
+      usesBusinessConfig: Boolean(appCfg?.configId),
     });
   }
 
