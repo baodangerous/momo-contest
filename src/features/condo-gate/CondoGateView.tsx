@@ -570,12 +570,15 @@ export function CondoGateView({
     const nextItems = target.items.map((it) =>
       it.id === itemId ? { ...it, ...patch } : it
     );
-    onOrderUpdated({
+    const updated: Order = {
       ...target,
       items: nextItems,
       confidenceMin: Math.min(...nextItems.map((i) => i.confidence)),
-      totalAmount: nextItems.reduce((s, i) => s + i.qty * i.unitPrice, 0),
-    });
+      totalAmount: Math.round(nextItems.reduce((s, i) => s + i.qty * i.unitPrice, 0)),
+      updatedAt: new Date().toISOString(),
+    };
+    onOrderUpdated(updated);
+    void postJSON("/api/orders", { order: toServerSnapshot(updated) }).catch(() => {});
   };
 
   const handleUpdateDeliveryTime = (orderId: string, value: DeliveryTime | undefined) => {
@@ -672,7 +675,7 @@ export function CondoGateView({
             />
             <span className="font-extrabold">
               {liveAutoSync
-                ? `Đang theo dõi bình luận real-time (${watchedPostCount} bài Fanpage · tự kéo mỗi 15s)`
+                ? `Đang theo dõi bình luận real-time (${watchedPostCount} bài Fanpage · tự kéo mỗi 20s)`
                 : `Đã tạm dừng tự động kéo bình luận (${watchedPostCount} bài Fanpage)`}
             </span>
             {lastSyncedAt && (
@@ -1036,7 +1039,11 @@ export function CondoGateView({
         }}
         onClose={() => setBankModalOpen(false)}
       />
-      <SendQRModal order={qrOrder} onClose={() => setQrOrder(null)} />
+      <SendQRModal
+        order={qrOrder}
+        bankConfig={bankConfig}
+        onClose={() => setQrOrder(null)}
+      />
     </div>
   );
 }

@@ -7,29 +7,35 @@ import { QRCard } from "@/components/ui/QRCard";
 import { useEscapeToClose } from "@/components/ui/useEscapeToClose";
 import { buildPaymentQRMessage, formatVND } from "@/lib/core-engine";
 import { RISKY_SELLER, TRUSTED_SELLER } from "@/lib/demo-data";
+import type { BankConnectionConfig } from "./BankConnectModal";
 import type { Order } from "@/types/khop";
 
 interface SendQRModalProps {
   order: Order | null;
+  bankConfig?: BankConnectionConfig;
   onClose: () => void;
 }
 
-export function SendQRModal({ order, onClose }: SendQRModalProps) {
+export function SendQRModal({ order, bankConfig, onClose }: SendQRModalProps) {
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   useEscapeToClose(Boolean(order), onClose);
 
   if (!order) return null;
 
-  const seller =
-    order.sellerId === RISKY_SELLER.id ? RISKY_SELLER : TRUSTED_SELLER;
+  const isRisky = order.sellerId === RISKY_SELLER.id;
+  const bankCode = !isRisky && bankConfig?.bankCode ? bankConfig.bankCode : TRUSTED_SELLER.bankCode;
+  const accountNo =
+    !isRisky && bankConfig?.accountNo ? bankConfig.accountNo : TRUSTED_SELLER.accountNo;
+  const accountName =
+    !isRisky && bankConfig?.accountName ? bankConfig.accountName : TRUSTED_SELLER.accountName;
   const amount = Math.max(0, order.totalAmount - order.paidAmount);
   const message = buildPaymentQRMessage(order, amount);
 
   const downloadUrl = `/api/qr?${new URLSearchParams({
-    bank: seller.bankCode,
-    acc: seller.accountNo,
-    name: seller.accountName,
+    bank: bankCode,
+    acc: accountNo,
+    name: accountName,
     amount: String(amount),
     code: order.orderCode,
   }).toString()}`;
@@ -131,9 +137,9 @@ export function SendQRModal({ order, onClose }: SendQRModalProps) {
         </div>
 
         <QRCard
-          bankCode={seller.bankCode}
-          accountNo={seller.accountNo}
-          accountName={seller.accountName}
+          bankCode={bankCode}
+          accountNo={accountNo}
+          accountName={accountName}
           amount={amount}
           orderCode={order.orderCode}
           compact

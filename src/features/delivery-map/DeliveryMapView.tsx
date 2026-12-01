@@ -48,15 +48,21 @@ type MapFilter = "ALL" | "UNPAID" | "PAID" | "AMBIGUOUS";
 interface DeliveryMapViewProps {
   orders: Order[];
   bankConfig: BankConnectionConfig;
+  isLiveMode?: boolean;
+  shopName?: string;
   onOrderUpdated: (updated: Order) => void;
   onOpenKitchenTab?: () => void;
+  onImportFromFacebook?: () => void;
 }
 
 export function DeliveryMapView({
   orders,
   bankConfig,
+  isLiveMode = false,
+  shopName,
   onOrderUpdated,
   onOpenKitchenTab,
+  onImportFromFacebook,
 }: DeliveryMapViewProps) {
   const [filter, setFilter] = useState<MapFilter>("ALL");
   const [selectedHubId, setSelectedHubId] = useState<string | null>(null);
@@ -211,17 +217,18 @@ export function DeliveryMapView({
     return Math.round(haversineKm(activeHub.location, nextHub.location) * 1000);
   }, [activeHub, nextHub]);
 
-  // Hành động nhanh trên thẻ đơn ngay trong panel bản đồ
+  // Hành động nhanh trên thẻ đơn ngay trong panel bản đồ (gọi đúng POST /api/orders)
   const handleMarkCashPaid = async (order: Order) => {
     setBusyOrderId(order.id);
     try {
       const res = await fetch("/api/orders", {
-        method: "PATCH",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "MARK_CASH_PAID",
+          action: "collect_cash",
+          mode: isLiveMode ? "live" : "demo",
           orderId: order.id,
-          orderSnapshot: toServerSnapshot(order),
+          order: toServerSnapshot(order),
         }),
       });
       const data = await res.json();
@@ -237,12 +244,13 @@ export function DeliveryMapView({
     setBusyOrderId(order.id);
     try {
       const res = await fetch("/api/orders", {
-        method: "PATCH",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "MARK_DELIVERED",
+          action: "mark_delivered",
+          mode: isLiveMode ? "live" : "demo",
           orderId: order.id,
-          orderSnapshot: toServerSnapshot(order),
+          order: toServerSnapshot(order),
         }),
       });
       const data = await res.json();
@@ -254,20 +262,46 @@ export function DeliveryMapView({
     }
   };
 
-  const handleResolveAmbiguous = (order: Order, withEgg: boolean) => {
+  const isEggAmbiguousOrder = (order: Order) =>
+    order.items.some(
+      (i) =>
+        i.confidence < 0.8 &&
+        /trứng|ốp la|sườn|đặc biệt/i.test(`${i.name} ${i.note ?? ""}`)
+    );
+
+  const persistUpdatedOrder = (updated: Order) => {
+    onOrderUpdated(updated);
+    fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: isLiveMode ? "live" : "demo",
+        order: toServerSnapshot(updated),
+      }),
+    }).catch(() => {});
+  };
+
+  const handleResolveAmbiguous = (order: Order, choice: "WITH_EGG" | "NO_EGG" | "CONFIRM") => {
     const newItems = order.items.map((item) => {
       if (item.confidence >= 0.8) return item;
       const baseName = item.name.replace(/\(\?\)/g, "").trim();
+      if (choice === "CONFIRM") {
+        return {
+          ...item,
+          name: baseName,
+          confidence: 1,
+        };
+      }
       return {
         ...item,
-        name: withEgg ? `${baseName} + Trứng ốp la` : `${baseName} (không trứng)`,
-        unitPrice: withEgg ? item.unitPrice + 10000 : item.unitPrice,
-        note: withEgg ? "Đã chọn có trứng" : "Đã chọn không trứng",
+        name: choice === "WITH_EGG" ? `${baseName} + Trứng ốp la` : `${baseName} (không trứng)`,
+        unitPrice: choice === "WITH_EGG" ? item.unitPrice + 10000 : item.unitPrice,
+        note: choice === "WITH_EGG" ? "Đã chọn có trứng" : "Đã chọn không trứng",
         confidence: 1,
       };
     });
     const newTotal = newItems.reduce((s, i) => s + i.qty * i.unitPrice, 0);
-    onOrderUpdated({
+    persistUpdatedOrder({
       ...order,
       items: newItems,
       totalAmount: newTotal,
@@ -377,6 +411,8 @@ export function DeliveryMapView({
             onSelectHub={setSelectedHubId}
             optimized={optimized}
             shipperActive={shipperActive}
+            isLiveMode={isLiveMode}
+            kitchenName={isLiveMode ? shopName || "Quán của bạn" : KITCHEN_LOCATION.name}
           />
         </div>
 
@@ -388,16 +424,27 @@ export function DeliveryMapView({
                 <MapPin className="h-6 w-6" />
               </div>
               <div className="text-sm font-extrabold text-[#1A0512]">
-                Chưa có đơn hàng phù hợp bộ lọc
+                {isLiveMode && orders.length === 0
+                  ? "Chưa có đơn thật trên bản đồ"
+                  : "Chưa có đơn hàng phù hợp bộ lọc"}
               </div>
               <p className="text-xs text-[#6B7280]">
-                Chọn bộ lọc &ldquo;Tất cả&rdquo; hoặc chuyển sang tab Bếp &amp; Đơn hàng để xem thêm.
+                {isLiveMode && orders.length === 0
+                  ? "Hệ thống đang tự đồng bộ Fanpage của bạn, hoặc bạn có thể chọn bài viết thủ công."
+                  : "Chọn bộ lọc “Tất cả” hoặc chuyển sang tab Bếp & Đơn hàng để xem thêm."}
               </p>
-              {onOpenKitchenTab && (
-                <Button size="sm" variant="outline" onClick={onOpenKitchenTab}>
-                  Mở Bếp &amp; Đơn hàng
-                </Button>
-              )}
+              <div className="flex flex-wrap justify-center gap-2">
+                {isLiveMode && onImportFromFacebook && (
+                  <Button size="sm" onClick={onImportFromFacebook}>
+                    Chọn bài từ Fanpage
+                  </Button>
+                )}
+                {onOpenKitchenTab && (
+                  <Button size="sm" variant="outline" onClick={onOpenKitchenTab}>
+                    Mở Bếp &amp; Đơn hàng
+                  </Button>
+                )}
+              </div>
             </div>
           ) : (
             <>
@@ -534,24 +581,48 @@ export function DeliveryMapView({
                           <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2">
                             <div className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-amber-900">
                               <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                              AI chưa chắc chắn — chọn nhanh 1 chạm:
+                              AI chưa chắc chắn — xác nhận nhanh:
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleResolveAmbiguous(order, true)}
-                                className="rounded-lg bg-white border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
-                              >
-                                <Sparkles className="mr-1 inline h-3 w-3 text-amber-600" />
-                                Có trứng (+10k)
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleResolveAmbiguous(order, false)}
-                                className="rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-[#374151] hover:bg-slate-100 cursor-pointer"
-                              >
-                                Không trứng
-                              </button>
+                              {isEggAmbiguousOrder(order) ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResolveAmbiguous(order, "WITH_EGG")}
+                                    className="rounded-lg bg-white border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                                  >
+                                    <Sparkles className="mr-1 inline h-3 w-3 text-amber-600" />
+                                    Có trứng (+10k)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResolveAmbiguous(order, "NO_EGG")}
+                                    className="rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-[#374151] hover:bg-slate-100 cursor-pointer"
+                                  >
+                                    Không trứng
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResolveAmbiguous(order, "CONFIRM")}
+                                    className="rounded-lg bg-white border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                                  >
+                                    <Sparkles className="mr-1 inline h-3 w-3 text-amber-600" />
+                                    Xác nhận món đúng
+                                  </button>
+                                  {onOpenKitchenTab && (
+                                    <button
+                                      type="button"
+                                      onClick={onOpenKitchenTab}
+                                      className="rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-[#374151] hover:bg-slate-100 cursor-pointer"
+                                    >
+                                      Sửa món / giá ở Bếp
+                                    </button>
+                                  )}
+                                </>
+                              )}
                             </div>
                           </div>
                         )}
@@ -659,6 +730,7 @@ export function DeliveryMapView({
       {qrOrder && (
         <SendQRModal
           order={qrOrder}
+          bankConfig={bankConfig}
           onClose={() => setQrOrder(null)}
         />
       )}
