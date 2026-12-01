@@ -29,8 +29,8 @@ export const REQUIRED_PAGE_SCOPES = [
 
 export const FB_SCOPES: string[] = process.env.FACEBOOK_SCOPES
   ? process.env.FACEBOOK_SCOPES.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
+    .map((s) => s.trim())
+    .filter(Boolean)
   : ["public_profile", ...REQUIRED_PAGE_SCOPES];
 
 export const FB_TOKEN_COOKIE = "tt_fb_token";
@@ -41,10 +41,15 @@ export const FB_STATE_COOKIE = "tt_fb_state";
 const GRAPH_TIMEOUT_MS = 15_000;
 const DEFAULT_GRAPH_VERSION = "v21.0";
 
-export function getFacebookAppConfig(): { appId: string; appSecret: string } | null {
+export function getFacebookAppConfig(): {
+  appId: string;
+  appSecret: string;
+  configId?: string;
+} | null {
   const appId = process.env.FACEBOOK_APP_ID?.trim();
   const appSecret = process.env.FACEBOOK_APP_SECRET?.trim();
-  return appId && appSecret ? { appId, appSecret } : null;
+  const configId = process.env.FACEBOOK_CONFIG_ID?.trim() || undefined;
+  return appId && appSecret ? { appId, appSecret, configId } : null;
 }
 
 function graphVersion(): string {

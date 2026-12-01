@@ -30,8 +30,15 @@ export async function GET(request: NextRequest) {
   dialog.searchParams.set("client_id", config.appId);
   dialog.searchParams.set("redirect_uri", facebookRedirectUri(request));
   dialog.searchParams.set("state", state);
-  dialog.searchParams.set("scope", scopes.join(","));
   dialog.searchParams.set("response_type", "code");
+
+  // Facebook Login for Business yêu cầu truyền config_id (đã gắn 3 quyền Fanpage trong Configuration)
+  if (config.configId && !isBasic) {
+    dialog.searchParams.set("config_id", config.configId);
+    dialog.searchParams.set("override_default_response_type", "true");
+  } else {
+    dialog.searchParams.set("scope", scopes.join(","));
+  }
   if (isRerequest) {
     dialog.searchParams.set("auth_type", "rerequest");
   }
