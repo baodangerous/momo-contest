@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Bike, Box, Compass, Minus, Plus, RotateCw, ShieldCheck } from "lucide-react";
 import { KITCHEN_LOCATION, haversineKm, type GeoPoint } from "./map-locations";
 import { buildBuildingModel, partsToFeatures } from "./building-models";
+import { styleOsmBuildingsAsFloors } from "./osm-buildings";
 import type { Order } from "@/types/khop";
 
 export interface DeliveryHubCluster {
@@ -155,11 +156,8 @@ export default function LeafletDeliveryMap({
         },
       });
 
-      // Tòa nhà OSM có sẵn trên nền: làm nhạt để mô hình tại điểm giao nổi bật
-      if (map.getLayer("building-3d")) {
-        map.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.45);
-        map.setPaintProperty("building-3d", "fill-extrusion-color", "hsl(220,14%,90%)");
-      }
+      // Tòa nhà OSM có sẵn trên nền: vẽ lại thành tòa nhà có từng tầng thay vì khối đặc
+      styleOsmBuildingsAsFloors(map);
 
       // Mô hình tòa nhà 3D tại các điểm giao (chung cư, KTX, cổng, dãy trọ, Bếp)
       map.addSource("tinting-towers", {
