@@ -12,7 +12,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "img-src 'self' data: blob: https://img.vietqr.io https://*.fbcdn.net https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://tiles.openfreemap.org",
+      "img-src 'self' data: blob: https://img.vietqr.io https://*.fbcdn.net https://*.fbsbx.com https://graph.facebook.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://tiles.openfreemap.org",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",

@@ -28,6 +28,8 @@ interface LeafletDeliveryMapProps {
   onSelectHub: (hubId: string) => void;
   optimized: boolean;
   shipperActive: boolean;
+  kitchenName?: string;
+  isLiveMode?: boolean;
   onRouteMetrics?: (metrics: {
     distanceKm: number;
     durationMin: number;
@@ -101,6 +103,8 @@ export default function LeafletDeliveryMap({
   onSelectHub,
   optimized,
   shipperActive,
+  kitchenName = KITCHEN_LOCATION.name,
+  isLiveMode = false,
   onRouteMetrics,
 }: LeafletDeliveryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -313,7 +317,7 @@ export default function LeafletDeliveryMap({
         {
           type: "Feature" as const,
           properties: {
-            name: KITCHEN_LOCATION.name,
+            name: kitchenName,
             height: 22,
             color: "#7A0047",
           },
@@ -365,7 +369,7 @@ export default function LeafletDeliveryMap({
           👩‍🍳
         </div>
         <div style="margin-top:4px;background:#4D042D;color:#fff;font-weight:800;font-size:11px;padding:2px 10px;border-radius:9999px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.22);">
-          ${escapeHtml(KITCHEN_LOCATION.name)}
+          ${escapeHtml(kitchenName)}
         </div>
       </div>
     `;
@@ -420,7 +424,7 @@ export default function LeafletDeliveryMap({
         .addTo(map);
       markersRef.current.push(marker);
     });
-  }, [hubs, selectedHubId, mapReady, onSelectHub, is3D]);
+  }, [hubs, selectedHubId, mapReady, onSelectHub, is3D, kitchenName]);
 
   // 4. Hiệu ứng Shipper di chuyển dọc tuyến đường 3D
   useEffect(() => {
@@ -448,7 +452,7 @@ export default function LeafletDeliveryMap({
     el.innerHTML = `
       <div style="display:flex;flex-direction:column;align-items:center;pointer-events:none;">
         <div style="background:#0F172A;color:#fff;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:9999px;white-space:nowrap;box-shadow:0 6px 16px rgba(15,23,42,0.35);margin-bottom:3px;">
-          🛵 Shipper Minh → ${escapeHtml(targetHub?.name ?? "Điểm giao")}
+          🛵 ${isLiveMode ? "Shipper" : "Shipper Minh"} → ${escapeHtml(targetHub?.name ?? "Điểm giao")}
         </div>
         <div style="width:28px;height:28px;border-radius:9999px;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 0 0 5px rgba(37,99,235,0.32);">
           🛵
@@ -460,7 +464,7 @@ export default function LeafletDeliveryMap({
     shipperMarkerRef.current = new maplibregl.Marker({ element: el, anchor: "bottom" })
       .setLngLat([lng, lat])
       .addTo(map);
-  }, [shipperProgress, shipperActive, hubs, mapReady]);
+  }, [shipperProgress, shipperActive, hubs, mapReady, isLiveMode]);
 
   const handleToggle3D = () => {
     const next = !is3D;

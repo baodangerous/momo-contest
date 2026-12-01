@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, Building2, Map as MapIcon, QrCode, Radio, Sparkles, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  BarChart3,
+  Building2,
+  Map as MapIcon,
+  QrCode,
+  Radio,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SparkleField } from "@/components/ui/SparkleField";
@@ -145,14 +154,15 @@ export default function TinTingAppPage() {
   const [liveFacebook, setLiveFacebook] = useState(false);
   const [connectNotice, setConnectNotice] = useState<string | null>(null);
   const [batchSources, setBatchSources] = useState<Record<string, OrderBatchSource>>({});
-  // Lưu danh sách bài viết thật từ Fanpage của người dùng đang đăng nhập để hiển thị ở Tab 2 (Bài viết)
+  // Lưu danh sách bài viết thật từ Fanpage của người dùng đang đăng nhập để hiển thị ở Tab Bài viết
   const [livePosts, setLivePosts] = useState<SocialPost[]>([]);
-  // Tự động kéo bình luận mới mỗi 15 giây cho các bài Fanpage LIVE đang theo dõi
-  const [liveAutoSync, setLiveAutoSync] = useState(true);
-  const [liveSyncing, setLiveSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [liveToast, setLiveToast] = useState<string | null>(null);
-  const liveSyncBusyRef = useRef(false);
+  const [liveSyncWarning, setLiveSyncWarning] = useState<{
+    warning: string;
+    missingPermissions: string[];
+    expired?: boolean;
+  } | null>(null);
+  const sessionRef = useRef<TinTingSession | null>(null);
 
   const facebookConnection = session?.connections.find((c) => c.platform === "FACEBOOK");
   const isLiveMode = facebookConnection?.mode === "LIVE";
@@ -161,7 +171,12 @@ export default function TinTingAppPage() {
     : "demo";
   const apiMode = isLiveMode ? "live" : "demo";
 
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
   const updateSession = useCallback((next: TinTingSession | null) => {
+    sessionRef.current = next;
     setSession(next);
     saveSession(next);
   }, []);
@@ -494,24 +509,31 @@ export default function TinTingAppPage() {
           JSON.stringify(loadedPosts)
         );
       } catch {}
-      // Cập nhật tên quán theo Fanpage thật đầu tiên nếu user chưa tự đặt tên quán
-      if (loadedPages.length > 0 && session) {
+      // Chỉ cập nhật session khi danh sách Fanpage hoặc tên quán THỰC SỰ thay đổi (tránh vòng lặp re-render)
+      const currentSession = sessionRef.current;
+      if (loadedPages.length > 0 && currentSession) {
         const firstPage = loadedPages[0];
-        const nextConnections = session.connections.map((c) =>
-          c.platform === "FACEBOOK" ? { ...c, pages: loadedPages } : c
-        );
+        const currentFb = currentSession.connections.find((c) => c.platform === "FACEBOOK");
+        const prevSig = (currentFb?.pages ?? []).map((p) => `${p.id}:${p.name}`).join("|");
+        const nextSig = loadedPages.map((p) => `${p.id}:${p.name}`).join("|");
         const shouldUpdateShopName =
-          session.momoUser.shopName === session.momoUser.name ||
-          session.momoUser.shopName === "Cửa hàng Facebook";
-        updateSession({
-          momoUser: shouldUpdateShopName
-            ? { ...session.momoUser, shopName: firstPage.name }
-            : session.momoUser,
-          connections: nextConnections,
-        });
+          (currentSession.momoUser.shopName === currentSession.momoUser.name ||
+            currentSession.momoUser.shopName === "Cửa hàng Facebook") &&
+          currentSession.momoUser.shopName !== firstPage.name;
+        if (prevSig !== nextSig || shouldUpdateShopName) {
+          const nextConnections = currentSession.connections.map((c) =>
+            c.platform === "FACEBOOK" ? { ...c, pages: loadedPages } : c
+          );
+          updateSession({
+            momoUser: shouldUpdateShopName
+              ? { ...currentSession.momoUser, shopName: firstPage.name }
+              : currentSession.momoUser,
+            connections: nextConnections,
+          });
+        }
       }
     },
-    [isLiveMode, tenantStorageScope, session, updateSession]
+    [isLiveMode, tenantStorageScope, updateSession]
   );
 
   const handleRefreshLivePosts = useCallback(async () => {
@@ -520,7 +542,29 @@ export default function TinTingAppPage() {
       cache: "no-store",
     });
     const data = await res.json();
+    if (res.status === 401) {
+      setLiveSyncWarning({
+        warning: data.error || "Phiên đăng nhập Facebook đã hết hạn, vui lòng đăng nhập lại.",
+        missingPermissions: [],
+        expired: true,
+      });
+      return;
+    }
     if (res.ok && Array.isArray(data.posts)) {
+      const missingPerms: string[] = Array.isArray(data.missingPermissions)
+        ? data.missingPermissions
+        : [];
+      if (data.warning || missingPerms.length > 0) {
+        setLiveSyncWarning({
+          warning:
+            typeof data.warning === "string"
+              ? data.warning
+              : "Tài khoản Facebook còn thiếu quyền đọc bài viết/bình luận Fanpage.",
+          missingPermissions: missingPerms,
+        });
+      } else {
+        setLiveSyncWarning(null);
+      }
       handlePostsLoaded(data.posts as SocialPost[], data.pages ?? []);
     }
   }, [isLiveMode, handlePostsLoaded]);
@@ -618,8 +662,8 @@ export default function TinTingAppPage() {
       }
 
       const batchId = socialBatchId(post);
-      const stillHasOrders = visibleOrders.some((o) => o.batchId === batchId);
-      const done = new Set(stillHasOrders ? parsedCommentIds[post.id] ?? [] : []);
+      // Tin tưởng danh sách comment ID đã quét để tránh gọi lại AI lặp đi lặp lại với bình luận tán gẫu (0 đơn)
+      const done = new Set(parsedCommentIds[post.id] ?? []);
       const fresh = comments.filter((c) => !done.has(c.id));
       if (fresh.length === 0) {
         return {
@@ -676,7 +720,7 @@ export default function TinTingAppPage() {
       });
       setParsedCommentIds((prev) => ({
         ...prev,
-        [post.id]: [...(prev[post.id] ?? []), ...fresh.map((c) => c.id)],
+        [post.id]: Array.from(new Set([...(prev[post.id] ?? []), ...fresh.map((c) => c.id)])),
       }));
       return {
         batchId,
@@ -690,67 +734,159 @@ export default function TinTingAppPage() {
     },
     // handleOrdersParsed chỉ dùng setState nên không đổi giữa các lần render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [facebookConnection?.mode, parsedCommentIds, rememberBatchSource, visibleOrders]
+    [facebookConnection?.mode, parsedCommentIds, rememberBatchSource]
   );
 
-  // Đồng bộ nhanh 1 bài Fanpage ngay từ Tab 2 (Bài viết)
+  // Đồng bộ nhanh 1 bài Fanpage ngay từ Tab Bài viết
   const handleSyncLivePost = useCallback(
     async (post: SocialPost) => {
       const result = await runPostImport(post, () => {});
+      setLastSyncedAt(
+        new Date().toLocaleTimeString("vi-VN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      );
       if (result.orders > 0) {
+        setAutoSyncToast(
+          `Vừa lên thêm ${result.orders} đơn mới từ "${post.sourceName}"!`
+        );
         setActiveBatchId(result.batchId);
         setActiveTab("CONDO");
+      } else if (result.newComments === 0) {
+        setAutoSyncToast("Bài viết hiện chưa có bình luận mới cần quét.");
+      } else {
+        setAutoSyncToast(
+          `Đã quét ${result.newComments} bình luận mới nhưng chưa phát hiện bình luận đặt món.`
+        );
       }
     },
     [runPostImport]
   );
 
-  // Danh sách bài Fanpage LIVE cần theo dõi bình luận real-time (ưu tiên bài đã nhập, tối đa 5 bài gần nhất)
-  const watchedLivePosts = useMemo(() => {
-    if (!isLiveMode || livePosts.length === 0) return [];
-    const imported = livePosts.filter(
-      (p) =>
-        (parsedCommentIds[p.id]?.length ?? 0) > 0 ||
-        visibleOrders.some((o) => o.batchId === socialBatchId(p))
-    );
-    return (imported.length > 0 ? imported : livePosts.slice(0, 3)).slice(0, 5);
-  }, [isLiveMode, livePosts, parsedCommentIds, visibleOrders]);
+  // Danh sách bài Fanpage LIVE đang theo dõi (ưu tiên bài bán hàng / bài đã nhập có bình luận, tối đa 5 bài gần nhất)
+  const selectWatchTargets = useCallback(
+    (posts: SocialPost[]) => {
+      const withComments = posts.filter((p) => p.commentCount > 0);
+      if (withComments.length === 0) return [];
+      const prioritized = withComments.filter(
+        (p) =>
+          looksLikeSellingPost(p) ||
+          (parsedCommentIds[p.id]?.length ?? 0) > 0 ||
+          visibleOrders.some((o) => o.batchId === socialBatchId(p))
+      );
+      // Nếu bài đăng chỉ để ảnh menu nên không khớp từ khóa bán hàng, vẫn quét các bài có bình luận
+      return (prioritized.length > 0 ? prioritized : withComments).slice(0, 5);
+    },
+    [parsedCommentIds, visibleOrders]
+  );
 
-  const syncWatchedLivePosts = useCallback(async () => {
-    if (!isLiveMode || watchedLivePosts.length === 0 || liveSyncBusyRef.current) return;
-    liveSyncBusyRef.current = true;
-    setLiveSyncing(true);
-    let addedOrders = 0;
+  const watchedLivePosts = useMemo(
+    () => (isLiveMode ? selectWatchTargets(livePosts) : []),
+    [isLiveMode, livePosts, selectWatchTargets]
+  );
+
+  // Luồng đồng bộ REAL-TIME thống nhất duy nhất (quét bài Fanpage + bình luận mới + đơn từ Meta/Bank Webhook)
+  const runLiveRealtimeSync = useCallback(async () => {
+    if (!isLiveMode || autoSyncRunningRef.current) return;
+    autoSyncRunningRef.current = true;
+    setAutoSyncing(true);
+    let addedFromComments = 0;
+    let addedFromServer = 0;
     try {
-      for (const post of watchedLivePosts) {
-        try {
-          const result = await runPostImport(post, () => {});
-          addedOrders += result.orders;
-        } catch {
-          // Không ngắt vòng đồng bộ nếu 1 bài tạm lỗi mạng
+      const res = await fetch("/api/social/facebook?action=posts&mode=live", {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        setLiveSyncWarning({
+          warning: data.error || "Phiên đăng nhập Facebook đã hết hạn, vui lòng đăng nhập lại.",
+          missingPermissions: [],
+          expired: true,
+        });
+        setAutoSyncEnabled(false);
+        return;
+      }
+
+      if (res.ok && Array.isArray(data.posts)) {
+        const missingPerms: string[] = Array.isArray(data.missingPermissions)
+          ? data.missingPermissions
+          : [];
+        if (data.warning || missingPerms.length > 0) {
+          setLiveSyncWarning({
+            warning:
+              typeof data.warning === "string"
+                ? data.warning
+                : "Tài khoản Facebook còn thiếu quyền đọc bài viết/bình luận Fanpage.",
+            missingPermissions: missingPerms,
+          });
+        } else {
+          setLiveSyncWarning(null);
+        }
+
+        const posts = data.posts as SocialPost[];
+        handlePostsLoaded(posts, data.pages ?? []);
+
+        const targets = selectWatchTargets(posts);
+        for (const post of targets) {
+          try {
+            const result = await runPostImport(post, () => {});
+            addedFromComments += result.orders;
+          } catch {
+            // Bỏ qua lỗi lẻ của từng bài để không làm gián đoạn chu kỳ đồng bộ
+          }
         }
       }
-      // Đồng thời kiểm tra nếu Meta Webhook đã đẩy đơn mới lên server
+
+      // Đồng thời kiểm tra đơn mới từ Meta Feed Webhook và cập nhật thanh toán từ Bank Webhook trên server
       try {
-        const res = await fetch("/api/orders?gate=CONDO&mode=live", { cache: "no-store" });
-        const data = await res.json();
-        if (res.ok && Array.isArray(data.orders) && data.orders.length > 0) {
+        const orderRes = await fetch("/api/orders?gate=CONDO&mode=live", { cache: "no-store" });
+        const orderData = await orderRes.json();
+        if (orderRes.ok && Array.isArray(orderData.orders) && orderData.orders.length > 0) {
           const serverLive = withDeliveryContacts(
-            (data.orders as Order[]).filter((o) => o.batchId !== "demo")
+            (orderData.orders as Order[]).filter((o) => o.batchId !== "demo")
           );
           setCondoOrders((prev) => {
             const byId = new Map(prev.map((o) => [o.id, o]));
             let changed = false;
             for (const ord of serverLive) {
-              if (!byId.has(ord.id)) {
+              const existing = byId.get(ord.id);
+              if (!existing) {
                 byId.set(ord.id, ord);
+                addedFromServer += 1;
                 changed = true;
+              } else {
+                const serverNewer =
+                  new Date(ord.updatedAt).getTime() > new Date(existing.updatedAt).getTime();
+                if (
+                  ord.paidAmount > existing.paidAmount ||
+                  (ord.status !== existing.status && serverNewer)
+                ) {
+                  byId.set(ord.id, {
+                    ...existing,
+                    status: ord.status,
+                    paidAmount: Math.max(existing.paidAmount, ord.paidAmount),
+                    paymentMethod: ord.paymentMethod ?? existing.paymentMethod,
+                    updatedAt: ord.updatedAt,
+                  });
+                  changed = true;
+                }
               }
             }
             return changed ? Array.from(byId.values()) : prev;
           });
         }
-      } catch {}
+        if (
+          orderRes.ok &&
+          Array.isArray(orderData.unmatchedTransactions) &&
+          orderData.unmatchedTransactions.length > 0
+        ) {
+          setUnmatchedTransactions(orderData.unmatchedTransactions);
+        }
+      } catch {
+        // Bỏ qua lỗi mạng tạm thời
+      }
 
       setLastSyncedAt(
         new Date().toLocaleTimeString("vi-VN", {
@@ -759,25 +895,24 @@ export default function TinTingAppPage() {
           second: "2-digit",
         })
       );
-      if (addedOrders > 0) {
-        setLiveToast(`Ting! Vừa tự động lên +${addedOrders} đơn mới từ bình luận Facebook Fanpage!`);
-        setTimeout(() => setLiveToast(null), 4500);
+      const totalAdded = addedFromComments + addedFromServer;
+      if (totalAdded > 0) {
+        setAutoSyncToast(
+          `Ting! Vừa tự động lên thêm ${totalAdded} đơn mới từ Facebook Fanpage!`
+        );
       }
+    } catch {
+      // Bỏ qua lỗi mạng tạm thời
     } finally {
-      liveSyncBusyRef.current = false;
-      setLiveSyncing(false);
+      autoSyncRunningRef.current = false;
+      setAutoSyncing(false);
     }
-  }, [isLiveMode, watchedLivePosts, runPostImport]);
+  }, [isLiveMode, handlePostsLoaded, selectWatchTargets, runPostImport]);
 
-  // Vòng lặp theo dõi bình luận real-time mỗi 15 giây khi người bán mở bảng đơn LIVE
+  const runLiveRealtimeSyncRef = useRef(runLiveRealtimeSync);
   useEffect(() => {
-    if (!isLiveMode || !liveAutoSync || flowStep || watchedLivePosts.length === 0) return;
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      void syncWatchedLivePosts();
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [isLiveMode, liveAutoSync, flowStep, watchedLivePosts.length, syncWatchedLivePosts]);
+    runLiveRealtimeSyncRef.current = runLiveRealtimeSync;
+  }, [runLiveRealtimeSync]);
 
   const handleLoggedIn = useCallback(
     (user: MomoUser) => {
@@ -802,60 +937,16 @@ export default function TinTingAppPage() {
     return () => window.clearTimeout(t);
   }, [autoSyncToast]);
 
-  // Luồng đồng bộ bài viết & bình luận REAL-TIME tự động (mỗi 20 giây ở chế độ Facebook LIVE)
+  // Chu kỳ đồng bộ REAL-TIME duy nhất mỗi 20 giây ở chế độ Facebook LIVE (dùng ref để tránh vòng lặp effect)
   useEffect(() => {
     if (!hydrated || !autoSyncEnabled || !isLiveMode || flowStep) return;
-
-    const runRealtimeCycle = async () => {
-      if (autoSyncRunningRef.current) return;
-      autoSyncRunningRef.current = true;
-      setAutoSyncing(true);
-      try {
-        const res = await fetch("/api/social/facebook?action=posts&mode=live", {
-          cache: "no-store",
-        });
-        const data = await res.json();
-        if (!res.ok || !Array.isArray(data.posts)) return;
-        const posts = data.posts as SocialPost[];
-        handlePostsLoaded(posts, data.pages ?? []);
-
-        const sellingPosts = posts.filter((p) => looksLikeSellingPost(p) && p.commentCount > 0);
-        let addedOrders = 0;
-        for (const post of sellingPosts.slice(0, 5)) {
-          try {
-            const result = await runPostImport(post, () => {});
-            addedOrders += result.orders;
-          } catch {
-            // Bỏ qua lỗi lẻ của từng bài để không dừng chu kỳ đồng bộ
-          }
-        }
-        setLastSyncedAt(
-          new Date().toLocaleTimeString("vi-VN", {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          })
-        );
-        if (addedOrders > 0) {
-          setAutoSyncToast(
-            `Tự động đồng bộ real-time: vừa lên thêm ${addedOrders} đơn mới từ Fanpage!`
-          );
-        }
-      } catch {
-        // Bỏ qua lỗi mạng tạm thời
-      } finally {
-        autoSyncRunningRef.current = false;
-        setAutoSyncing(false);
-      }
-    };
-
-    void runRealtimeCycle();
+    void runLiveRealtimeSyncRef.current();
     const interval = window.setInterval(() => {
-      void runRealtimeCycle();
+      if (document.hidden) return;
+      void runLiveRealtimeSyncRef.current();
     }, 20_000);
-
     return () => window.clearInterval(interval);
-  }, [hydrated, autoSyncEnabled, isLiveMode, flowStep, handlePostsLoaded, runPostImport]);
+  }, [hydrated, autoSyncEnabled, isLiveMode, flowStep]);
 
   // Quay về dữ liệu demo ban đầu (chỉ dùng cho chế độ Demo)
   const handleResetDemo = async () => {
@@ -888,6 +979,8 @@ export default function TinTingAppPage() {
     setBatchSources({});
     setParsedCommentIds({});
     setConnectNotice(null);
+    setLiveSyncWarning(null);
+    setAutoSyncToast(null);
     setFlowStep("LOGIN");
   };
 
@@ -1036,7 +1129,7 @@ export default function TinTingAppPage() {
           <div className="flex items-center gap-2">
             <AccountMenu
               session={session}
-              onImportPosts={() => setFlowStep("IMPORT")}
+              onImportPosts={() => setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")}
               onManageConnections={() => setFlowStep(session ? "CONNECT" : "LOGIN")}
               onLogin={() => setFlowStep("LOGIN")}
               onLogout={handleLogout}
@@ -1136,6 +1229,44 @@ export default function TinTingAppPage() {
 
       {/* Clean Main Workspace */}
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12">
+        {isLiveMode && liveSyncWarning && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-xs">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <div>
+                <div className="font-bold">{liveSyncWarning.warning}</div>
+                {liveSyncWarning.missingPermissions.length > 0 && (
+                  <div className="mt-0.5 text-[11px] text-amber-900">
+                    Quyền còn thiếu:{" "}
+                    <span className="font-mono font-bold">
+                      {liveSyncWarning.missingPermissions.join(", ")}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={
+                  liveSyncWarning.expired
+                    ? "/api/auth/facebook/start"
+                    : "/api/auth/facebook/start?rerequest=1"
+                }
+                className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
+              >
+                {liveSyncWarning.expired ? "Đăng nhập lại Facebook" : "Cấp lại quyền Fanpage"}
+              </a>
+              <button
+                type="button"
+                onClick={() => setLiveSyncWarning(null)}
+                className="text-amber-800 font-semibold hover:underline cursor-pointer"
+              >
+                Ẩn
+              </button>
+            </div>
+          </div>
+        )}
+
         {autoSyncToast && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-900 shadow-xs">
             <span className="inline-flex items-center gap-2">
@@ -1156,8 +1287,13 @@ export default function TinTingAppPage() {
           <DeliveryMapView
             orders={visibleOrders}
             bankConfig={bankConfig}
+            isLiveMode={isLiveMode}
+            shopName={session?.momoUser.shopName}
             onOrderUpdated={handleOrderUpdated}
             onOpenKitchenTab={() => setActiveTab("CONDO")}
+            onImportFromFacebook={() =>
+              setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
+            }
           />
         )}
 
@@ -1168,11 +1304,11 @@ export default function TinTingAppPage() {
             onImportFromFacebook={() =>
               setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
             }
-            liveAutoSync={liveAutoSync}
-            onToggleLiveAutoSync={() => setLiveAutoSync((v) => !v)}
-            onSyncLiveNow={syncWatchedLivePosts}
+            liveAutoSync={autoSyncEnabled}
+            onToggleLiveAutoSync={() => setAutoSyncEnabled((v) => !v)}
+            onSyncLiveNow={runLiveRealtimeSync}
             watchedPostCount={watchedLivePosts.length}
-            liveSyncing={liveSyncing}
+            liveSyncing={autoSyncing}
             lastSyncedAt={lastSyncedAt}
             unmatchedTransactions={unmatchedTransactions}
             bankConfig={bankConfig}
@@ -1201,7 +1337,9 @@ export default function TinTingAppPage() {
             onToggleAutoSync={() => setAutoSyncEnabled((v) => !v)}
             livePosts={livePosts}
             liveOrderCounts={liveOrderCounts}
-            onImportLivePosts={() => setFlowStep("IMPORT")}
+            onImportLivePosts={() =>
+              setFlowStep(facebookConnection ? "IMPORT" : "CONNECT")
+            }
             onRefreshLivePosts={handleRefreshLivePosts}
             onSyncLivePost={handleSyncLivePost}
             onOpenLivePostOrders={(post) => {
@@ -1241,15 +1379,6 @@ export default function TinTingAppPage() {
           />
         )}
       </main>
-
-      {liveToast && (
-        <div
-          role="status"
-          className="fixed bottom-5 right-5 z-50 rounded-2xl border border-emerald-300 bg-emerald-950 px-4 py-3 text-xs font-bold text-white shadow-xl"
-        >
-          ✓ {liveToast}
-        </div>
-      )}
 
       {/* Dark Wine Footer Band */}
       <footer className="mt-auto bg-[#2B0218] text-pink-100/80 border-t border-pink-900/60">

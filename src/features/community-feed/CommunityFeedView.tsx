@@ -326,17 +326,16 @@ export function CommunityFeedView({
   };
 
   const handleAddComment = (postId: string, author: string, text: string) => {
+    const target = posts.find((p) => p.id === postId);
+    if (!target) return;
     const newComment = { id: `c-${Date.now()}`, author, text, time: "Vừa xong" };
-    let updatedPost: FoodPost | null = null;
-    setPosts((prev) =>
-      prev.map((p) => {
-        if (p.id !== postId) return p;
-        updatedPost = { ...p, comments: [...p.comments, newComment] };
-        return updatedPost;
-      })
-    );
+    const updatedPost: FoodPost = {
+      ...target,
+      comments: [...target.comments, newComment],
+    };
+    setPosts((prev) => prev.map((p) => (p.id === postId ? updatedPost : p)));
     // Tự động bóc tách đơn real-time ngay khi có bình luận mới!
-    if (autoSyncEnabled && updatedPost) {
+    if (autoSyncEnabled) {
       void onSendPostToKitchen(updatedPost, { stayOnTab: true });
     }
   };

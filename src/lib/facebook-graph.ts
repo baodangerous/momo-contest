@@ -230,11 +230,12 @@ export interface LivePostsResult {
  * Trả kèm danh sách Fanpage, quyền đã cấp / còn thiếu để giao diện hướng dẫn rõ ràng nếu thiếu quyền.
  */
 export async function listFacebookPagePostsWithMeta(
-  userToken: string
+  userToken: string,
+  preloadedPages?: ManagedPage[]
 ): Promise<LivePostsResult> {
   const [grantedPermissions, pages] = await Promise.all([
     getGrantedPermissions(userToken),
-    listManagedPages(userToken),
+    preloadedPages ? Promise.resolve(preloadedPages) : listManagedPages(userToken),
   ]);
 
   const grantedSet = new Set(grantedPermissions);
@@ -253,7 +254,7 @@ export async function listFacebookPagePostsWithMeta(
             access_token: page.access_token,
           });
           return (data.data ?? [])
-            .filter((p) => Boolean(p.message?.trim() || p.story?.trim()))
+            .filter((p) => Boolean(p.message?.trim() || p.story?.trim() || p.full_picture))
             .map<SocialPost>((p) => ({
               id: p.id,
               platform: "FACEBOOK",
@@ -264,7 +265,11 @@ export async function listFacebookPagePostsWithMeta(
                 typeof page.followers_count === "number"
                   ? `Fanpage · ${page.followers_count.toLocaleString("vi-VN")} người theo dõi`
                   : "Fanpage",
-              message: (p.message ?? p.story ?? "").trim(),
+              message: (
+                p.message ??
+                p.story ??
+                (p.full_picture ? "Bài đăng hình ảnh trên Fanpage" : "")
+              ).trim(),
               createdAt: p.created_time,
               permalink: p.permalink_url,
               imageUrl: p.full_picture,

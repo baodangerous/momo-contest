@@ -62,10 +62,8 @@ export async function GET(request: NextRequest) {
     }
     try {
       const { sellerId } = getSellerScope(request, "live");
-      const [result, managedPages] = await Promise.all([
-        listFacebookPagePostsWithMeta(token),
-        listManagedPages(token),
-      ]);
+      const managedPages = await listManagedPages(token);
+      const result = await listFacebookPagePostsWithMeta(token, managedPages);
 
       // Lưu ánh xạ pageId -> sellerId & postId -> nội dung bài đăng để Webhook Meta real-time dùng ngay
       const now = new Date().toISOString();
