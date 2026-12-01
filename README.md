@@ -74,6 +74,8 @@ flowchart TD
   W -->|"không rõ đơn"| UQ["Tiền về chưa rõ đơn<br/>người bán gán tay"]
   UQ --> OK
   K --> CASH["Nhận tiền mặt"] --> OK
+  K --> MAP["Bản đồ giao<br/>gom đơn theo điểm giao · tối ưu lộ trình"]
+  MAP --> DL
   OK --> DL["Đã giao<br/>tự xóa SĐT & số phòng"]
   K --> BOOM["Khách bom hàng<br/>lưu cảnh báo lần sau"]
 
@@ -95,9 +97,10 @@ flowchart TD
 
 > **Giới hạn của Facebook:** Meta đã gỡ Groups API (Graph API v19, 2024), nên ứng dụng bên ngoài **không đọc được bài trong nhóm** qua API. Bài trên **Trang (fanpage)** đọc qua Graph API (`pages_show_list`, `pages_read_engagement`, `pages_read_user_content`); bài trong nhóm đồng bộ bằng **tiện ích Chrome** (`extension/`). Tài khoản mẫu gồm 8 bài hư cấu trên 1 Trang và 3 nhóm ([mock-facebook.ts](src/lib/mock-facebook.ts)).
 
-### 4 tab chính
+### 5 tab chính
 | Vai trò | Tab | Có gì |
 | --- | --- | --- |
+| Người bán | **Bản đồ giao** (tab mở đầu tiên) | Bản đồ 3D (nghiêng, bật/tắt **2D / 3D**) với **Bếp** và từng **điểm giao** dựng thành khối tòa nhà, màu theo tình trạng thu tiền · lọc **Tất cả / Chưa trả / Đã trả / Cần chọn giúp** · thẻ **Đã thu** (% đã thu / dự thu) · **Tối ưu lộ trình** (đi điểm gần nhất trước, xuất phát từ Bếp) và vẽ **tuyến đường thật** qua OSRM kèm quãng đường; OSRM lỗi thì vẽ tuyến ước tính theo đường chim bay · **Shipper** chạy dọc tuyến (giả lập, không lấy GPS) · bấm một điểm giao để xem danh sách đơn, số phần, giờ giao sớm nhất, số tiền chưa thu, nút **Chỉ đường** (mở Google Maps), **Gửi QR**, **Nhận tiền mặt** ngay trên từng đơn |
 | Người bán | **Bếp & Đơn hàng** | Thẻ doanh thu (Đã thu / dự thu, **Chưa trả · Thiếu tiền · Đã khớp**, nút **Nhắc tất cả**) · checklist **Cần nấu** (bấm để gạch món đã xong, ghi chú dưới từng món, số phần chưa rõ) · cột **Theo điểm giao** · nút **Nối ngân hàng** (SePay / Casso / payOS) · **Tiền về chưa rõ đơn** để gán tay · khung **Demo** (giả lập tiền về, CK sai nội dung, làm mới demo) · **Danh sách đơn** đóng/mở được, **ô tìm kiếm** (tên khách, mã đơn, món; gõ không dấu vẫn ra), lọc theo đợt, trạng thái, món, điểm giao, **giờ giao**, nút **Giao sớm trước** · thẻ đơn: **Giờ giao** (tự đọc từ comment như “trước 11h45”, người bán bấm để đặt/sửa), Gửi QR (**Tải QR** về máy dạng PNG), Nhận tiền mặt, Đã giao, Nhắc nợ, Khách bom hàng, comment gốc & thông tin giao hàng |
 | Người bán | **Bài viết** | Đăng bài gom kèm ảnh món; khách bình luận đặt; **Lên đơn thêm N comment mới** cộng vào đợt của bài; bấm bài để mở đúng đợt đơn |
 | Người bán | **Báo cáo cuối ngày** | 6 chỉ số, doanh thu 14 ngày (13 ngày trước là dữ liệu mẫu), cơ cấu chuyển khoản / tiền mặt / chưa thu, **Đăng bán ở đâu ra nhiều đơn** (theo nơi đăng và từng bài: đơn/bài, tỉ lệ chốt, doanh thu, gợi ý), top món, điểm nhận, khách cần lưu ý |
@@ -170,7 +173,8 @@ Tin Ting **không bao giờ tin ảnh chụp bill**: trạng thái “Đã trả
 3. **Đối soát** ([core-engine.ts](src/lib/core-engine.ts)): mã đơn theo điểm giao (`#S2-09`, `#BA4-01`), đọc mã từ nội dung chuyển khoản lộn xộn, 4 trạng thái `EXACT` / `SHORTFALL` / `OVERPAYMENT` / `UNMATCHED`, webhook **idempotent** theo mã giao dịch.
 4. **Gom bếp & điểm giao** ([core-engine.ts](src/lib/core-engine.ts) `buildPrepList`): gộp món trùng tên, gắn ghi chú đúng món, gộp điểm giao viết tắt khi chỉ khớp duy nhất một tên đầy đủ.
 5. **Phân tích nơi đăng** ([analytics.ts](src/lib/analytics.ts) `computePostAnalytics`): mỗi đợt đơn nhớ bài gốc (nhóm/Trang, giờ đăng, số bình luận) để tính đơn/bài, tỉ lệ chốt (đơn / bình luận) và gợi ý nên đăng ở đâu, khung giờ nào.
-6. **Bảo mật ứng dụng** ([next.config.ts](next.config.ts), [webhook](src/app/api/webhook/payment/route.ts)): Content-Security-Policy, `X-Frame-Options: DENY`, webhook bắt buộc `x-api-key`. Nút giả lập tiền về đi qua [/api/demo/simulate-payment](src/app/api/demo/simulate-payment/route.ts) chạy trên server, trình duyệt không giữ key webhook.
+6. **Bản đồ giao** ([DeliveryMapView.tsx](src/features/delivery-map/DeliveryMapView.tsx), [LeafletDeliveryMap.tsx](src/features/delivery-map/LeafletDeliveryMap.tsx), [map-locations.ts](src/features/delivery-map/map-locations.ts)): gom đơn theo điểm giao, quy tên điểm giao (kể cả viết tắt như `S2`, `BA4`) về tọa độ cố định của khu mẫu; điểm lạ được đặt gần khu vực theo hash của tên. Sắp lộ trình theo thuật toán láng giềng gần nhất (khoảng cách Haversine) rồi gọi OSRM lấy tuyến đường thật, quá 5 giây thì dùng tuyến ước tính. Bản đồ vẽ bằng MapLibre GL (WebGL), khối tòa nhà dùng lớp `fill-extrusion`. Tọa độ điểm giao là **dữ liệu mẫu** quanh khu ĐHQG Thủ Đức, không lấy từ địa chỉ thật của khách.
+7. **Bảo mật ứng dụng** ([next.config.ts](next.config.ts), [webhook](src/app/api/webhook/payment/route.ts)): Content-Security-Policy, `X-Frame-Options: DENY`, webhook bắt buộc `x-api-key`. Nút giả lập tiền về đi qua [/api/demo/simulate-payment](src/app/api/demo/simulate-payment/route.ts) chạy trên server, trình duyệt không giữ key webhook.
 
 ---
 
@@ -212,10 +216,11 @@ Tin Ting **không bao giờ tin ảnh chụp bill**: trạng thái “Đã trả
 <summary><b>Kịch bản demo 90 giây</b></summary>
 
 1. **Bắt đầu (25s):** mở web → **Tiếp tục với MoMo** → **Kết nối** Facebook → **Tiếp tục với tài khoản mẫu** → AI đã chọn sẵn 5 bài bán hàng → **Tạo đơn từ 5 bài viết** → xem tiến trình che SĐT và lên đơn → **Mở bảng đơn hàng**.
-2. **Bếp & Đơn hàng (30s):** checklist **Cần nấu** (bấm gạch món xong), cột **Theo điểm giao** → ở khung **Demo** bấm **Giả lập tiền về** (thấy Đã khớp tăng, 1 đơn **Thiếu tiền**) → **CK sai nội dung** → gán tay ở **Tiền về chưa rõ đơn** → **Nhắc tất cả**. Gõ tên khách vào ô tìm kiếm, bấm **Giao sớm trước** (đơn của Đức Huy “trước 11h45” lên đầu). Trên thẻ đơn: **Gửi QR** → **Tải QR**, **Nhận tiền mặt**, **Đã giao** (SĐT/phòng tự xóa), thẻ **Hoàng Nam** có cảnh báo từng bom hàng.
-3. **Thêm đơn (15s):** **Thêm đơn** → **Dữ liệu mẫu** → **File ghi âm** (AI nghe giọng nói tiếng Việt) hoặc **Ảnh chụp nhóm Zalo**.
-4. **Báo cáo cuối ngày (15s):** khối **Đăng bán ở đâu ra nhiều đơn**: nhóm nào nhiều doanh thu, tỉ lệ chốt từng bài; bấm một bài để mở đúng đợt đơn.
-5. **Góc Khách mua (5s):** chọn một khách → quét QR giả lập → Bếp tự đổi sang Đã trả.
+2. **Bản đồ giao (10s):** xem các điểm giao trên bản đồ 3D → bấm **Tối ưu lộ trình** → bấm một điểm giao để xem đơn, số tiền chưa thu, **Chỉ đường**.
+3. **Bếp & Đơn hàng (25s):** checklist **Cần nấu** (bấm gạch món xong), cột **Theo điểm giao** → ở khung **Demo** bấm **Giả lập tiền về** (thấy Đã khớp tăng, 1 đơn **Thiếu tiền**) → **CK sai nội dung** → gán tay ở **Tiền về chưa rõ đơn** → **Nhắc tất cả**. Gõ tên khách vào ô tìm kiếm, bấm **Giao sớm trước** (đơn của Đức Huy “trước 11h45” lên đầu). Trên thẻ đơn: **Gửi QR** → **Tải QR**, **Nhận tiền mặt**, **Đã giao** (SĐT/phòng tự xóa), thẻ **Hoàng Nam** có cảnh báo từng bom hàng.
+4. **Thêm đơn (10s):** **Thêm đơn** → **Dữ liệu mẫu** → **File ghi âm** (AI nghe giọng nói tiếng Việt) hoặc **Ảnh chụp nhóm Zalo**.
+5. **Báo cáo cuối ngày (15s):** khối **Đăng bán ở đâu ra nhiều đơn**: nhóm nào nhiều doanh thu, tỉ lệ chốt từng bài; bấm một bài để mở đúng đợt đơn.
+6. **Góc Khách mua (5s):** chọn một khách → quét QR giả lập → Bếp tự đổi sang Đã trả.
 
 Muốn chạy lại từ đầu: bấm **Làm mới demo** trong khung Demo.
 </details>
@@ -270,7 +275,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 ```text
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx                    # Khung 4 tab, luồng Đăng nhập → Kết nối → Chọn bài → Tạo đơn
+│   │   ├── page.tsx                    # Khung 5 tab, luồng Đăng nhập → Kết nối → Chọn bài → Tạo đơn
 │   │   └── api/
 │   │       ├── parse-order/            # Lên đơn: Groq → Gemini → bộ dự phòng, cache, comment_hash
 │   │       ├── webhook/payment/        # Webhook ngân hàng: x-api-key, idempotent, đối soát
@@ -287,13 +292,15 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 │   │   │                               # nối ngân hàng, tiền chưa rõ đơn, nhắc tất cả, thêm đơn, QR
 │   │   ├── community-feed/             # Tab Bài viết
 │   │   ├── analytics/                  # Báo cáo cuối ngày, đăng bán ở đâu ra nhiều đơn
-│   │   └── customer-pay/               # Góc Khách mua
+│   │   ├── customer-pay/               # Góc Khách mua
+│   │   └── delivery-map/               # Bản đồ giao 3D: điểm giao, tối ưu lộ trình, tuyến OSRM
 │   ├── lib/                            # privacy, groq, merchant-agent, core-engine, analytics,
 │   │                                   # facebook-graph, mock-facebook, server-store, order-snapshot…
 │   ├── components/ui/                  # Button, Card, QRCard, TinTingLogo, useEscapeToClose…
 │   └── types/khop.ts                   # Kiểu dữ liệu đơn, giao dịch, đợt đơn, nguồn bài viết
 ├── extension/                          # Tiện ích Chrome (Manifest V3)
-├── public/                             # logo, ảnh món, samples/ghi-am-dat-mon.m4a
+├── public/                             # logo, ảnh món, samples/ghi-am-dat-mon.m4a,
+│                                       # maplibre-gl-worker.js (worker của MapLibre, phục vụ cùng domain)
 ├── supabase/schema.sql                 # 5 bảng + trigger tự xóa thông tin giao hàng + Realtime
 ├── scripts/                            # generate-dataset.mjs, benchmark-khop.mjs
 ├── data/                               # Dữ liệu tổng hợp tiếng Việt
@@ -315,6 +322,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 | [@google/generative-ai](https://github.com/google-gemini/generative-ai-js) | SDK gọi Gemini (dự phòng) | Apache-2.0 |
 | [@supabase/supabase-js](https://github.com/supabase/supabase-js) | Client Postgres & Realtime | MIT |
 | [lucide-react](https://lucide.dev) | Bộ icon | ISC |
+| [MapLibre GL JS](https://maplibre.org) | Bản đồ 3D WebGL ở tab Bản đồ giao (marker, tuyến đường, khối tòa nhà) | BSD-3-Clause |
 
 **Dịch vụ & tài sản bên ngoài**
 
@@ -327,6 +335,9 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 | [VietQR](https://vietqr.io) (`img.vietqr.io`) | Ảnh mã QR chuyển khoản chuẩn Napas |
 | SePay / Casso | Báo giao dịch ngân hàng qua webhook |
 | Vercel | Hosting bản dùng thử |
+| [OpenFreeMap](https://openfreemap.org) (style Liberty) | Nền bản đồ vector cho tab Bản đồ giao, miễn phí, không cần API key. Dữ liệu © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), © OpenMapTiles |
+| [OSRM](https://project-osrm.org) (`router.project-osrm.org`) | Tính tuyến đường thật và quãng đường giữa Bếp và các điểm giao (máy chủ demo công khai) |
+| Google Maps (đường link) | Nút **Chỉ đường** mở chỉ đường từ Bếp tới điểm giao, không gọi API |
 | Font [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | Font giao diện (SIL Open Font License) |
 | `public/images/*.svg`, `docs/*.svg` | Ảnh minh họa món ăn và banner README |
 | `public/samples/ghi-am-dat-mon.m4a` | Ghi âm đặt món mẫu, tạo bằng giọng đọc tổng hợp tiếng Việt của macOS |
