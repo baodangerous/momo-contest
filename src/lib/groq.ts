@@ -174,3 +174,45 @@ export async function groqTranscribe(
   const data = await res.json();
   return String(data?.text ?? "").trim();
 }
+
+export interface ChatTurn {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Hội thoại văn bản thường (không JSON) cho Trợ lý hỏi đáp.
+ * Thử lần lượt các model văn bản; sai key (401) thì dừng, hết lượt (429) / lỗi model thì thử model kế.
+ */
+export async function groqChat(
+  apiKey: string,
+  messages: ChatTurn[],
+  opts: { maxTokens?: number } = {}
+): Promise<{ text: string; model: string }> {
+  let lastError: unknown = null;
+  for (const model of modelList(process.env.GROQ_TEXT_MODEL, DEFAULT_TEXT_MODELS)) {
+    const res = await fetch(`${GROQ_BASE}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        max_tokens: opts.maxTokens ?? 900,
+        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+        messages,
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const text: string = (data?.choices?.[0]?.message?.content ?? "").trim();
+      if (text) return { text, model };
+      lastError = new GroqError(`Groq ${model} trả về rỗng`, 502);
+      continue;
+    }
+    const detail = await res.text().catch(() => "");
+    lastError = new GroqError(`Groq ${model} trả lỗi ${res.status}: ${detail.slice(0, 300)}`, res.status);
+    if (res.status === 401) throw lastError;
+  }
+  throw lastError ?? new Error("Không có model Groq nào để gọi");
+}

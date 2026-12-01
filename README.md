@@ -106,6 +106,11 @@ flowchart TD
 | Người bán | **Báo cáo cuối ngày** | 6 chỉ số, doanh thu 14 ngày (13 ngày trước là dữ liệu mẫu), cơ cấu chuyển khoản / tiền mặt / chưa thu, **Đăng bán ở đâu ra nhiều đơn** (theo nơi đăng và từng bài: đơn/bài, tỉ lệ chốt, doanh thu, gợi ý), top món, điểm nhận, khách cần lưu ý |
 | Người mua | **Góc Khách mua** | Khách chỉ thấy đơn của mình, VietQR động, thẻ giao hàng tự hủy (TTL 2 giờ), kịch bản **mô phỏng** cảnh báo lừa cọc + Mini-Escrow (chưa nối cổng giữ tiền thật) |
 
+**Dùng chung mọi tab**
+- **Trợ lý Tin Ting** (nút *Hỏi Tin Ting* góc phải): hỏi đáp bằng tiếng Việt về đơn, tiền thu, món cần nấu, điểm giao, khách cần lưu ý, xin gợi ý bán hàng. Trình duyệt tóm tắt đơn hàng thành ngữ cảnh **không có SĐT, số phòng, comment gốc hay ảnh**; server che thêm SĐT/phòng trong câu hỏi rồi gọi Groq → Gemini → bộ trả lời dự phòng tính từ số liệu ([assistant-context.ts](src/lib/assistant-context.ts), [/api/assistant](src/app/api/assistant/route.ts)).
+- **Vị trí quán**: quán thật được hỏi vị trí ngay sau khi vào (GPS, không được thì bấm lên bản đồ, kéo ghim để chỉnh); lưu theo từng quán trên trình duyệt, đổi lại bằng nút *Vị trí quán* ở tab Bản đồ. Bản đồ, lộ trình và nút *Chỉ đường* tính từ quán; nút **Về vị trí quán** đưa bản đồ về quán khi lỡ kéo đi xa.
+- **Hướng dẫn nhanh** ở màn hình đăng nhập: 5 bước từ vào quán tới thu tiền, đi giao và hỏi trợ lý.
+
 ---
 
 ## ✦ Luồng lên đơn bằng AI
@@ -173,7 +178,7 @@ Tin Ting **không bao giờ tin ảnh chụp bill**: trạng thái “Đã trả
 3. **Đối soát** ([core-engine.ts](src/lib/core-engine.ts)): mã đơn theo điểm giao (`#S2-09`, `#BA4-01`), đọc mã từ nội dung chuyển khoản lộn xộn, 4 trạng thái `EXACT` / `SHORTFALL` / `OVERPAYMENT` / `UNMATCHED`, webhook **idempotent** theo mã giao dịch.
 4. **Gom bếp & điểm giao** ([core-engine.ts](src/lib/core-engine.ts) `buildPrepList`): gộp món trùng tên, gắn ghi chú đúng món, gộp điểm giao viết tắt khi chỉ khớp duy nhất một tên đầy đủ.
 5. **Phân tích nơi đăng** ([analytics.ts](src/lib/analytics.ts) `computePostAnalytics`): mỗi đợt đơn nhớ bài gốc (nhóm/Trang, giờ đăng, số bình luận) để tính đơn/bài, tỉ lệ chốt (đơn / bình luận) và gợi ý nên đăng ở đâu, khung giờ nào.
-6. **Bản đồ giao** ([DeliveryMapView.tsx](src/features/delivery-map/DeliveryMapView.tsx), [LeafletDeliveryMap.tsx](src/features/delivery-map/LeafletDeliveryMap.tsx), [map-locations.ts](src/features/delivery-map/map-locations.ts), [building-models.ts](src/features/delivery-map/building-models.ts)): gom đơn theo điểm giao, quy tên điểm giao (kể cả viết tắt như `S2`, `BA4`) về tọa độ cố định của khu mẫu; điểm lạ được đặt gần khu vực theo hash của tên. Sắp lộ trình theo thuật toán láng giềng gần nhất (khoảng cách Haversine) rồi gọi OSRM lấy tuyến đường thật, quá 5 giây thì dùng tuyến ước tính. Bản đồ vẽ bằng MapLibre GL (WebGL). Mỗi tòa nhà ghép từ nhiều khối `fill-extrusion` xếp chồng (sàn từng tầng xen dải kính, khối đế, lõi thang, mái, phòng kỹ thuật), kiểu công trình đoán từ tên điểm giao. Các tòa nhà xung quanh lấy từ dữ liệu OpenStreetMap cũng được vẽ lại thành từng tầng (sàn xen dải kính, viền mái) theo chiều cao thật ([osm-buildings.ts](src/features/delivery-map/osm-buildings.ts)). Tọa độ điểm giao là **dữ liệu mẫu** quanh khu ĐHQG Thủ Đức, không lấy từ địa chỉ thật của khách.
+6. **Bản đồ giao** ([DeliveryMapView.tsx](src/features/delivery-map/DeliveryMapView.tsx), [LeafletDeliveryMap.tsx](src/features/delivery-map/LeafletDeliveryMap.tsx), [map-locations.ts](src/features/delivery-map/map-locations.ts), [building-models.ts](src/features/delivery-map/building-models.ts)): gom đơn theo điểm giao, quy tên điểm giao (kể cả viết tắt như `S2`, `BA4`) về tọa độ cố định của khu mẫu; điểm lạ được đặt gần khu vực theo hash của tên. Sắp lộ trình theo thuật toán láng giềng gần nhất (khoảng cách Haversine) rồi gọi OSRM lấy tuyến đường thật, quá 5 giây thì dùng tuyến ước tính. Bản đồ vẽ bằng MapLibre GL (WebGL). Mỗi tòa nhà ghép từ nhiều khối `fill-extrusion` xếp chồng (sàn từng tầng xen dải kính, khối đế, lõi thang, mái, phòng kỹ thuật), kiểu công trình đoán từ tên điểm giao. Các tòa nhà xung quanh lấy từ dữ liệu OpenStreetMap cũng được vẽ lại thành từng tầng (sàn xen dải kính, viền mái) theo chiều cao thật ([osm-buildings.ts](src/features/delivery-map/osm-buildings.ts)). Bản Demo dùng tọa độ điểm giao **mẫu** quanh khu ĐHQG Thủ Đức. Quán thật ở nơi khác: điểm giao chưa có địa chỉ thật nên được đặt ổn định quanh quán (bán kính ~150–650 m) và bản đồ ghi rõ *vị trí ước lượng*; không lấy từ địa chỉ thật của khách.
 7. **Bảo mật ứng dụng** ([next.config.ts](next.config.ts), [webhook](src/app/api/webhook/payment/route.ts)): Content-Security-Policy, `X-Frame-Options: DENY`, webhook bắt buộc `x-api-key`. Nút giả lập tiền về đi qua [/api/demo/simulate-payment](src/app/api/demo/simulate-payment/route.ts) chạy trên server, trình duyệt không giữ key webhook.
 
 ---
@@ -278,6 +283,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 │   │   ├── page.tsx                    # Khung 5 tab, luồng Đăng nhập → Kết nối → Chọn bài → Tạo đơn
 │   │   └── api/
 │   │       ├── parse-order/            # Lên đơn: Groq → Gemini → bộ dự phòng, cache, comment_hash
+│   │       ├── assistant/              # Trợ lý hỏi đáp: Groq → Gemini → trả lời dự phòng
 │   │       ├── webhook/payment/        # Webhook ngân hàng: x-api-key, idempotent, đối soát
 │   │       ├── qr/                     # Tải ảnh VietQR của đơn về máy
 │   │       ├── demo/simulate-payment/  # Giả lập tiền về chạy trên server
@@ -293,6 +299,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 │   │   ├── community-feed/             # Tab Bài viết
 │   │   ├── analytics/                  # Báo cáo cuối ngày, đăng bán ở đâu ra nhiều đơn
 │   │   ├── customer-pay/               # Góc Khách mua
+│   │   ├── assistant/                  # Khung chat Trợ lý Tin Ting
 │   │   └── delivery-map/               # Bản đồ giao 3D: điểm giao, tối ưu lộ trình, tuyến OSRM
 │   ├── lib/                            # privacy, groq, merchant-agent, core-engine, analytics,
 │   │                                   # facebook-graph, mock-facebook, server-store, order-snapshot…

@@ -1,0 +1,161 @@
+import { NextRequest, NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { formatVND } from "@/lib/core-engine";
+import { getGroqApiKey, groqChat, type ChatTurn } from "@/lib/groq";
+import { maskPIIBeforeAI } from "@/lib/privacy";
+import type { AssistantFacts } from "@/lib/assistant-context";
+
+/**
+ * Trợ lý hỏi đáp Tin Ting.
+ * Nhận câu hỏi + ngữ cảnh đơn hàng (đã bỏ SĐT, số phòng ngay trên trình duyệt).
+ * Thứ tự: Groq → Gemini → bộ trả lời dự phòng tính từ số liệu có sẵn.
+ */
+
+const MAX_QUESTION = 600;
+const MAX_CONTEXT = 20_000;
+const MAX_HISTORY_TURNS = 8;
+
+const SYSTEM_PROMPT = `Bạn là "Trợ lý Tin Ting", trợ lý AI cho người bán đồ ăn online trong nhóm chung cư, KTX, khu trọ.
+Bạn trả lời câu hỏi của chủ quán về đơn hàng, tiền thu, món, điểm giao, giờ giao, khách cần lưu ý, và đưa ra phân tích, gợi ý kinh doanh.
+
+Quy tắc:
+- Chỉ dựa trên DỮ LIỆU QUÁN bên dưới. Không bịa số liệu, mã đơn hay tên khách. Nếu dữ liệu không có thông tin đó, nói rõ là chưa có.
+- Tính toán cẩn thận; tiền viết dạng 55.000đ.
+- Trả lời bằng tiếng Việt, ngắn gọn, đi thẳng vào ý: 1–2 câu kết luận trước, sau đó gạch đầu dòng nếu cần liệt kê. Dùng **in đậm** cho con số quan trọng.
+- Khi liệt kê đơn, ghi mã đơn (VD #S2-09) và tên khách.
+- Có thể gợi ý hành động trong app: "Nhắc tất cả", "Gửi QR", "Giao sớm trước", "Tối ưu tuyến", "Nhận tiền mặt".
+- Không yêu cầu hay suy đoán SĐT, số phòng của khách (app đã ẩn để bảo vệ dữ liệu cá nhân).
+- Câu hỏi không liên quan việc bán hàng: trả lời rất ngắn rồi hướng về việc của quán.`;
+
+interface AssistantRequest {
+  question?: unknown;
+  history?: unknown;
+  context?: unknown;
+  facts?: unknown;
+}
+
+function sanitizeHistory(raw: unknown): ChatTurn[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (t): t is { role: "user" | "assistant"; content: string } =>
+        !!t &&
+        typeof t === "object" &&
+        ((t as { role?: unknown }).role === "user" || (t as { role?: unknown }).role === "assistant") &&
+        typeof (t as { content?: unknown }).content === "string"
+    )
+    .slice(-MAX_HISTORY_TURNS)
+    .map((t) => ({ role: t.role, content: maskPIIBeforeAI(t.content.slice(0, 2000)).maskedText }));
+}
+
+function norm(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+}
+
+/** Trả lời không cần AI, cho các câu hỏi phổ biến */
+function fallbackAnswer(question: string, f: AssistantFacts | null): string {
+  if (!f) return "Mình chưa đọc được dữ liệu quán. Bạn tải lại trang rồi hỏi lại nhé.";
+  if (f.totalOrders === 0 && f.boomedOrders === 0) {
+    return "Quán chưa có đơn nào. Bấm **Thêm đơn** ở tab Đơn hàng (dán bình luận, ảnh hoặc ghi âm) để Tin Ting lên đơn, rồi hỏi lại mình nhé.";
+  }
+  const q = norm(question);
+  const list = (rows: string[], max = 8) =>
+    rows.slice(0, max).map((r) => `- ${r}`).join("\n") + (rows.length > max ? `\n- … và ${rows.length - max} mục nữa` : "");
+
+  if (/(chua tra|chua thanh toan|no|thieu|con phai thu|chua thu|nhac)/.test(q)) {
+    if (f.unpaid.length === 0) return `Tất cả **${f.totalOrders} đơn** đã thanh toán đủ. Không còn ai nợ.`;
+    return `Còn **${f.unpaid.length} đơn** chưa trả đủ, tổng **${formatVND(f.remaining)}**:\n${list(
+      f.unpaid.map((u) => `${u.code} · ${u.customer} · ${u.zone}: ${formatVND(u.owed)} (${u.status})`)
+    )}\nBạn có thể bấm **Nhắc tất cả** ở tab Đơn hàng.`;
+  }
+  if (/(mon|ban chay|nau|can nau|phan)/.test(q)) {
+    return `Hôm nay cần nấu **${f.portions} phần**. Món theo số phần:\n${list(
+      f.topDishes.map((d) => `${d.name}: ${d.qty} phần (${formatVND(d.revenue)})`)
+    )}`;
+  }
+  if (/(diem giao|giao|sanh|toa|cong|tuyen|ship)/.test(q)) {
+    return `Đơn theo điểm giao:\n${list(
+      f.zones.map(
+        (z) => `${z.name}: ${z.orders} đơn, ${z.portions} phần${z.owed ? `, chưa thu ${formatVND(z.owed)}` : ""}${z.earliest ? `, giao sớm nhất ${z.earliest}` : ""}`
+      )
+    )}\nMở tab **Bản đồ** và bấm **Tối ưu tuyến** để có thứ tự giao gần nhất.`;
+  }
+  if (/(bom|canh bao|lua|rui ro)/.test(q)) {
+    if (f.riskyCustomers.length === 0) return "Chưa có khách nào bị đánh dấu bom hàng.";
+    return `Khách cần lưu ý:\n${list(f.riskyCustomers.map((c) => `${c.name}: bom hàng ${c.boomCount} lần`))}\nNên yêu cầu chuyển khoản trước với các khách này.`;
+  }
+  if (/(chon giup|chua ro|mo ho|xac nhan)/.test(q)) {
+    if (f.ambiguous.length === 0) return "Không có đơn nào cần chọn giúp, AI đã đọc rõ hết các món.";
+    return `Có **${f.ambiguous.length} đơn** AI chưa chắc món, cần bạn xác nhận:\n${list(f.ambiguous.map((a) => `${a.code} · ${a.customer}`))}`;
+  }
+  const pct = f.expected > 0 ? Math.round((f.collected / f.expected) * 100) : 0;
+  return `Tổng quan **${f.shopName}**: **${f.totalOrders} đơn**, ${f.portions} phần. Đã thu **${formatVND(f.collected)}** / ${formatVND(f.expected)} (${pct}%), còn phải thu **${formatVND(f.remaining)}** từ ${f.unpaid.length} đơn.${
+    f.topDishes[0] ? ` Món nhiều nhất: ${f.topDishes[0].name} (${f.topDishes[0].qty} phần).` : ""
+  }`;
+}
+
+export async function POST(request: NextRequest) {
+  let body: AssistantRequest;
+  try {
+    body = (await request.json()) as AssistantRequest;
+  } catch {
+    return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
+  }
+
+  const rawQuestion = typeof body.question === "string" ? body.question.trim() : "";
+  if (!rawQuestion) {
+    return NextResponse.json({ error: "Bạn chưa nhập câu hỏi" }, { status: 400 });
+  }
+  const question = maskPIIBeforeAI(rawQuestion.slice(0, MAX_QUESTION)).maskedText;
+  const context = typeof body.context === "string" ? body.context.slice(0, MAX_CONTEXT) : "";
+  const facts =
+    body.facts && typeof body.facts === "object" ? (body.facts as AssistantFacts) : null;
+  const history = sanitizeHistory(body.history);
+
+  const system = `${SYSTEM_PROMPT}\n\n=== DỮ LIỆU QUÁN ===\n${context || "(chưa có dữ liệu)"}`;
+  let aiError: string | null = null;
+
+  const groqKey = getGroqApiKey();
+  if (groqKey) {
+    try {
+      const { text, model } = await groqChat(groqKey, [
+        { role: "system", content: system },
+        ...history,
+        { role: "user", content: question },
+      ]);
+      return NextResponse.json({ answer: text, engine: "groq", model });
+    } catch (e) {
+      aiError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (geminiKey && !geminiKey.includes("your_gemini")) {
+    try {
+      const model = new GoogleGenerativeAI(geminiKey).getGenerativeModel({
+        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+        systemInstruction: system,
+      });
+      const result = await model.generateContent({
+        contents: [
+          ...history.map((t) => ({
+            role: t.role === "assistant" ? "model" : "user",
+            parts: [{ text: t.content }],
+          })),
+          { role: "user", parts: [{ text: question }] },
+        ],
+      });
+      const text = result.response.text().trim();
+      if (text) return NextResponse.json({ answer: text, engine: "gemini" });
+    } catch (e) {
+      aiError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  if (aiError) console.warn("[assistant] AI lỗi, dùng bộ trả lời dự phòng:", aiError.slice(0, 300));
+  return NextResponse.json({ answer: fallbackAnswer(rawQuestion, facts), engine: "fallback" });
+}

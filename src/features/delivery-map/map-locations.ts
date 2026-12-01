@@ -50,25 +50,68 @@ const KNOWN_HUBS: Array<{ keywords: string[]; point: GeoPoint }> = [
   },
 ];
 
-/** Chuẩn hóa tên điểm giao về tọa độ cố định (nếu là điểm mới thì hash tọa độ gần khu vực) */
-export function resolveHubLocation(buildingOrTable: string): GeoPoint {
-  const norm = buildingOrTable.toLowerCase().trim();
-  for (const entry of KNOWN_HUBS) {
-    if (entry.keywords.some((k) => norm.includes(k))) {
-      return entry.point;
-    }
-  }
-  // Tạo tọa độ ổn định quanh khu vực chung cư/KTX cho tên điểm giao lạ
+/** Vị trí quán (Bếp) đang dùng trên bản đồ */
+export interface KitchenPoint {
+  lat: number;
+  lng: number;
+  name: string;
+  addressHint: string;
+}
+
+/** Quán ở xa khu mẫu ĐHQG hơn ngưỡng này thì điểm giao được đặt quanh quán thay vì theo bảng tọa độ mẫu */
+const DEMO_AREA_RADIUS_KM = 2.5;
+
+export function isInDemoArea(point: { lat: number; lng: number }): boolean {
+  return haversineKm(point, KITCHEN_LOCATION) <= DEMO_AREA_RADIUS_KM;
+}
+
+function hashText(text: string): number {
   let hash = 0;
-  for (let i = 0; i < norm.length; i++) {
-    hash = (hash * 31 + norm.charCodeAt(i)) % 10000;
+  for (let i = 0; i < text.length; i++) {
+    hash = (hash * 31 + text.charCodeAt(i)) % 1_000_003;
   }
-  const latOffset = ((hash % 100) / 100 - 0.5) * 0.008;
-  const lngOffset = (((Math.floor(hash / 100) % 100) / 100) - 0.5) * 0.009;
+  return hash;
+}
+
+/**
+ * Chuẩn hóa tên điểm giao về tọa độ.
+ * - Quán trong khu mẫu (hoặc bản Demo): dùng bảng tọa độ mẫu; tên lạ thì đặt ổn định gần khu vực.
+ * - Quán ở nơi khác: chưa có địa chỉ thật của điểm giao, nên đặt ổn định quanh quán
+ *   (bán kính ~150–650 m, theo hash của tên) và đánh dấu là vị trí ước lượng.
+ */
+export function resolveHubLocation(
+  buildingOrTable: string,
+  kitchen: { lat: number; lng: number } = KITCHEN_LOCATION
+): GeoPoint & { approximate: boolean } {
+  const norm = buildingOrTable.toLowerCase().trim();
+
+  if (isInDemoArea(kitchen)) {
+    for (const entry of KNOWN_HUBS) {
+      if (entry.keywords.some((k) => norm.includes(k))) {
+        return { ...entry.point, approximate: false };
+      }
+    }
+    const hash = hashText(norm) % 10000;
+    const latOffset = ((hash % 100) / 100 - 0.5) * 0.008;
+    const lngOffset = ((Math.floor(hash / 100) % 100) / 100 - 0.5) * 0.009;
+    return {
+      lat: KITCHEN_LOCATION.lat + latOffset,
+      lng: KITCHEN_LOCATION.lng + lngOffset,
+      addressHint: buildingOrTable,
+      approximate: true,
+    };
+  }
+
+  const hash = hashText(norm);
+  const angle = ((hash % 360) * Math.PI) / 180;
+  const distM = 150 + (Math.floor(hash / 360) % 500);
+  const dLat = (distM * Math.cos(angle)) / 111_320;
+  const dLng = (distM * Math.sin(angle)) / (111_320 * Math.cos((kitchen.lat * Math.PI) / 180));
   return {
-    lat: KITCHEN_LOCATION.lat + latOffset,
-    lng: KITCHEN_LOCATION.lng + lngOffset,
-    addressHint: buildingOrTable,
+    lat: kitchen.lat + dLat,
+    lng: kitchen.lng + dLng,
+    addressHint: `${buildingOrTable} · vị trí ước lượng quanh quán`,
+    approximate: true,
   };
 }
 

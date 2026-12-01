@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Bike, Box, Compass, Minus, Plus, RotateCw, ShieldCheck } from "lucide-react";
-import { KITCHEN_LOCATION, haversineKm, type GeoPoint } from "./map-locations";
+import { Bike, Box, Compass, Info, Minus, Plus, RotateCw, ShieldCheck, Store } from "lucide-react";
+import { KITCHEN_LOCATION, haversineKm, type GeoPoint, type KitchenPoint } from "./map-locations";
 import { buildBuildingModel, partsToFeatures } from "./building-models";
 import { styleOsmBuildingsAsFloors } from "./osm-buildings";
 import type { Order } from "@/types/khop";
@@ -31,6 +31,10 @@ interface LeafletDeliveryMapProps {
   optimized: boolean;
   shipperActive: boolean;
   kitchenName?: string;
+  /** Vị trí quán của người bán (mặc định: Bếp mẫu của bản Demo) */
+  kitchen?: KitchenPoint;
+  /** Điểm giao đang là vị trí ước lượng quanh quán (chưa có địa chỉ thật) */
+  approximateHubs?: boolean;
   isLiveMode?: boolean;
   onRouteMetrics?: (metrics: {
     distanceKm: number;
@@ -86,9 +90,13 @@ export default function LeafletDeliveryMap({
   optimized,
   shipperActive,
   kitchenName = KITCHEN_LOCATION.name,
+  kitchen = KITCHEN_LOCATION,
+  approximateHubs = false,
   isLiveMode = false,
   onRouteMetrics,
 }: LeafletDeliveryMapProps) {
+  const kLat = kitchen.lat;
+  const kLng = kitchen.lng;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
@@ -102,6 +110,9 @@ export default function LeafletDeliveryMap({
     source: "OSRM" | "ESTIMATE";
   } | null>(null);
   const [shipperProgress, setShipperProgress] = useState(0.26);
+  const [awayFromKitchen, setAwayFromKitchen] = useState(false);
+  const kitchenRef = useRef({ lat: kLat, lng: kLng });
+  kitchenRef.current = { lat: kLat, lng: kLng };
 
   // 1. Khởi tạo bản đồ WebGL 3D với MapLibre GL + OpenFreeMap Liberty (miễn phí 100%, không cần API key)
   useEffect(() => {
@@ -113,12 +124,18 @@ export default function LeafletDeliveryMap({
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: OPENFREEMAP_3D_STYLE,
-      center: [KITCHEN_LOCATION.lng + 0.0036, KITCHEN_LOCATION.lat + 0.0004],
+      center: [kLng + 0.0036, kLat + 0.0004],
       zoom: 15.7,
       pitch: 58,
       bearing: -20,
       maxPitch: 70,
       attributionControl: { compact: true },
+    });
+
+    // Hiện nút "Về quán" khi người dùng kéo bản đồ ra xa vị trí quán
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      setAwayFromKitchen(haversineKm({ lat: c.lat, lng: c.lng }, kitchenRef.current) > 0.6);
     });
 
     map.on("load", () => {
@@ -214,7 +231,7 @@ export default function LeafletDeliveryMap({
     }
 
     const waypoints = [
-      { lat: KITCHEN_LOCATION.lat, lng: KITCHEN_LOCATION.lng },
+      { lat: kLat, lng: kLng },
       ...hubs.map((h) => ({ lat: h.location.lat, lng: h.location.lng })),
     ];
 
@@ -288,7 +305,7 @@ export default function LeafletDeliveryMap({
     return () => {
       cancelled = true;
     };
-  }, [hubs, optimized, mapReady, onRouteMetrics]);
+  }, [hubs, optimized, mapReady, onRouteMetrics, kLat, kLng]);
 
   // 3. Cập nhật mô hình tòa nhà 3D (fill-extrusion) + marker có thể bấm chọn
   useEffect(() => {
@@ -303,8 +320,8 @@ export default function LeafletDeliveryMap({
           buildBuildingModel({
             id: "kitchen",
             name: kitchenName,
-            lat: KITCHEN_LOCATION.lat,
-            lng: KITCHEN_LOCATION.lng,
+            lat: kLat,
+            lng: kLng,
             status: "PAID",
             selected: false,
             kind: "KITCHEN",
@@ -346,7 +363,7 @@ export default function LeafletDeliveryMap({
       </div>
     `;
     const kitchenMarker = new maplibregl.Marker({ element: kitchenEl, anchor: "left", offset: [-12, 0] })
-      .setLngLat([KITCHEN_LOCATION.lng, KITCHEN_LOCATION.lat])
+      .setLngLat([kLng, kLat])
       .addTo(map);
     markersRef.current.push(kitchenMarker);
 
@@ -401,7 +418,7 @@ export default function LeafletDeliveryMap({
         .addTo(map);
       markersRef.current.push(marker);
     });
-  }, [hubs, selectedHubId, mapReady, onSelectHub, is3D, kitchenName]);
+  }, [hubs, selectedHubId, mapReady, onSelectHub, is3D, kitchenName, kLat, kLng]);
 
   // 4. Hiệu ứng Shipper di chuyển dọc tuyến đường 3D
   useEffect(() => {
@@ -443,6 +460,28 @@ export default function LeafletDeliveryMap({
       .addTo(map);
   }, [shipperProgress, shipperActive, hubs, mapReady, isLiveMode]);
 
+  // Bay về quán mỗi khi vị trí quán đổi (VD: vừa đặt bằng GPS / bấm trên bản đồ)
+  const firstKitchenRef = useRef(true);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (firstKitchenRef.current) {
+      firstKitchenRef.current = false;
+      return;
+    }
+    map.flyTo({ center: [kLng, kLat], zoom: 16.4, duration: 1200 });
+  }, [kLat, kLng, mapReady]);
+
+  const handleGoKitchen = () => {
+    mapRef.current?.flyTo({
+      center: [kLng, kLat],
+      zoom: 16.6,
+      pitch: is3D ? 58 : 0,
+      bearing: is3D ? -20 : 0,
+      duration: 900,
+    });
+  };
+
   const handleToggle3D = () => {
     const next = !is3D;
     setIs3D(next);
@@ -463,8 +502,8 @@ export default function LeafletDeliveryMap({
     const map = mapRef.current;
     if (!map) return;
     const bounds = new maplibregl.LngLatBounds(
-      [KITCHEN_LOCATION.lng, KITCHEN_LOCATION.lat],
-      [KITCHEN_LOCATION.lng, KITCHEN_LOCATION.lat]
+      [kLng, kLat],
+      [kLng, kLat]
     );
     hubs.forEach((h) => bounds.extend([h.location.lng, h.location.lat]));
     map.fitBounds(bounds, {
@@ -497,10 +536,40 @@ export default function LeafletDeliveryMap({
           <Box className="h-3.5 w-3.5" />
           Bản đồ 3D Vector
         </span>
+        {approximateHubs && (
+          <span
+            title="Chưa có địa chỉ thật của điểm giao nên Tin Ting đặt tạm quanh quán của bạn"
+            className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50/95 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 shadow-sm"
+          >
+            <Info className="h-3.5 w-3.5" />
+            Điểm giao: vị trí ước lượng
+          </span>
+        )}
       </div>
+
+      {/* Nút nổi "Về quán" khi đã kéo bản đồ ra xa */}
+      {awayFromKitchen && (
+        <button
+          type="button"
+          onClick={handleGoKitchen}
+          className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#A50064] px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-pink-900/25 transition hover:bg-[#8C0055] cursor-pointer"
+        >
+          <Store className="h-4 w-4" />
+          Về vị trí quán
+        </button>
+      )}
 
       {/* 3D / Rotate / Zoom Controls (bottom right) */}
       <div className="absolute bottom-14 right-3 z-10 flex flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={handleGoKitchen}
+          title="Về vị trí quán"
+          aria-label="Về vị trí quán"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-pink-200 bg-white text-[#A50064] shadow-sm hover:bg-pink-50 cursor-pointer"
+        >
+          <Store className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={handleToggle3D}

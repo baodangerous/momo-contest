@@ -31,6 +31,7 @@ import {
   getFoodImageForOrder,
   haversineKm,
   resolveHubLocation,
+  type KitchenPoint,
 } from "./map-locations";
 
 const LeafletDeliveryMap = dynamic(() => import("./LeafletDeliveryMap"), {
@@ -51,6 +52,10 @@ interface DeliveryMapViewProps {
   isLiveMode?: boolean;
   hasLiveFanpage?: boolean;
   shopName?: string;
+  /** Vị trí quán của người bán; không có thì dùng Bếp mẫu */
+  kitchen?: KitchenPoint | null;
+  /** Mở hộp thoại đặt / đổi vị trí quán (chỉ cho quán thật) */
+  onChangeKitchenLocation?: () => void;
   onOrderUpdated: (updated: Order) => void;
   onOpenKitchenTab?: () => void;
   onImportFromFacebook?: () => void;
@@ -64,6 +69,8 @@ export function DeliveryMapView({
   isLiveMode = false,
   hasLiveFanpage = false,
   shopName,
+  kitchen: kitchenProp,
+  onChangeKitchenLocation,
   onOrderUpdated,
   onOpenKitchenTab,
   onImportFromFacebook,
@@ -75,6 +82,9 @@ export function DeliveryMapView({
   const [shipperActive, setShipperActive] = useState(true);
   const [qrOrder, setQrOrder] = useState<Order | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const kitchen: KitchenPoint = kitchenProp ?? KITCHEN_LOCATION;
+  const kitchenLat = kitchen.lat;
+  const kitchenLng = kitchen.lng;
 
   const activeOrders = useMemo(
     () => orders.filter((o) => o.status !== "BOOMED"),
@@ -168,7 +178,7 @@ export function DeliveryMapView({
       return {
         id: name.toLowerCase(),
         name,
-        location: resolveHubLocation(name),
+        location: resolveHubLocation(name, { lat: kitchenLat, lng: kitchenLng }),
         orders: list,
         totalPortions,
         unpaidCount: unpaidOrders.length,
@@ -183,10 +193,10 @@ export function DeliveryMapView({
 
     if (!optimized || clusters.length <= 1) return clusters;
 
-    // Tối ưu lộ trình theo thuật toán Nearest Neighbor bắt đầu từ Bếp Cô Lan
+    // Tối ưu lộ trình theo thuật toán Nearest Neighbor bắt đầu từ quán
     const remaining = [...clusters];
     const ordered: DeliveryHubCluster[] = [];
-    let currentPos: { lat: number; lng: number } = KITCHEN_LOCATION;
+    let currentPos: { lat: number; lng: number } = { lat: kitchenLat, lng: kitchenLng };
 
     while (remaining.length > 0) {
       let bestIdx = 0;
@@ -204,7 +214,7 @@ export function DeliveryMapView({
     }
 
     return ordered;
-  }, [filteredOrders, optimized]);
+  }, [filteredOrders, optimized, kitchenLat, kitchenLng]);
 
   const activeHub = useMemo(() => {
     if (hubs.length === 0) return null;
@@ -392,6 +402,18 @@ export function DeliveryMapView({
             {optimized ? "Tối ưu tuyến" : "Tối ưu"}
           </button>
 
+          {onChangeKitchenLocation && (
+            <button
+              type="button"
+              onClick={onChangeKitchenLocation}
+              title="Đặt lại vị trí quán bằng GPS hoặc bấm trên bản đồ"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#374151] transition hover:bg-pink-50 hover:text-[#A50064] cursor-pointer"
+            >
+              <MapPin className="h-4 w-4" />
+              Vị trí quán
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setShipperActive((v) => !v)}
@@ -418,6 +440,8 @@ export function DeliveryMapView({
             shipperActive={shipperActive}
             isLiveMode={isLiveMode}
             kitchenName={isLiveMode ? shopName || "Quán của bạn" : KITCHEN_LOCATION.name}
+            kitchen={kitchen}
+            approximateHubs={hubs.some((h) => "approximate" in h.location && h.location.approximate === true)}
           />
         </div>
 
@@ -481,7 +505,7 @@ export function DeliveryMapView({
                   </div>
 
                   <a
-                    href={`https://www.google.com/maps/dir/?api=1&origin=${KITCHEN_LOCATION.lat},${KITCHEN_LOCATION.lng}&destination=${activeHub.location.lat},${activeHub.location.lng}&travelmode=two-wheeler`}
+                    href={`https://www.google.com/maps/dir/?api=1&origin=${kitchen.lat},${kitchen.lng}&destination=${activeHub.location.lat},${activeHub.location.lng}&travelmode=two-wheeler`}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-[#1A0512] hover:border-pink-200 hover:bg-pink-50 hover:text-[#A50064]"

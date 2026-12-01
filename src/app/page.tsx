@@ -35,6 +35,9 @@ import type { BankConnectionConfig } from "@/features/condo-gate/BankConnectModa
 import { ALL_BATCHES, CondoGateView } from "@/features/condo-gate/CondoGateView";
 import { CustomerPayView } from "@/features/customer-pay/CustomerPayView";
 import { DeliveryMapView } from "@/features/delivery-map/DeliveryMapView";
+import { KitchenLocationModal } from "@/features/delivery-map/KitchenLocationModal";
+import { AssistantPanel } from "@/features/assistant/AssistantPanel";
+import type { KitchenPoint } from "@/features/delivery-map/map-locations";
 import { AccountMenu } from "@/features/connect/AccountMenu";
 import { ConnectStep } from "@/features/connect/ConnectStep";
 import { GroupSyncGuideModal } from "@/features/connect/GroupSyncGuideModal";
@@ -160,6 +163,13 @@ export default function TinTingAppPage() {
   const [syncedGroupPosts, setSyncedGroupPosts] = useState<SocialPost[]>([]);
   const [extensionVersion, setExtensionVersion] = useState<string | null>(null);
   const [groupGuideOpen, setGroupGuideOpen] = useState(false);
+  // Vị trí quán của người bán (quán thật): lưu theo từng tài khoản trên trình duyệt
+  const [kitchenLocation, setKitchenLocation] = useState<KitchenPoint | null>(null);
+  const [kitchenScopeLoaded, setKitchenScopeLoaded] = useState<string | null>(null);
+  const [kitchenModal, setKitchenModal] = useState<{ open: boolean; firstTime: boolean }>({
+    open: false,
+    firstTime: false,
+  });
   const [openPasteSignal, setOpenPasteSignal] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [liveSyncWarning, setLiveSyncWarning] = useState<{
@@ -213,6 +223,47 @@ export default function TinTingAppPage() {
         } catch {}
         return next;
       });
+    },
+    [tenantStorageScope]
+  );
+
+  // Nạp vị trí quán đã lưu của tài khoản hiện tại
+  useEffect(() => {
+    if (!hydrated) return;
+    let saved: KitchenPoint | null = null;
+    try {
+      const raw = window.localStorage.getItem(storageKey("kitchenLocation", tenantStorageScope));
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lng)) saved = parsed;
+    } catch {}
+    setKitchenLocation(saved);
+    setKitchenScopeLoaded(tenantStorageScope);
+  }, [hydrated, tenantStorageScope]);
+
+  // Quán thật chưa có vị trí: hỏi một lần ngay sau khi vào quán (GPS hoặc bấm trên bản đồ)
+  useEffect(() => {
+    if (!hydrated || !isLiveMode || flowStep || kitchenLocation) return;
+    if (kitchenScopeLoaded !== tenantStorageScope) return;
+    const askedKey = storageKey("kitchenLocationAsked", tenantStorageScope);
+    try {
+      if (window.sessionStorage.getItem(askedKey)) return;
+      window.sessionStorage.setItem(askedKey, "1");
+    } catch {}
+    setKitchenModal({ open: true, firstTime: true });
+  }, [hydrated, isLiveMode, flowStep, kitchenLocation, kitchenScopeLoaded, tenantStorageScope]);
+
+  const handleSaveKitchenLocation = useCallback(
+    (point: KitchenPoint) => {
+      setKitchenLocation(point);
+      try {
+        window.localStorage.setItem(
+          storageKey("kitchenLocation", tenantStorageScope),
+          JSON.stringify(point)
+        );
+      } catch {}
+      setKitchenModal({ open: false, firstTime: false });
+      setActiveTab("MAP");
+      setAutoSyncToast("Đã lưu vị trí quán. Bản đồ giao hàng giờ tính từ quán của bạn.");
     },
     [tenantStorageScope]
   );
@@ -1571,6 +1622,14 @@ export default function TinTingAppPage() {
             isLiveMode={isLiveMode}
             hasLiveFanpage={hasLiveFanpage}
             shopName={session?.momoUser.shopName}
+            kitchen={
+              isLiveMode && kitchenLocation
+                ? { ...kitchenLocation, name: session?.momoUser.shopName || kitchenLocation.name }
+                : null
+            }
+            onChangeKitchenLocation={
+              isLiveMode ? () => setKitchenModal({ open: true, firstTime: false }) : undefined
+            }
             onOrderUpdated={handleOrderUpdated}
             onOpenKitchenTab={() => setActiveTab("CONDO")}
             onImportFromFacebook={() =>
@@ -1688,7 +1747,7 @@ export default function TinTingAppPage() {
       </main>
 
       {/* Minimal Clean Footer */}
-      <footer className="mt-auto border-t border-slate-200/80 bg-white/80">
+      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 pb-16 sm:pb-0 sm:pr-44">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#6B7280]">
           <div className="flex items-center gap-2 font-semibold text-[#1A0512]">
             <TinTingLogo variant="badge" size="sm" showWordmark={false} />
@@ -1710,6 +1769,22 @@ export default function TinTingAppPage() {
         </div>
       </footer>
       {groupGuideModal}
+      <AssistantPanel
+        orders={visibleOrders}
+        customerFlags={customerFlags}
+        shopName={
+          session?.momoUser.shopName || (isLiveMode ? "Quán của bạn" : "Cơm Tấm Sườn Nướng Cô Lan")
+        }
+        isDemo={!isLiveMode}
+      />
+      <KitchenLocationModal
+        open={kitchenModal.open}
+        firstTime={kitchenModal.firstTime}
+        shopName={session?.momoUser.shopName || "Quán của bạn"}
+        initial={kitchenLocation}
+        onSave={handleSaveKitchenLocation}
+        onClose={() => setKitchenModal({ open: false, firstTime: false })}
+      />
     </div>
   );
 }

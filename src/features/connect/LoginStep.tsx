@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   Facebook,
   Loader2,
   MapPin,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { MomoUser } from "@/features/connect/types";
+import { QuickGuideModal } from "@/features/connect/QuickGuideModal";
 
 interface LoginStepProps {
   liveAvailable: boolean;
@@ -31,6 +33,7 @@ export function LoginStep({
   const [shopName, setShopName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const formValid = shopName.trim().length >= 2;
 
@@ -100,13 +103,23 @@ export function LoginStep({
       {/* Right: 1-step Login */}
       <section className="flex flex-col justify-between p-7 md:col-span-7 sm:p-9">
         <div className="space-y-5">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-[#1A0512]">
-              Vào quán của bạn
-            </h2>
-            <p className="mt-1 text-sm text-[#6B7280]">
-              Nhập tên quán để bắt đầu nhận đơn ngay.
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#1A0512]">
+                Vào quán của bạn
+              </h2>
+              <p className="mt-1 text-sm text-[#6B7280]">
+                Nhập tên quán để bắt đầu nhận đơn ngay.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-pink-200 bg-pink-50 px-3 py-1.5 text-xs font-semibold text-[#A50064] transition hover:bg-pink-100 cursor-pointer"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Hướng dẫn nhanh
+            </button>
           </div>
 
           {notice && (
@@ -183,6 +196,19 @@ export function LoginStep({
           </button>
         </div>
       </section>
+
+      <QuickGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onTryDemo={() => {
+          setGuideOpen(false);
+          onTryDemo();
+        }}
+        onStart={() => {
+          setGuideOpen(false);
+          window.setTimeout(() => document.getElementById("tinting-shop-name")?.focus(), 50);
+        }}
+      />
     </div>
   );
 }
