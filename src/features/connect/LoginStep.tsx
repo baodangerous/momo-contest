@@ -85,14 +85,14 @@ export function LoginStep({
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs font-semibold text-pink-50">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1 backdrop-blur-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/12 px-3 py-1 backdrop-blur-xs">
             <Sparkles className="h-3.5 w-3.5 text-[#FFD36E]" /> AI bóc đơn
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1 backdrop-blur-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/12 px-3 py-1 backdrop-blur-xs">
             <MapPin className="h-3.5 w-3.5 text-[#FFD36E]" /> Bản đồ 3D
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1 backdrop-blur-xs">
-            <QrCode className="h-3.5 w-3.5 text-[#FFD36E]" /> VietQR tự khớp
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/12 px-3 py-1 backdrop-blur-xs">
+            <QrCode className="h-3.5 w-3.5 text-[#FFD36E]" /> MoMo QR
           </span>
         </div>
       </section>

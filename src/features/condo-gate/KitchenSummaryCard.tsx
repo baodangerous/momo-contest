@@ -54,11 +54,11 @@ export function KitchenSummaryCard({
     });
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-pink-100 bg-white shadow-xs">
+    <div className="overflow-hidden rounded-3xl border border-pink-100/90 bg-white shadow-[0_8px_28px_-14px_rgba(165,0,100,0.14)]">
       {/* Doanh thu */}
       <div
         className="px-5 pb-4 pt-5 text-white"
-        style={{ background: "linear-gradient(135deg, #3B0322 0%, #7A0047 52%, #C90D6E 100%)" }}
+        style={{ background: "linear-gradient(135deg, #3B0322 0%, #7A0047 50%, #C90D6E 100%)" }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

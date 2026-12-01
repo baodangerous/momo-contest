@@ -1393,20 +1393,20 @@ export default function TinTingAppPage() {
     <div className="min-h-screen flex flex-col">
       <ScrollProgress />
 
-      {/* Crisp White Top Navigation Bar */}
-      <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-pink-100/80 shadow-2xs">
+      {/* Crisp White Top Navigation Bar with Modern Segmented Pill Tabs */}
+      <nav className="sticky top-0 z-40 border-b border-slate-200/75 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
           {/* Brand Logo */}
           <button
             type="button"
             onClick={() => setActiveTab("MAP")}
-            className="cursor-pointer"
+            className="cursor-pointer transition hover:opacity-90"
           >
             <TinTingLogo variant="badge" size="md" showWordmark />
           </button>
 
-          {/* Clean Center Tab Links with Magenta Active Underline */}
-          <div className="hidden md:flex items-center gap-1">
+          {/* Segmented Pill Center Tabs */}
+          <div className="hidden items-center gap-1 rounded-2xl border border-slate-200/75 bg-slate-100/80 p-1 md:flex">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -1414,24 +1414,27 @@ export default function TinTingAppPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex items-center gap-1.5 px-3 py-2 text-sm font-bold transition cursor-pointer ${
-                    active ? "text-[#A50064]" : "text-[#4B5563] hover:text-[#1A0512]"
+                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    active
+                      ? "bg-white text-[#A50064] shadow-xs ring-1 ring-pink-100"
+                      : "text-[#4B5563] hover:text-[#1A0512]"
                   }`}
                 >
                   {tab.icon}
                   <span>{tab.label}</span>
                   {tab.id === "MAP" && visibleOrders.length > 0 && (
-                    <span className="rounded-full bg-[#EF4444] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
+                        active ? "bg-[#A50064] text-white" : "bg-slate-200/90 text-[#4B5563]"
+                      }`}
+                    >
                       {visibleOrders.length}
                     </span>
                   )}
                   {tab.id === "CONDO" && unpaidAlertCount > 0 && (
-                    <span className="rounded-full bg-[#A50064] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                    <span className="rounded-full bg-[#E11D48] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
                       {unpaidAlertCount}
                     </span>
-                  )}
-                  {active && (
-                    <span className="absolute inset-x-3 -bottom-2.5 h-0.5 rounded-full bg-gradient-to-r from-[#A50064] to-[#E1147B]" />
                   )}
                 </button>
               );
