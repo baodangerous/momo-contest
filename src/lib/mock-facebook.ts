@@ -33,7 +33,7 @@ const SEEDS: Seed[] = [
     id: "fb-condo-comtam-trua",
     source: "condo",
     hoursAgo: 1.5,
-    imageUrl: "/images/food-comtam.svg",
+    imageUrl: "/images/food-comtam.jpg",
     reactions: 86,
     message:
       "🍱 CƠM TẤM SƯỜN NƯỚNG TRƯA NAY — giao Sảnh S1, Sảnh S2 lúc 11h30\nSườn bì 40k · Sườn bì chả 45k · Thêm trứng ốp la 10k · Canh chua 15k\nCả nhà comment món + điểm nhận, chốt đơn 11h15 nha 💕",
@@ -52,7 +52,7 @@ const SEEDS: Seed[] = [
     id: "fb-ktx-bundau-chieu",
     source: "ktx",
     hoursAgo: 3,
-    imageUrl: "/images/food-bundau.svg",
+    imageUrl: "/images/food-bundau.jpg",
     reactions: 142,
     message:
       "Bún đậu mẹt chiều nay giao Hàng rào Khu A + Tòa BA4 lúc 17h30 nha mấy bạn 🥢\nBún đậu đầy đủ 45k · Nem chua rán 15k · Trà đào 20k\nComment tên + tòa, mình gom 1 chuyến cho nhanh.",
@@ -70,6 +70,7 @@ const SEEDS: Seed[] = [
     id: "fb-page-menu-tuan",
     source: "page",
     hoursAgo: 5,
+    imageUrl: "/images/cover-hero.jpg",
     reactions: 64,
     message:
       "📣 Menu tuần này của Cơm Tấm Cô Lan: sườn bì 40k, sườn bì chả 45k, cơm gà xối mỡ 40k. Đặt trước 10h sáng để quán giao đúng giờ trưa. Ship nội khu Ánh Dương & KTX Khu A miễn phí!",
@@ -84,6 +85,7 @@ const SEEDS: Seed[] = [
     id: "fb-tro-comga-toi",
     source: "tro",
     hoursAgo: 26,
+    imageUrl: "/images/food-comga.jpg",
     reactions: 37,
     message:
       "Cơm gà xối mỡ tối nay 40k/hộp, giao Cổng bảo vệ khu trọ lúc 18h. Ai lấy comment số lượng nha!",
@@ -110,6 +112,7 @@ const SEEDS: Seed[] = [
     id: "fb-ktx-tradao",
     source: "ktx",
     hoursAgo: 50,
+    imageUrl: "/images/food-tradao.jpg",
     reactions: 58,
     message:
       "🧋 Trà đào cam sả 20k, trà sữa trân châu 30k (size L +5k). Giao Hàng rào Khu A 15h, đặt trước 14h nha!",

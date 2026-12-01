@@ -27,7 +27,12 @@ interface CommunityFeedViewProps {
   orderCounts: Record<string, number>;
   parsedCommentIds: Record<string, string[]>;
   onOpenPostOrders: (post: FoodPost) => void;
-  onSendPostToKitchen: (post: FoodPost) => void;
+  onSendPostToKitchen: (post: FoodPost, options?: { stayOnTab?: boolean }) => Promise<void> | void;
+  /** Bật tự động đồng bộ bài viết & bình luận real-time */
+  autoSyncEnabled?: boolean;
+  autoSyncing?: boolean;
+  lastSyncedAt?: string | null;
+  onToggleAutoSync?: () => void;
   /** Chế độ LIVE (đăng nhập Facebook thật): hiển thị bài viết thật từ Fanpage thay vì dữ liệu mẫu */
   isLiveMode?: boolean;
   livePosts?: SocialPost[];
@@ -43,6 +48,10 @@ export function CommunityFeedView({
   parsedCommentIds,
   onOpenPostOrders,
   onSendPostToKitchen,
+  autoSyncEnabled = true,
+  autoSyncing = false,
+  lastSyncedAt = null,
+  onToggleAutoSync,
   isLiveMode = false,
   livePosts = [],
   liveOrderCounts = {},
@@ -86,11 +95,34 @@ export function CommunityFeedView({
               <Facebook className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-[#1A0512]">
-                Bài viết Fanpage của bạn
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-extrabold text-[#1A0512]">
+                  Bài viết Fanpage của bạn
+                </h2>
+                <button
+                  type="button"
+                  onClick={onToggleAutoSync}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer ${
+                    autoSyncEnabled
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-slate-200 bg-slate-50 text-slate-600"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      autoSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                    }`}
+                  />
+                  {autoSyncing
+                    ? "Đang đồng bộ real-time…"
+                    : autoSyncEnabled
+                      ? "Tự động lên đơn · Real-time"
+                      : "Tạm tắt tự động đồng bộ"}
+                </button>
+              </div>
               <p className="text-xs text-[#6B7280]">
-                Đồng bộ trực tiếp từ Facebook Graph API · không lẫn bài viết mẫu.
+                Tự động quét bài viết &amp; bình luận mới từ Facebook Graph API mỗi 20 giây
+                {lastSyncedAt ? ` · Cập nhật lúc ${lastSyncedAt}` : ""}.
               </p>
             </div>
           </div>
@@ -294,19 +326,19 @@ export function CommunityFeedView({
   };
 
   const handleAddComment = (postId: string, author: string, text: string) => {
+    const newComment = { id: `c-${Date.now()}`, author, text, time: "Vừa xong" };
+    let updatedPost: FoodPost | null = null;
     setPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId
-          ? {
-              ...p,
-              comments: [
-                ...p.comments,
-                { id: `c-${Date.now()}`, author, text, time: "Vừa xong" },
-              ],
-            }
-          : p
-      )
+      prev.map((p) => {
+        if (p.id !== postId) return p;
+        updatedPost = { ...p, comments: [...p.comments, newComment] };
+        return updatedPost;
+      })
     );
+    // Tự động bóc tách đơn real-time ngay khi có bình luận mới!
+    if (autoSyncEnabled && updatedPost) {
+      void onSendPostToKitchen(updatedPost, { stayOnTab: true });
+    }
   };
 
   return (
@@ -317,9 +349,32 @@ export function CommunityFeedView({
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-extrabold text-[#1A0512]">
-              Bài viết (Chế độ Demo)
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-extrabold text-[#1A0512]">
+                Bài viết bán hàng trong nhóm
+              </h2>
+              <button
+                type="button"
+                onClick={onToggleAutoSync}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer ${
+                  autoSyncEnabled
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-slate-200 bg-slate-50 text-slate-600"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    autoSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                  }`}
+                />
+                {autoSyncEnabled
+                  ? "Tự động lên đơn · Real-time"
+                  : "Đang tắt tự động đồng bộ"}
+              </button>
+            </div>
+            <p className="text-xs text-[#6B7280]">
+              Khách vừa bình luận đặt món bên dưới, AI sẽ tự động lên đơn &amp; ghim lên Bản đồ giao ngay lập tức.
+            </p>
           </div>
         </div>
 

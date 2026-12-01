@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, Building2, QrCode, Radio, Users } from "lucide-react";
+import { BarChart3, Building2, Map as MapIcon, QrCode, Radio, Sparkles, Users } from "lucide-react";
 import { KeycapPair } from "@/components/ui/KeycapPair";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SparkleField } from "@/components/ui/SparkleField";
@@ -27,6 +27,7 @@ import { CommunityFeedView } from "@/features/community-feed/CommunityFeedView";
 import type { BankConnectionConfig } from "@/features/condo-gate/BankConnectModal";
 import { ALL_BATCHES, CondoGateView } from "@/features/condo-gate/CondoGateView";
 import { CustomerPayView } from "@/features/customer-pay/CustomerPayView";
+import { DeliveryMapView } from "@/features/delivery-map/DeliveryMapView";
 import { AccountMenu } from "@/features/connect/AccountMenu";
 import { ConnectStep } from "@/features/connect/ConnectStep";
 import { ImportStep, type ImportedPostInfo } from "@/features/connect/ImportStep";
@@ -43,12 +44,13 @@ import type {
 } from "@/features/connect/types";
 import {
   loadSession,
+  looksLikeSellingPost,
   postExcerpt,
   saveSession,
   shortSourceName,
 } from "@/features/connect/utils";
 
-type TabId = "CONDO" | "COMMUNITY" | "CUSTOMER" | "ANALYTICS";
+type TabId = "MAP" | "CONDO" | "COMMUNITY" | "CUSTOMER" | "ANALYTICS";
 
 const TABS: Array<{
   id: TabId;
@@ -57,6 +59,13 @@ const TABS: Array<{
   roleHint: "SELLER" | "BUYER";
   icon: React.ReactNode;
 }> = [
+  {
+    id: "MAP",
+    label: "Bản đồ giao",
+    shortLabel: "Bản đồ",
+    roleHint: "SELLER",
+    icon: <MapIcon className="h-4 w-4" />,
+  },
   {
     id: "CONDO",
     label: "Bếp & Đơn hàng",
@@ -107,8 +116,12 @@ function withDeliveryContacts(orders: Order[]): Order[] {
 }
 
 export default function TinTingAppPage() {
-  const [activeTab, setActiveTab] = useState<TabId>("CONDO");
+  const [activeTab, setActiveTab] = useState<TabId>("MAP");
   const [activeBatchId, setActiveBatchId] = useState<string>(ALL_BATCHES);
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
+  const [autoSyncing, setAutoSyncing] = useState(false);
+  const [autoSyncToast, setAutoSyncToast] = useState<string | null>(null);
+  const autoSyncRunningRef = useRef(false);
   const [parsedCommentIds, setParsedCommentIds] = useState<Record<string, string[]>>({});
   const [condoOrders, setCondoOrders] = useState<Order[]>([]);
   const [unmatchedTransactions, setUnmatchedTransactions] = useState<
@@ -252,7 +265,9 @@ export default function TinTingAppPage() {
           };
           saveSession(current);
           setConnectNotice(null);
-          step = "IMPORT";
+          // Tự động vào ngay Bản đồ giao & kích hoạt đồng bộ bài viết real-time (không bắt import tay)
+          step = null;
+          setActiveTab("MAP");
         } else {
           const baseMsg = FB_NOTICES[fb] ?? FB_NOTICES.error;
           setConnectNotice(fbReason ? `${baseMsg} (${fbReason})` : baseMsg);
@@ -517,11 +532,14 @@ export default function TinTingAppPage() {
     setActiveTab("CONDO");
   };
 
-  const handleSendPostToKitchen = async (post: FoodPost) => {
+  const handleSendPostToKitchen = async (
+    post: FoodPost,
+    options?: { stayOnTab?: boolean }
+  ) => {
     const done = new Set(parsedCommentIds[post.id] ?? []);
     const fresh = post.comments.filter((c) => !done.has(c.id));
     if (fresh.length === 0) {
-      handleOpenPostOrders(post);
+      if (!options?.stayOnTab) handleOpenPostOrders(post);
       return;
     }
     const rawComments = fresh.map((c) => `${c.author}: ${c.text}`).join("\n");
@@ -546,7 +564,8 @@ export default function TinTingAppPage() {
     });
     const data = await res.json();
     if (data.ok && Array.isArray(data.orders)) {
-      handleOrdersParsed(restoreOriginalComments(data.orders, tokenMap), batch);
+      const parsed: Order[] = restoreOriginalComments(data.orders as Order[], tokenMap);
+      handleOrdersParsed(parsed, batch);
       rememberBatchSource({
         batchId: batch.id,
         platform: "TINTING",
@@ -559,7 +578,17 @@ export default function TinTingAppPage() {
         ...prev,
         [post.id]: [...(prev[post.id] ?? []), ...fresh.map((c) => c.id)],
       }));
-      setActiveTab("CONDO");
+      setLastSyncedAt(
+        new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      );
+      if (parsed.length > 0) {
+        setAutoSyncToast(
+          `Vừa tự động lên ${parsed.length} đơn mới từ "${post.shopName}" & ghim lên Bản đồ giao`
+        );
+      }
+      if (!options?.stayOnTab) {
+        setActiveTab("CONDO");
+      }
     }
   };
 
@@ -763,8 +792,70 @@ export default function TinTingAppPage() {
     setConnectNotice(null);
     updateSession(null);
     setFlowStep(null);
-    setActiveTab("CONDO");
+    setActiveTab("MAP");
   }, [updateSession]);
+
+  // Tự động ẩn toast thông báo đồng bộ real-time sau 6 giây
+  useEffect(() => {
+    if (!autoSyncToast) return;
+    const t = window.setTimeout(() => setAutoSyncToast(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [autoSyncToast]);
+
+  // Luồng đồng bộ bài viết & bình luận REAL-TIME tự động (mỗi 20 giây ở chế độ Facebook LIVE)
+  useEffect(() => {
+    if (!hydrated || !autoSyncEnabled || !isLiveMode || flowStep) return;
+
+    const runRealtimeCycle = async () => {
+      if (autoSyncRunningRef.current) return;
+      autoSyncRunningRef.current = true;
+      setAutoSyncing(true);
+      try {
+        const res = await fetch("/api/social/facebook?action=posts&mode=live", {
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data.posts)) return;
+        const posts = data.posts as SocialPost[];
+        handlePostsLoaded(posts, data.pages ?? []);
+
+        const sellingPosts = posts.filter((p) => looksLikeSellingPost(p) && p.commentCount > 0);
+        let addedOrders = 0;
+        for (const post of sellingPosts.slice(0, 5)) {
+          try {
+            const result = await runPostImport(post, () => {});
+            addedOrders += result.orders;
+          } catch {
+            // Bỏ qua lỗi lẻ của từng bài để không dừng chu kỳ đồng bộ
+          }
+        }
+        setLastSyncedAt(
+          new Date().toLocaleTimeString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
+        if (addedOrders > 0) {
+          setAutoSyncToast(
+            `Tự động đồng bộ real-time: vừa lên thêm ${addedOrders} đơn mới từ Fanpage!`
+          );
+        }
+      } catch {
+        // Bỏ qua lỗi mạng tạm thời
+      } finally {
+        autoSyncRunningRef.current = false;
+        setAutoSyncing(false);
+      }
+    };
+
+    void runRealtimeCycle();
+    const interval = window.setInterval(() => {
+      void runRealtimeCycle();
+    }, 20_000);
+
+    return () => window.clearInterval(interval);
+  }, [hydrated, autoSyncEnabled, isLiveMode, flowStep, handlePostsLoaded, runPostImport]);
 
   // Quay về dữ liệu demo ban đầu (chỉ dùng cho chế độ Demo)
   const handleResetDemo = async () => {
@@ -902,7 +993,7 @@ export default function TinTingAppPage() {
           {/* Brand Logo */}
           <button
             type="button"
-            onClick={() => setActiveTab("CONDO")}
+            onClick={() => setActiveTab("MAP")}
             className="cursor-pointer"
           >
             <TinTingLogo variant="badge" size="md" showWordmark />
@@ -917,14 +1008,19 @@ export default function TinTingAppPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex items-center gap-1.5 px-3.5 py-2 text-sm font-bold transition cursor-pointer ${
+                  className={`relative flex items-center gap-1.5 px-3 py-2 text-sm font-bold transition cursor-pointer ${
                     active ? "text-[#A50064]" : "text-[#4B5563] hover:text-[#1A0512]"
                   }`}
                 >
                   {tab.icon}
                   <span>{tab.label}</span>
-                  {tab.id === "CONDO" && unpaidAlertCount > 0 && (
+                  {tab.id === "MAP" && visibleOrders.length > 0 && (
                     <span className="rounded-full bg-[#EF4444] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                      {visibleOrders.length}
+                    </span>
+                  )}
+                  {tab.id === "CONDO" && unpaidAlertCount > 0 && (
+                    <span className="rounded-full bg-[#A50064] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
                       {unpaidAlertCount}
                     </span>
                   )}
@@ -974,8 +1070,8 @@ export default function TinTingAppPage() {
           </div>
         </div>
 
-        {/* Mobile Bottom-of-Nav Compact 4-Tab Bar */}
-        <div className="grid grid-cols-4 gap-1 border-t border-slate-100 px-2 py-1.5 md:hidden">
+        {/* Mobile Bottom-of-Nav Compact 5-Tab Bar */}
+        <div className="grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5 md:hidden">
           {TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -1024,7 +1120,15 @@ export default function TinTingAppPage() {
             </span>
           </div>
 
-          <div className="hidden sm:block">
+          <div className="hidden items-center gap-4 sm:flex">
+            <div className="hidden overflow-hidden rounded-2xl border border-white/25 shadow-lg lg:block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/cover-hero.jpg"
+                alt="Tin Ting — Trợ lý bán đồ ăn & đối soát thanh toán"
+                className="h-20 w-36 object-cover"
+              />
+            </div>
             <KeycapPair compact />
           </div>
         </div>
@@ -1032,6 +1136,31 @@ export default function TinTingAppPage() {
 
       {/* Clean Main Workspace */}
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-12">
+        {autoSyncToast && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-900 shadow-xs">
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-600" />
+              {autoSyncToast}
+            </span>
+            <button
+              type="button"
+              onClick={() => setAutoSyncToast(null)}
+              className="text-emerald-700 hover:underline cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
+
+        {activeTab === "MAP" && (
+          <DeliveryMapView
+            orders={visibleOrders}
+            bankConfig={bankConfig}
+            onOrderUpdated={handleOrderUpdated}
+            onOpenKitchenTab={() => setActiveTab("CONDO")}
+          />
+        )}
+
         {activeTab === "CONDO" && (
           <CondoGateView
             orders={visibleOrders}
@@ -1066,6 +1195,10 @@ export default function TinTingAppPage() {
         {activeTab === "COMMUNITY" && (
           <CommunityFeedView
             isLiveMode={isLiveMode}
+            autoSyncEnabled={autoSyncEnabled}
+            autoSyncing={autoSyncing}
+            lastSyncedAt={lastSyncedAt}
+            onToggleAutoSync={() => setAutoSyncEnabled((v) => !v)}
             livePosts={livePosts}
             liveOrderCounts={liveOrderCounts}
             onImportLivePosts={() => setFlowStep("IMPORT")}

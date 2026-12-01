@@ -47,11 +47,21 @@ export function LoginStep({
 
   return (
     <div className="grid overflow-hidden rounded-3xl border border-pink-100 bg-white shadow-sm md:grid-cols-2">
-      <section className="bg-techday-hero relative p-7 text-white sm:p-9">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-          Bán hàng trên Fanpage, để Tin Ting lo phần đơn và tiền
-        </h1>
-        <ul className="mt-6 space-y-4 text-sm text-pink-50">
+      <section className="bg-techday-hero relative flex flex-col justify-between p-7 text-white sm:p-9">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Bán hàng trên Fanpage, để Tin Ting lo phần đơn và tiền
+          </h1>
+          <div className="mt-4 overflow-hidden rounded-2xl border border-white/20 shadow-lg">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/cover-hero.jpg"
+              alt="Tin Ting — Gom đơn món ăn & khớp tiền tự động"
+              className="h-40 w-full object-cover sm:h-44"
+            />
+          </div>
+        </div>
+        <ul className="mt-5 space-y-3.5 text-sm text-pink-50">
           <li className="flex gap-3">
             <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[#FFD36E]" />
             <span>

@@ -1,0 +1,699 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Banknote,
+  Bike,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Loader2,
+  MapPin,
+  Navigation,
+  QrCode,
+  Route,
+  Sparkles,
+  Truck,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { SendQRModal } from "@/features/condo-gate/SendQRModal";
+import type { BankConnectionConfig } from "@/features/condo-gate/BankConnectModal";
+import { formatVND } from "@/lib/core-engine";
+import { toServerSnapshot } from "@/lib/order-snapshot";
+import type { Order } from "@/types/khop";
+import type { DeliveryHubCluster } from "./LeafletDeliveryMap";
+import {
+  KITCHEN_LOCATION,
+  getFoodImageForOrder,
+  haversineKm,
+  resolveHubLocation,
+} from "./map-locations";
+
+const LeafletDeliveryMap = dynamic(() => import("./LeafletDeliveryMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[520px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#6B7280] lg:h-[580px]">
+      <Loader2 className="h-5 w-5 animate-spin text-[#A50064]" />
+      Đang tải bản đồ giao hàng OpenStreetMap + OSRM…
+    </div>
+  ),
+});
+
+type MapFilter = "ALL" | "UNPAID" | "PAID" | "AMBIGUOUS";
+
+interface DeliveryMapViewProps {
+  orders: Order[];
+  bankConfig: BankConnectionConfig;
+  onOrderUpdated: (updated: Order) => void;
+  onOpenKitchenTab?: () => void;
+}
+
+export function DeliveryMapView({
+  orders,
+  bankConfig,
+  onOrderUpdated,
+  onOpenKitchenTab,
+}: DeliveryMapViewProps) {
+  const [filter, setFilter] = useState<MapFilter>("ALL");
+  const [selectedHubId, setSelectedHubId] = useState<string | null>(null);
+  const [optimized, setOptimized] = useState(true);
+  const [shipperActive, setShipperActive] = useState(true);
+  const [qrOrder, setQrOrder] = useState<Order | null>(null);
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+
+  const activeOrders = useMemo(
+    () => orders.filter((o) => o.status !== "BOOMED"),
+    [orders]
+  );
+
+  // Thống kê tổng quan thanh trên cùng
+  const stats = useMemo(() => {
+    let portions = 0;
+    let unpaid = 0;
+    let paid = 0;
+    let ambiguous = 0;
+    let collected = 0;
+    let expected = 0;
+
+    for (const o of activeOrders) {
+      portions += o.items.reduce((s, i) => s + i.qty, 0);
+      expected += o.totalAmount;
+      collected += Math.min(o.paidAmount, o.totalAmount);
+      if (o.status === "PAID" || o.status === "DELIVERED" || o.status === "OVERPAID") {
+        paid += 1;
+      } else {
+        unpaid += 1;
+      }
+      if (o.confidenceMin < 0.8) {
+        ambiguous += 1;
+      }
+    }
+    return {
+      total: activeOrders.length,
+      portions,
+      unpaid,
+      paid,
+      ambiguous,
+      collected,
+      expected,
+    };
+  }, [activeOrders]);
+
+  // Lọc đơn theo bộ lọc
+  const filteredOrders = useMemo(() => {
+    return activeOrders.filter((o) => {
+      if (filter === "UNPAID") {
+        return o.status === "PENDING" || o.status === "PARTIAL";
+      }
+      if (filter === "PAID") {
+        return o.status === "PAID" || o.status === "DELIVERED" || o.status === "OVERPAID";
+      }
+      if (filter === "AMBIGUOUS") {
+        return o.confidenceMin < 0.8;
+      }
+      return true;
+    });
+  }, [activeOrders, filter]);
+
+  // Gom đơn theo điểm giao (hub) và sắp xếp lộ trình tối ưu (Nearest Neighbor từ Bếp)
+  const hubs = useMemo<DeliveryHubCluster[]>(() => {
+    const map = new Map<string, Order[]>();
+    for (const o of filteredOrders) {
+      const key = o.buildingOrTable.trim() || "Điểm giao khác";
+      const list = map.get(key) ?? [];
+      list.push(o);
+      map.set(key, list);
+    }
+
+    const clusters: DeliveryHubCluster[] = Array.from(map.entries()).map(([name, list]) => {
+      const totalPortions = list.reduce(
+        (sum, o) => sum + o.items.reduce((s, i) => s + i.qty, 0),
+        0
+      );
+      const unpaidOrders = list.filter(
+        (o) => o.status === "PENDING" || o.status === "PARTIAL"
+      );
+      const paidOrders = list.filter(
+        (o) => o.status === "PAID" || o.status === "DELIVERED" || o.status === "OVERPAID"
+      );
+      const ambiguousCount = list.filter((o) => o.confidenceMin < 0.8).length;
+      const unpaidAmount = unpaidOrders.reduce(
+        (s, o) => s + Math.max(0, o.totalAmount - o.paidAmount),
+        0
+      );
+      const totalAmount = list.reduce((s, o) => s + o.totalAmount, 0);
+      const times = list
+        .map((o) => o.deliveryTime?.time)
+        .filter((t): t is string => Boolean(t))
+        .sort();
+
+      const status: DeliveryHubCluster["status"] =
+        ambiguousCount > 0 ? "AMBIGUOUS" : unpaidOrders.length > 0 ? "UNPAID" : "PAID";
+
+      return {
+        id: name.toLowerCase(),
+        name,
+        location: resolveHubLocation(name),
+        orders: list,
+        totalPortions,
+        unpaidCount: unpaidOrders.length,
+        paidCount: paidOrders.length,
+        ambiguousCount,
+        unpaidAmount,
+        totalAmount,
+        earliestDeliveryTime: times[0],
+        status,
+      };
+    });
+
+    if (!optimized || clusters.length <= 1) return clusters;
+
+    // Tối ưu lộ trình theo thuật toán Nearest Neighbor bắt đầu từ Bếp Cô Lan
+    const remaining = [...clusters];
+    const ordered: DeliveryHubCluster[] = [];
+    let currentPos: { lat: number; lng: number } = KITCHEN_LOCATION;
+
+    while (remaining.length > 0) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < remaining.length; i++) {
+        const d = haversineKm(currentPos, remaining[i].location);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      const next = remaining.splice(bestIdx, 1)[0];
+      ordered.push(next);
+      currentPos = next.location;
+    }
+
+    return ordered;
+  }, [filteredOrders, optimized]);
+
+  const activeHub = useMemo(() => {
+    if (hubs.length === 0) return null;
+    return hubs.find((h) => h.id === selectedHubId) ?? hubs[0];
+  }, [hubs, selectedHubId]);
+
+  const nextHub = useMemo(() => {
+    if (!activeHub || hubs.length <= 1) return null;
+    const idx = hubs.findIndex((h) => h.id === activeHub.id);
+    return hubs[(idx + 1) % hubs.length];
+  }, [hubs, activeHub]);
+
+  const nextHubDistanceM = useMemo(() => {
+    if (!activeHub || !nextHub) return 0;
+    return Math.round(haversineKm(activeHub.location, nextHub.location) * 1000);
+  }, [activeHub, nextHub]);
+
+  // Hành động nhanh trên thẻ đơn ngay trong panel bản đồ
+  const handleMarkCashPaid = async (order: Order) => {
+    setBusyOrderId(order.id);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "MARK_CASH_PAID",
+          orderId: order.id,
+          orderSnapshot: toServerSnapshot(order),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.order) {
+        onOrderUpdated({ ...order, ...data.order });
+      }
+    } finally {
+      setBusyOrderId(null);
+    }
+  };
+
+  const handleMarkDelivered = async (order: Order) => {
+    setBusyOrderId(order.id);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "MARK_DELIVERED",
+          orderId: order.id,
+          orderSnapshot: toServerSnapshot(order),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.order) {
+        onOrderUpdated({ ...order, ...data.order, delivery: undefined });
+      }
+    } finally {
+      setBusyOrderId(null);
+    }
+  };
+
+  const handleResolveAmbiguous = (order: Order, withEgg: boolean) => {
+    const newItems = order.items.map((item) => {
+      if (item.confidence >= 0.8) return item;
+      const baseName = item.name.replace(/\(\?\)/g, "").trim();
+      return {
+        ...item,
+        name: withEgg ? `${baseName} + Trứng ốp la` : `${baseName} (không trứng)`,
+        unitPrice: withEgg ? item.unitPrice + 10000 : item.unitPrice,
+        note: withEgg ? "Đã chọn có trứng" : "Đã chọn không trứng",
+        confidence: 1,
+      };
+    });
+    const newTotal = newItems.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+    onOrderUpdated({
+      ...order,
+      items: newItems,
+      totalAmount: newTotal,
+      confidenceMin: 1,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const pctCollected =
+    stats.expected > 0 ? Math.min(100, Math.round((stats.collected / stats.expected) * 100)) : 0;
+
+  return (
+    <div className="space-y-4">
+      {/* Top Bar matching reference mockup */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-pink-100/90 bg-white px-4 py-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-lg font-black tracking-tight text-[#1A0512]">
+            Bản đồ đơn giao
+          </h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-[#4B5563]">
+            {stats.total} đơn · {stats.portions} phần
+          </span>
+
+          {/* Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5 pl-1">
+            <FilterPill
+              active={filter === "ALL"}
+              onClick={() => setFilter("ALL")}
+              label={`Tất cả (${stats.total})`}
+            />
+            <FilterPill
+              active={filter === "UNPAID"}
+              onClick={() => setFilter("UNPAID")}
+              dotColor="#D81174"
+              label={`Chưa trả (${stats.unpaid})`}
+            />
+            <FilterPill
+              active={filter === "PAID"}
+              onClick={() => setFilter("PAID")}
+              dotColor="#10B981"
+              label={`Đã trả (${stats.paid})`}
+            />
+            <FilterPill
+              active={filter === "AMBIGUOUS"}
+              onClick={() => setFilter("AMBIGUOUS")}
+              dotColor="#F59E0B"
+              label={`Cần chọn giúp (${stats.ambiguous})`}
+            />
+          </div>
+        </div>
+
+        {/* Right: Dark Wine Revenue Progress Card + Optimize + Shipper */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="min-w-[190px] rounded-xl bg-gradient-to-r from-[#2B0218] to-[#5E0A39] px-3.5 py-2 text-white shadow-sm">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-pink-200">
+              <span>Đã thu</span>
+              <span>{pctCollected}%</span>
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1.5">
+              <span className="text-base font-black">{formatVND(stats.collected)}</span>
+              <span className="text-[11px] font-semibold text-pink-200/80">
+                / {formatVND(stats.expected)}
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#34D399] transition-all duration-500"
+                style={{ width: `${pctCollected}%` }}
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOptimized((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+              optimized
+                ? "border-pink-200 bg-pink-50 text-[#A50064]"
+                : "border-slate-200 bg-white text-[#374151] hover:bg-slate-50"
+            }`}
+          >
+            <Route className="h-4 w-4" />
+            {optimized ? "Đã tối ưu lộ trình" : "Tối ưu lộ trình"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShipperActive((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+              shipperActive
+                ? "border-blue-200 bg-blue-50 text-blue-700"
+                : "border-slate-200 bg-white text-[#374151] hover:bg-slate-50"
+            }`}
+          >
+            <Bike className="h-4 w-4" />
+            {shipperActive ? "Shipper: Đang giao" : "Bật vị trí Shipper"}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Split: 8-col Map + 4-col Selected Hub Panel */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <LeafletDeliveryMap
+            hubs={hubs}
+            selectedHubId={activeHub?.id ?? null}
+            onSelectHub={setSelectedHubId}
+            optimized={optimized}
+            shipperActive={shipperActive}
+          />
+        </div>
+
+        {/* Right Interactive Sidebar Panel */}
+        <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm lg:col-span-4 lg:h-[580px]">
+          {!activeHub ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-50 text-[#A50064]">
+                <MapPin className="h-6 w-6" />
+              </div>
+              <div className="text-sm font-extrabold text-[#1A0512]">
+                Chưa có đơn hàng phù hợp bộ lọc
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                Chọn bộ lọc &ldquo;Tất cả&rdquo; hoặc chuyển sang tab Bếp &amp; Đơn hàng để xem thêm.
+              </p>
+              {onOpenKitchenTab && (
+                <Button size="sm" variant="outline" onClick={onOpenKitchenTab}>
+                  Mở Bếp &amp; Đơn hàng
+                </Button>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="flex min-h-0 flex-1 flex-col">
+                {/* Hub Header */}
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-[#A50064]">
+                      <MapPin className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-black text-[#1A0512]">
+                        {activeHub.name}
+                      </h3>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#6B7280]">
+                        <span>
+                          {activeHub.orders.length} đơn · {activeHub.totalPortions} phần
+                        </span>
+                        {activeHub.earliestDeliveryTime && (
+                          <span className="inline-flex items-center gap-0.5 text-[#A50064]">
+                            · <Clock className="h-3 w-3" /> Giao {activeHub.earliestDeliveryTime}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&origin=${KITCHEN_LOCATION.lat},${KITCHEN_LOCATION.lng}&destination=${activeHub.location.lat},${activeHub.location.lng}&travelmode=two-wheeler`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-[#1A0512] hover:border-pink-200 hover:bg-pink-50 hover:text-[#A50064]"
+                  >
+                    <Navigation className="h-3.5 w-3.5" />
+                    Chỉ đường
+                    <ExternalLink className="h-3 w-3 opacity-60" />
+                  </a>
+                </div>
+
+                {/* Unpaid Amount Banner */}
+                <div
+                  className={`mt-3 flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold ${
+                    activeHub.unpaidAmount > 0
+                      ? "bg-pink-50/90 text-[#A50064]"
+                      : "bg-emerald-50 text-emerald-700"
+                  }`}
+                >
+                  <span>
+                    {activeHub.unpaidAmount > 0
+                      ? "Cần thu tại điểm này"
+                      : "Đã thu đủ tại điểm này"}
+                  </span>
+                  <span className="text-sm font-black">
+                    {activeHub.unpaidAmount > 0
+                      ? formatVND(activeHub.unpaidAmount)
+                      : formatVND(activeHub.totalAmount)}
+                  </span>
+                </div>
+
+                {/* Orders List in Selected Hub */}
+                <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                  {activeHub.orders.map((order) => {
+                    const isUnpaid = order.status === "PENDING" || order.status === "PARTIAL";
+                    const isAmbiguous = order.confidenceMin < 0.8;
+                    const busy = busyOrderId === order.id;
+
+                    return (
+                      <div
+                        key={order.id}
+                        className={`rounded-2xl border p-3 transition ${
+                          isAmbiguous
+                            ? "border-amber-200 bg-amber-50/40"
+                            : isUnpaid
+                              ? "border-pink-100 bg-white"
+                              : "border-emerald-200/80 bg-emerald-50/30"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getFoodImageForOrder(order)}
+                              alt=""
+                              className="h-10 w-10 shrink-0 rounded-xl object-cover border border-slate-200/80"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate text-sm font-extrabold text-[#1A0512]">
+                                  {order.customerAlias}
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-semibold text-[#6B7280]">
+                                <span className="font-bold text-[#A50064]">{order.orderCode}</span>
+                                {order.delivery?.room
+                                  ? ` · ${order.delivery.room} (tự xóa 2h)`
+                                  : ` · ${order.buildingOrTable}`}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <StatusBadge status={order.status} />
+                            <div className="mt-1 text-sm font-black text-[#1A0512]">
+                              {formatVND(order.totalAmount)}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Items */}
+                        <ul className="mt-2 space-y-1 text-xs text-[#374151]">
+                          {order.items.map((item) => (
+                            <li
+                              key={item.id}
+                              className={`flex items-baseline justify-between gap-2 rounded-lg px-2 py-1 ${
+                                item.confidence < 0.8
+                                  ? "bg-amber-100/70 text-amber-950 font-semibold"
+                                  : "bg-slate-50"
+                              }`}
+                            >
+                              <span>
+                                <b>{item.qty}×</b> {item.name}
+                                {item.note && (
+                                  <span className="ml-1 text-[11px] text-[#6B7280]">
+                                    · {item.note}
+                                  </span>
+                                )}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        {/* Quick-resolve for ambiguous items */}
+                        {isAmbiguous && (
+                          <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2">
+                            <div className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-amber-900">
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                              AI chưa chắc chắn — chọn nhanh 1 chạm:
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleResolveAmbiguous(order, true)}
+                                className="rounded-lg bg-white border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+                              >
+                                <Sparkles className="mr-1 inline h-3 w-3 text-amber-600" />
+                                Có trứng (+10k)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleResolveAmbiguous(order, false)}
+                                className="rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-[#374151] hover:bg-slate-100 cursor-pointer"
+                              >
+                                Không trứng
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Action Buttons */}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          {isUnpaid && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setQrOrder(order)}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#A50064] to-[#D81174] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-95 cursor-pointer"
+                              >
+                                <QrCode className="h-3.5 w-3.5" />
+                                Gửi QR
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleMarkCashPaid(order)}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#1A0512] hover:bg-slate-50 cursor-pointer disabled:opacity-60"
+                              >
+                                <Banknote className="h-3.5 w-3.5 text-emerald-600" />
+                                Nhận tiền mặt
+                              </button>
+                            </>
+                          )}
+                          {order.status === "PAID" && (
+                            <div className="flex w-full items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                {order.lastSenderName
+                                  ? `Khớp từ ${order.lastSenderName}`
+                                  : "Đã thanh toán đủ"}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleMarkDelivered(order)}
+                                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-60"
+                              >
+                                <Truck className="h-3 w-3" />
+                                Đã giao
+                              </button>
+                            </div>
+                          )}
+                          {order.status === "DELIVERED" && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Đã giao xong · SĐT &amp; phòng đã xóa
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Next Stop Preview Card (matching reference mockup bottom right) */}
+              {nextHub && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedHubId(nextHub.id)}
+                  className="mt-3 w-full rounded-2xl border border-slate-200 bg-slate-50/90 p-3 text-left transition hover:border-pink-200 hover:bg-pink-50/40 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#6B7280]">
+                    <span>
+                      Điểm tiếp theo · {nextHub.name} (~{nextHubDistanceM}m)
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#A50064]" />
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-extrabold text-[#1A0512]">
+                        {nextHub.orders[0]?.customerAlias}
+                        {nextHub.orders.length > 1 && ` +${nextHub.orders.length - 1} khách`}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">
+                        {nextHub.orders.length} đơn · {nextHub.totalPortions} phần
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          nextHub.status === "PAID"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-pink-100 text-[#A50064]"
+                        }`}
+                      >
+                        {nextHub.status === "PAID" ? "Đã trả" : `${nextHub.unpaidCount} chưa trả`}
+                      </span>
+                      <div className="mt-0.5 text-xs font-black text-[#1A0512]">
+                        {formatVND(nextHub.totalAmount)}
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              )}
+            </>
+          )}
+        </aside>
+      </div>
+
+      {qrOrder && (
+        <SendQRModal
+          order={qrOrder}
+          onClose={() => setQrOrder(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function FilterPill({
+  active,
+  onClick,
+  label,
+  dotColor,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  dotColor?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
+        active
+          ? "border-[#7A0047] bg-[#7A0047] text-white shadow-xs"
+          : "border-slate-200 bg-white text-[#374151] hover:border-pink-200 hover:bg-pink-50/40"
+      }`}
+    >
+      {dotColor && (
+        <span
+          className="h-2 w-2 rounded-full"
+          style={{ background: active ? "#FFFFFF" : dotColor }}
+        />
+      )}
+      {label}
+    </button>
+  );
+}

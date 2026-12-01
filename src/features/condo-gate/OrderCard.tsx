@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDeliveryTime, formatVND } from "@/lib/core-engine";
 import { maskForDisplay, maskPIIBeforeAI } from "@/lib/privacy";
+import { getFoodImageForOrder } from "@/features/delivery-map/map-locations";
 import type { CustomerFlag, DeliveryTime, Order, OrderItem } from "@/types/khop";
 
 interface OrderCardProps {
@@ -145,21 +146,29 @@ export function OrderCard({
 
       {/* 1. Ai · trạng thái · bao nhiêu tiền */}
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="truncate text-[15px] font-extrabold text-[#1A0512]">
-            {order.customerAlias}
+        <div className="flex items-start gap-2.5 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={getFoodImageForOrder(order)}
+            alt=""
+            className="h-11 w-11 shrink-0 rounded-xl object-cover border border-slate-200/80 shadow-2xs"
+          />
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-extrabold text-[#1A0512]">
+              {order.customerAlias}
+            </div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#6B7280]">
+              <span className="font-mono font-bold text-[#A50064]">{order.orderCode}</span>
+              <span>·</span>
+              <span className="truncate">{order.buildingOrTable}</span>
+            </div>
+            {!isBoomed && !isDelivered && (
+              <DeliveryTimeChip
+                value={order.deliveryTime}
+                onChange={(v) => onUpdateDeliveryTime(order.id, v)}
+              />
+            )}
           </div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#6B7280]">
-            <span className="font-mono font-bold text-[#A50064]">{order.orderCode}</span>
-            <span>·</span>
-            <span className="truncate">{order.buildingOrTable}</span>
-          </div>
-          {!isBoomed && !isDelivered && (
-            <DeliveryTimeChip
-              value={order.deliveryTime}
-              onChange={(v) => onUpdateDeliveryTime(order.id, v)}
-            />
-          )}
         </div>
         <div className="shrink-0 text-right">
           <StatusBadge
