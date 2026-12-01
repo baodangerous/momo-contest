@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
-import { Building2, Check, CheckCircle2, Copy, Landmark, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, CheckCircle2, Copy, Landmark, Sparkles, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useEscapeToClose } from "@/components/ui/useEscapeToClose";
 
 export interface BankConnectionConfig {
-  provider: "SEPAY" | "CASSO" | "PAYOS";
+  provider: "MOMO" | "SEPAY" | "CASSO" | "PAYOS";
   bankCode: string;
   accountNo: string;
   accountName: string;
+  partnerCode?: string;
   connected: boolean;
 }
 
@@ -24,11 +25,20 @@ const PROVIDERS: Array<{
   id: BankConnectionConfig["provider"];
   name: string;
   desc: string;
+  recommended?: boolean;
 }> = [
-  { id: "SEPAY", name: "SePay", desc: "Phổ biến, miễn phí gói cơ bản" },
-  { id: "CASSO", name: "Casso", desc: "Hỗ trợ nhiều ngân hàng nội địa" },
-  { id: "PAYOS", name: "payOS", desc: "Liên kết VietQR chuẩn Napas" },
+  {
+    id: "MOMO",
+    name: "Ví MoMo / MoMo Business",
+    desc: "QR MoMo động · đối soát tức thì qua MoMo IPN",
+    recommended: true,
+  },
+  { id: "SEPAY", name: "SePay", desc: "Ngân hàng Việt Nam · VietQR" },
+  { id: "CASSO", name: "Casso", desc: "Tự động báo giao dịch ngân hàng" },
+  { id: "PAYOS", name: "payOS", desc: "VietQR chuẩn Napas" },
 ];
+
+const POPULAR_BANKS = ["MB", "VCB", "TCB", "ACB", "BIDV", "VPB", "TPB"];
 
 export function BankConnectModal({
   open,
@@ -37,19 +47,31 @@ export function BankConnectModal({
   onClose,
 }: BankConnectModalProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [provider, setProvider] = useState(config.provider);
-  const [bankCode, setBankCode] = useState(config.bankCode);
+  const [provider, setProvider] = useState<BankConnectionConfig["provider"]>(config.provider);
+  const [bankCode, setBankCode] = useState(config.bankCode === "MOMO" ? "MB" : config.bankCode);
   const [accountNo, setAccountNo] = useState(config.accountNo);
   const [accountName, setAccountName] = useState(config.accountName);
+  const [partnerCode, setPartnerCode] = useState(config.partnerCode ?? "");
   const [copiedUrl, setCopiedUrl] = useState(false);
   useEscapeToClose(open, onClose);
 
+  useEffect(() => {
+    if (!open) return;
+    setStep(1);
+    setProvider(config.provider);
+    setBankCode(config.bankCode === "MOMO" ? "MB" : config.bankCode || "MB");
+    setAccountNo(config.accountNo);
+    setAccountName(config.accountName);
+    setPartnerCode(config.partnerCode ?? "");
+  }, [open, config]);
+
   if (!open) return null;
 
+  const isMoMo = provider === "MOMO";
   const webhookUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/api/webhook/payment`
-      : "https://tinting.app/api/webhook/payment";
+      : "https://momo-tin-ting.vercel.app/api/webhook/payment";
 
   const copyWebhook = () => {
     navigator.clipboard?.writeText(webhookUrl);
@@ -60,9 +82,10 @@ export function BankConnectModal({
   const finishConnect = () => {
     onSave({
       provider,
-      bankCode: bankCode.trim().toUpperCase() || "MB",
-      accountNo: accountNo.trim() || "0909123456",
+      bankCode: isMoMo ? "MOMO" : bankCode.trim().toUpperCase() || "MB",
+      accountNo: accountNo.replace(/\s+/g, "") || "0909123456",
       accountName: accountName.trim().toUpperCase() || "NGUYEN THI LAN",
+      partnerCode: isMoMo ? partnerCode.trim() || undefined : undefined,
       connected: true,
     });
     onClose();
@@ -76,26 +99,23 @@ export function BankConnectModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl border border-slate-200"
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#A50064]/10 text-[#A50064]">
-              <Landmark className="h-4 w-4" />
+        <div className="mb-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A50064] text-white shadow-xs">
+              {isMoMo ? <Wallet className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
             </span>
             <div>
-              <h4 className="text-sm font-extrabold text-[#1A0512]">
-                Kết nối ngân hàng trong 3 chạm
-              </h4>
-              <p className="text-xs text-[#6B7280]">
-                Tiền về tài khoản là đơn tự đổi sang Đã trả
-              </p>
+              <h4 className="text-sm font-extrabold text-[#1A0512]">Liên kết nhận tiền</h4>
+              <p className="text-xs text-[#6B7280]">Tiền về là đơn tự đổi sang Đã trả</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng"
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -105,19 +125,19 @@ export function BankConnectModal({
         {/* 3-Step Indicator */}
         <div className="mb-4 grid grid-cols-3 gap-1.5 text-[11px] font-bold">
           {[
-            [1, "1. Chọn cổng"],
-            [2, "2. Tài khoản"],
+            [1, "1. Chọn kênh"],
+            [2, isMoMo ? "2. Ví MoMo" : "2. Tài khoản"],
             [3, "3. Hoàn tất"],
           ].map(([num, label]) => (
             <button
               key={String(num)}
               type="button"
               onClick={() => setStep(num as 1 | 2 | 3)}
-              className={`rounded-lg py-1.5 px-2 text-center transition cursor-pointer ${
+              className={`rounded-lg px-2 py-1.5 text-center transition cursor-pointer ${
                 step === num
                   ? "bg-[#A50064] text-white"
                   : step > Number(num)
-                    ? "bg-emerald-50 text-[#10B981] border border-emerald-200"
+                    ? "border border-emerald-200 bg-emerald-50 text-[#10B981]"
                     : "bg-slate-100 text-[#6B7280]"
               }`}
             >
@@ -128,30 +148,37 @@ export function BankConnectModal({
 
         {step === 1 && (
           <div className="space-y-2">
-            <p className="text-xs text-[#4B5563]">
-              Chọn dịch vụ tự động báo tiền về tài khoản ngân hàng của bạn:
-            </p>
-            {PROVIDERS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setProvider(p.id)}
-                className={`w-full flex items-center justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
-                  provider === p.id
-                    ? "border-[#A50064] bg-pink-50/50"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <div>
-                  <div className="text-xs font-extrabold text-[#1A0512]">{p.name}</div>
-                  <div className="text-[11px] text-[#6B7280]">{p.desc}</div>
-                </div>
-                {provider === p.id && (
-                  <CheckCircle2 className="h-4 w-4 text-[#A50064]" />
-                )}
-              </button>
-            ))}
-            <div className="pt-2 flex justify-end">
+            {PROVIDERS.map((p) => {
+              const selected = provider === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setProvider(p.id)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl border p-3 text-left transition cursor-pointer ${
+                    selected
+                      ? p.recommended
+                        ? "border-[#A50064] bg-gradient-to-r from-[#FDF2F8] to-white shadow-2xs"
+                        : "border-[#A50064] bg-pink-50/40"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-extrabold text-[#1A0512]">{p.name}</span>
+                      {p.recommended && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#A50064] px-2 py-0.5 text-[10px] font-bold text-white">
+                          <Sparkles className="h-2.5 w-2.5" /> Ưu tiên
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[#6B7280]">{p.desc}</div>
+                  </div>
+                  {selected && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#A50064]" />}
+                </button>
+              );
+            })}
+            <div className="flex justify-end pt-2">
               <Button variant="primary" size="sm" onClick={() => setStep(2)}>
                 Tiếp tục →
               </Button>
@@ -160,40 +187,105 @@ export function BankConnectModal({
         )}
 
         {step === 2 && (
-          <div className="space-y-2.5">
-            <p className="text-xs text-[#4B5563]">
-              Nhập tài khoản nhận tiền để hệ thống tạo mã VietQR riêng cho từng đơn:
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <label className="text-[11px] font-bold text-[#4B5563]">
-                Ngân hàng
-                <input
-                  value={bankCode}
-                  onChange={(e) => setBankCode(e.target.value)}
-                  placeholder="MB"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold uppercase outline-none focus:border-[#A50064]"
-                />
-              </label>
-              <label className="col-span-2 text-[11px] font-bold text-[#4B5563]">
-                Số tài khoản
-                <input
-                  value={accountNo}
-                  onChange={(e) => setAccountNo(e.target.value)}
-                  placeholder="0909123456"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold outline-none focus:border-[#A50064]"
-                />
-              </label>
-            </div>
-            <label className="block text-[11px] font-bold text-[#4B5563]">
-              Tên chủ tài khoản (không dấu)
-              <input
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value)}
-                placeholder="NGUYEN THI LAN"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold uppercase outline-none focus:border-[#A50064]"
-              />
-            </label>
-            <div className="pt-2 flex justify-between">
+          <div className="space-y-3">
+            {isMoMo ? (
+              <>
+                <label className="block text-[11px] font-bold text-[#4B5563]">
+                  Số điện thoại Ví MoMo
+                  <input
+                    id="momo-phone"
+                    name="momoPhone"
+                    inputMode="tel"
+                    value={accountNo}
+                    onChange={(e) => setAccountNo(e.target.value)}
+                    placeholder="0909123456"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold outline-none focus:border-[#A50064]"
+                  />
+                </label>
+                <label className="block text-[11px] font-bold text-[#4B5563]">
+                  Tên chủ ví MoMo (không dấu)
+                  <input
+                    id="momo-owner"
+                    name="momoOwner"
+                    value={accountName}
+                    onChange={(e) => setAccountName(e.target.value)}
+                    placeholder="NGUYEN THI LAN"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold uppercase outline-none focus:border-[#A50064]"
+                  />
+                </label>
+                <label className="block text-[11px] font-bold text-[#4B5563]">
+                  Partner Code MoMo Business{" "}
+                  <span className="font-normal text-[#9CA3AF]">(tùy chọn)</span>
+                  <input
+                    id="momo-partner"
+                    name="momoPartner"
+                    value={partnerCode}
+                    onChange={(e) => setPartnerCode(e.target.value)}
+                    placeholder="Để trống nếu dùng Ví MoMo cá nhân"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium outline-none focus:border-[#A50064]"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <div>
+                  <div className="mb-1.5 text-[11px] font-bold text-[#4B5563]">Chọn nhanh ngân hàng</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {POPULAR_BANKS.map((code) => (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => setBankCode(code)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          bankCode.toUpperCase() === code
+                            ? "bg-[#A50064] text-white"
+                            : "border border-slate-200 bg-slate-50 text-[#4B5563] hover:bg-pink-50"
+                        }`}
+                      >
+                        {code}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <label className="text-[11px] font-bold text-[#4B5563]">
+                    Mã NH
+                    <input
+                      id="bank-code"
+                      name="bankCode"
+                      value={bankCode}
+                      onChange={(e) => setBankCode(e.target.value)}
+                      placeholder="MB"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold uppercase outline-none focus:border-[#A50064]"
+                    />
+                  </label>
+                  <label className="col-span-2 text-[11px] font-bold text-[#4B5563]">
+                    Số tài khoản
+                    <input
+                      id="bank-account"
+                      name="bankAccount"
+                      value={accountNo}
+                      onChange={(e) => setAccountNo(e.target.value)}
+                      placeholder="0909123456"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold outline-none focus:border-[#A50064]"
+                    />
+                  </label>
+                </div>
+                <label className="block text-[11px] font-bold text-[#4B5563]">
+                  Tên chủ tài khoản (không dấu)
+                  <input
+                    id="bank-owner"
+                    name="bankOwner"
+                    value={accountName}
+                    onChange={(e) => setAccountName(e.target.value)}
+                    placeholder="NGUYEN THI LAN"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold uppercase outline-none focus:border-[#A50064]"
+                  />
+                </label>
+              </>
+            )}
+
+            <div className="flex justify-between pt-1">
               <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
                 ← Quay lại
               </Button>
@@ -206,25 +298,36 @@ export function BankConnectModal({
 
         {step === 3 && (
           <div className="space-y-3">
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950">
-              <div className="font-extrabold flex items-center gap-1.5">
-                <Building2 className="h-4 w-4 text-[#10B981]" />
-                Cổng {provider} · {bankCode} {accountNo}
+            <div
+              className={`rounded-xl border p-3 text-xs ${
+                isMoMo
+                  ? "border-pink-200 bg-pink-50/70 text-[#4D042D]"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-950"
+              }`}
+            >
+              <div className="flex items-center gap-1.5 font-extrabold">
+                {isMoMo ? (
+                  <Wallet className="h-4 w-4 text-[#A50064]" />
+                ) : (
+                  <Landmark className="h-4 w-4 text-[#10B981]" />
+                )}
+                {isMoMo ? `Ví MoMo · ${accountNo}` : `${provider} · ${bankCode} ${accountNo}`}
               </div>
-              <p className="mt-1 text-[11px] text-emerald-800">
-                Dán đường dẫn báo giao dịch dưới đây vào mục cấu hình của{" "}
-                <b>{provider}</b> để tiền về là tự khớp đơn ngay:
+              <p className="mt-1 text-[11px] opacity-85">
+                {isMoMo
+                  ? "QR MoMo đã sẵn sàng. Nếu dùng MoMo Business, dán IPN URL sau để tự khớp đơn:"
+                  : `Dán Webhook URL vào ${provider} để tiền về là tự khớp đơn:`}
               </p>
             </div>
 
             <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2">
-              <code className="flex-1 truncate text-[11px] font-mono text-[#1A0512]">
+              <code className="flex-1 truncate font-mono text-[11px] text-[#1A0512]">
                 {webhookUrl}
               </code>
               <button
                 type="button"
                 onClick={copyWebhook}
-                className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-bold text-[#1A0512] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#1A0512] cursor-pointer"
               >
                 {copiedUrl ? (
                   <Check className="h-3.5 w-3.5 text-[#10B981]" />
@@ -235,17 +338,17 @@ export function BankConnectModal({
               </button>
             </div>
 
-            <div className="pt-1 flex justify-between">
+            <div className="flex justify-between pt-1">
               <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
                 ← Quay lại
               </Button>
               <Button
-                variant="success"
+                variant={isMoMo ? "primary" : "success"}
                 size="sm"
                 icon={<CheckCircle2 className="h-4 w-4" />}
                 onClick={finishConnect}
               >
-                Hoàn tất kết nối
+                Hoàn tất
               </Button>
             </div>
           </div>
@@ -254,4 +357,3 @@ export function BankConnectModal({
     </div>
   );
 }
-

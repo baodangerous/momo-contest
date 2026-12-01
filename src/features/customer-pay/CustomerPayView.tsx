@@ -100,7 +100,7 @@ export function CustomerPayView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order: toServerSnapshot(order),
-          provider: "SEPAY",
+          provider: bankConfig?.provider || "MOMO",
           gateway_transaction_id: `CUST-DEMO-${order.orderCode.replace("#", "")}-${Date.now()}`,
           orderCode: order.orderCode,
           transferAmount: remaining,
@@ -155,12 +155,15 @@ export function CustomerPayView({
     showToast("Đã xác nhận nhận hàng — SĐT & số phòng đã tự hủy khỏi hệ thống!");
   };
 
+  const sellerProvider = bankConfig?.provider || "MOMO";
   const sellerDisplayName = isLiveMode
     ? shopName || bankConfig?.accountName || "Cửa hàng của bạn"
     : TRUSTED_SELLER.shopName;
   const sellerBankCode = isLiveMode
-    ? bankConfig?.bankCode || TRUSTED_SELLER.bankCode
-    : TRUSTED_SELLER.bankCode;
+    ? bankConfig?.bankCode || (sellerProvider === "MOMO" ? "MOMO" : TRUSTED_SELLER.bankCode)
+    : sellerProvider === "MOMO"
+      ? "MOMO"
+      : TRUSTED_SELLER.bankCode;
   const sellerAccountNo = isLiveMode
     ? bankConfig?.accountNo || TRUSTED_SELLER.accountNo
     : TRUSTED_SELLER.accountNo;
@@ -477,6 +480,7 @@ export function CustomerPayView({
             ) : (
               <>
                 <QRCard
+                  provider={sellerProvider}
                   bankCode={sellerBankCode}
                   accountNo={sellerAccountNo}
                   accountName={sellerAccountName}
@@ -488,9 +492,10 @@ export function CustomerPayView({
                 />
                 {isLiveMode ? (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-[#4B5563]">
-                    Khách quét mã VietQR trên app Ngân hàng / MoMo với đúng mã{" "}
-                    <b className="font-mono text-[#A50064]">{activeOrder.orderCode}</b> — hệ thống
-                    tự khớp đơn ngay khi webhook SePay / Casso / payOS báo tiền về.
+                    Khách quét bằng{" "}
+                    <b>{sellerProvider === "MOMO" ? "Ví MoMo" : "app Ngân hàng / MoMo"}</b> với mã{" "}
+                    <b className="font-mono text-[#A50064]">{activeOrder.orderCode}</b> — đơn tự
+                    chuyển sang Đã trả khi tiền về.
                   </div>
                 ) : (
                   <Button
@@ -501,10 +506,9 @@ export function CustomerPayView({
                     icon={<Zap className="h-4 w-4" />}
                     onClick={() => handleSimulateCustomerPay(activeOrder)}
                   >
-                    Giả lập Quét QR &amp; Thanh toán{" "}
-                    {formatVND(
-                      Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount)
-                    )}
+                    {sellerProvider === "MOMO"
+                      ? `Giả lập thanh toán MoMo ${formatVND(Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount))}`
+                      : `Giả lập thanh toán ${formatVND(Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount))}`}
                   </Button>
                 )}
               </>

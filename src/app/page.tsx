@@ -136,8 +136,8 @@ export default function TinTingAppPage() {
     PaymentTransaction[]
   >([]);
   const [bankConfig, setBankConfig] = useState<BankConnectionConfig>({
-    provider: "SEPAY",
-    bankCode: "MB",
+    provider: "MOMO",
+    bankCode: "MOMO",
     accountNo: "0909123456",
     accountName: "NGUYEN THI LAN",
     connected: false,
@@ -251,6 +251,21 @@ export default function TinTingAppPage() {
         storageKey("groupPosts", tenantStorageScope)
       );
       setSyncedGroupPosts(savedGroupPosts ? JSON.parse(savedGroupPosts) : []);
+
+      const savedBank = window.localStorage.getItem(
+        storageKey("bankConfig", tenantStorageScope)
+      );
+      if (savedBank) {
+        setBankConfig(JSON.parse(savedBank) as BankConnectionConfig);
+      } else {
+        setBankConfig({
+          provider: "MOMO",
+          bankCode: "MOMO",
+          accountNo: "0909123456",
+          accountName: "NGUYEN THI LAN",
+          connected: false,
+        });
+      }
     } catch {
       setBatchSources({});
       setParsedCommentIds({});
@@ -1585,7 +1600,15 @@ export default function TinTingAppPage() {
             openPasteSignal={openPasteSignal}
             unmatchedTransactions={unmatchedTransactions}
             bankConfig={bankConfig}
-            onBankConfigChange={setBankConfig}
+            onBankConfigChange={(next) => {
+              setBankConfig(next);
+              try {
+                window.localStorage.setItem(
+                  storageKey("bankConfig", tenantStorageScope),
+                  JSON.stringify(next)
+                );
+              } catch {}
+            }}
             onUnmatchedAdded={(tx) => setUnmatchedTransactions((prev) => [tx, ...prev])}
             onUnmatchedAssigned={(txId, updatedOrder) => {
               setUnmatchedTransactions((prev) => prev.filter((t) => t.id !== txId));
