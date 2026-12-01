@@ -681,10 +681,12 @@ export function CondoGateView({
         </div>
       </div>
 
-      <KitchenSummaryCard
-        orders={batchOrders}
-        onOpenBulkReminder={() => setBulkReminderOpen(true)}
-      />
+      {batchOrders.length > 0 && (
+        <KitchenSummaryCard
+          orders={batchOrders}
+          onOpenBulkReminder={() => setBulkReminderOpen(true)}
+        />
+      )}
 
       {/* Thanh theo dõi bình luận Facebook Fanpage real-time (chỉ hiện khi có kết nối Fanpage LIVE) */}
       {hasLiveFanpage && watchedPostCount > 0 && (
@@ -731,22 +733,37 @@ export function CondoGateView({
         </div>
       )}
 
-      {/* Trạng thái trống gọn nhẹ cho tài khoản thật */}
+      {/* Trạng thái trống tinh gọn cho tài khoản mới */}
       {isLiveMode && orders.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-pink-200 bg-white px-5 py-8 text-center space-y-3">
-          <div className="text-base font-extrabold text-[#1A0512]">Chưa có đơn hàng</div>
+        <div className="rounded-3xl border border-pink-100/90 bg-white px-6 py-12 text-center shadow-[0_8px_30px_-14px_rgba(165,0,100,0.12)] space-y-3.5">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A50064] to-[#E1147B] text-white shadow-sm">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="text-lg font-extrabold tracking-tight text-[#1A0512]">
+            Chưa có đơn hàng
+          </div>
           <p className="mx-auto max-w-sm text-xs text-[#6B7280]">
-            Dán bình luận khách hoặc đồng bộ từ Facebook để bắt đầu.
+            Dán bình luận khách hoặc liên kết Ví MoMo để bắt đầu nhận đơn.
           </p>
-          <div className="flex flex-wrap justify-center gap-2 pt-1">
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <Button
               size="md"
               variant="primary"
               icon={<Plus className="h-4 w-4" />}
               onClick={() => setInputOpen(true)}
             >
-              Thêm đơn
+              Thêm đơn ngay
             </Button>
+            {!bankConfig.connected && (
+              <Button
+                size="md"
+                variant="outline"
+                icon={<Landmark className="h-4 w-4 text-[#A50064]" />}
+                onClick={() => setBankModalOpen(true)}
+              >
+                Nối Ví MoMo
+              </Button>
+            )}
             {onImportFromFacebook && (
               <Button size="md" variant="outline" onClick={onImportFromFacebook}>
                 {hasLiveFanpage ? "Chọn bài Fanpage" : "Nối Fanpage"}
@@ -832,7 +849,9 @@ export function CondoGateView({
         </div>
       )}
 
-      {/* Danh sách đơn: thu gọn / mở rộng */}
+      {/* Danh sách đơn: chỉ hiện khi có đơn, đang phân tích, hoặc ở chế độ Demo */}
+      {(!isLiveMode || orders.length > 0 || isParsing) && (
+      <>
       <div className="flex items-center justify-between gap-2 pt-1">
         <button
           type="button"
@@ -1041,6 +1060,8 @@ export function CondoGateView({
       )}
 
       </div>
+      )}
+      </>
       )}
 
       <ReminderModal

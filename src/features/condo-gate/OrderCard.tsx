@@ -136,7 +136,7 @@ export function OrderCard({
 
   return (
     <div
-      className={`flex flex-col rounded-2xl border border-slate-200 border-l-4 ${accent} p-3.5 shadow-2xs transition-all duration-300 ${
+      className={`flex flex-col rounded-2xl border border-slate-200/85 border-l-4 ${accent} p-4 shadow-[0_1px_3px_rgba(26,5,18,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-200/90 hover:shadow-[0_10px_24px_-12px_rgba(165,0,100,0.18)] ${
         isBoomed ? "bg-slate-50" : isShortfall ? "bg-red-50/70 animate-pulse-danger" : "bg-white"
       }`}
     >
