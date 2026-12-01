@@ -1,13 +1,42 @@
 {
   "manifest_version": 3,
-  "name": "Tin Ting — 1-Click Bóc Comment",
-  "version": "1.0.0",
-  "description": "Đọc nhanh nội dung bình luận trên tab hiện tại, tự ẩn danh SĐT/phòng và đẩy thẳng về Tin Ting AI.",
-  "permissions": ["activeTab", "scripting"],
-  "host_permissions": ["http://localhost:3000/*", "https://*.vercel.app/*"],
+  "name": "Tin Ting — Đồng bộ Group & Fanpage Facebook Real-Time",
+  "version": "2.0.0",
+  "description": "Tự động đọc bài đăng & bình luận từ Group Facebook, Fanpage hoặc trang cá nhân theo thời gian thực, che SĐT/phòng và đẩy thẳng về Tin Ting AI.",
+  "permissions": ["activeTab", "scripting", "storage", "tabs"],
+  "host_permissions": [
+    "https://momo-tin-ting.vercel.app/*",
+    "https://*.vercel.app/*",
+    "http://localhost:3000/*",
+    "https://www.facebook.com/*",
+    "https://web.facebook.com/*",
+    "https://m.facebook.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://momo-tin-ting.vercel.app/*",
+        "https://*.vercel.app/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.facebook.com/*",
+        "https://web.facebook.com/*",
+        "https://m.facebook.com/*"
+      ],
+      "js": ["fb-watcher.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Tin Ting — Bóc đơn từ tab này"
+    "default_title": "Tin Ting — Đồng bộ Group Facebook Real-Time"
   }
 }
-

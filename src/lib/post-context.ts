@@ -39,7 +39,7 @@ export interface PreprocessedOrderInput {
 }
 
 const FB_NOISE_LINE_RE =
-  /^(?:·|•|-|thích|like|phản hồi|reply|trả lời|chia sẻ|share|đã chỉnh sửa|edited|tác giả|author|fan cứng|top fan|quản trị viên|admin|người đóng góp|người đóng góp nổi bật|theo dõi|follow|xem thêm|see more|ẩn|hide|báo cáo|report|viết bình luận|write a comment|xem tất cả bình luận|phù hợp nhất|tất cả bình luận|mới nhất|vừa xong|just now|\d+\s*(?:giờ|phút|ngày|tuần|tháng|năm|h|m|d|w|giây|s)|\d+\s*(?:bình luận|lượt chia sẻ|lượt thích))$/i;
+  /^(?:·|•|-|thích|like|yêu thích|love|haha|wow|buồn|phẫn nộ|phản hồi|reply|trả lời|chia sẻ|share|đã chỉnh sửa|edited|tác giả|author|fan cứng|top fan|quản trị viên|admin|người kiểm duyệt|moderator|người đóng góp|người đóng góp nổi bật|người đóng góp hàng đầu|top contributor|thành viên mới|new member|người khởi tạo cuộc trò chuyện|conversation starter|chuyên gia nhóm|group expert|theo dõi|follow|xem thêm|see more|ẩn|hide|báo cáo|report|viết bình luận|write a comment|xem tất cả bình luận|xem thêm bình luận|view more comments|xem tất cả \d+ phản hồi|view all \d+ replies|phù hợp nhất|bình luận liên quan nhất|most relevant|tất cả bình luận|all comments|mới nhất|newest|vừa xong|just now|\d+\s*(?:giờ|phút|ngày|tuần|tháng|năm|h|m|d|w|giây|s)|\d+\s*(?:bình luận|lượt chia sẻ|lượt thích|phản hồi|comments|replies)|\d+)$/i;
 
 const FB_COMMENT_END_RE = /^(?:trả lời|reply|chia sẻ|share|thích|like)$/i;
 

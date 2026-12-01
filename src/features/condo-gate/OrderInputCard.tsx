@@ -7,8 +7,10 @@ import {
   ImageIcon,
   Mic,
   Paperclip,
+  Puzzle,
   ShieldCheck,
   Sparkles,
+  Users,
   Wand2,
   X,
 } from "lucide-react";
@@ -44,6 +46,8 @@ interface OrderInputCardProps {
   isParsing: boolean;
   onSubmit: (req: ParseRequest) => void;
   onLoadDataset: (preset: DatasetPreset, label: string) => void;
+  extensionVersion?: string | null;
+  onOpenGroupGuide?: () => void;
 }
 
 const PROFILE_OPTIONS: Array<{ id: MerchantProfileId; label: string }> = [
@@ -65,6 +69,8 @@ export function OrderInputCard({
   isParsing,
   onSubmit,
   onLoadDataset,
+  extensionVersion,
+  onOpenGroupGuide,
 }: OrderInputCardProps) {
   const [text, setText] = useState("");
   const [postContent, setPostContent] = useState("");
@@ -256,7 +262,7 @@ export function OrderInputCard({
 
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#4B5563]">
         {[
-          "Dán bài bán + bình luận (hoặc tách riêng ngữ cảnh bài)",
+          "Dán nguyên bài Group + bình luận (hoặc tách riêng ngữ cảnh bài)",
           "Bấm “Lên đơn”",
           "Kiểm tra thẻ vàng, rồi gửi QR",
         ].map((step, i) => (
@@ -268,6 +274,26 @@ export function OrderInputCard({
           </li>
         ))}
       </ol>
+
+      {onOpenGroupGuide && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-purple-50/70 px-3 py-2 text-[11px] text-purple-950">
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <Users className="h-3.5 w-3.5 text-[#7E22CE]" />
+            Bán trên Group Facebook? Có thể đọc tự động 1-click &amp; real-time bằng Extension!
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenGroupGuide();
+            }}
+            className="inline-flex items-center gap-1 font-extrabold text-[#7E22CE] hover:underline cursor-pointer"
+          >
+            <Puzzle className="h-3.5 w-3.5" />
+            {extensionVersion ? `Extension v${extensionVersion} LIVE` : "Cài Extension Group"}
+          </button>
+        </div>
+      )}
 
       <div className="mt-3">
         <button

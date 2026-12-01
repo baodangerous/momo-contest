@@ -5,9 +5,11 @@ import {
   AlertTriangle,
   ArrowRight,
   Facebook,
+  Puzzle,
   ShieldCheck,
   Sparkles,
   Store,
+  Users,
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -16,8 +18,10 @@ import type { MomoUser } from "@/features/connect/types";
 interface LoginStepProps {
   liveAvailable: boolean;
   notice?: string | null;
+  extensionVersion?: string | null;
   onLoggedIn: (user: MomoUser) => void;
   onTryDemo: () => void;
+  onOpenGroupGuide?: () => void;
 }
 
 function maskPhone(phone: string): string {
@@ -33,8 +37,10 @@ function maskPhone(phone: string): string {
 export function LoginStep({
   liveAvailable,
   notice,
+  extensionVersion,
   onLoggedIn,
   onTryDemo,
+  onOpenGroupGuide,
 }: LoginStepProps) {
   const [showShopForm, setShowShopForm] = useState(false);
   const [shopName, setShopName] = useState("");
@@ -130,6 +136,29 @@ export function LoginStep({
                 Máy chủ chưa cấu hình <code>FACEBOOK_APP_ID</code> /{" "}
                 <code>FACEBOOK_APP_SECRET</code> để bật đăng nhập Facebook thật.
               </div>
+            )}
+
+            {onOpenGroupGuide && (
+              <button
+                type="button"
+                onClick={onOpenGroupGuide}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-purple-200 bg-purple-50/70 px-4 py-2.5 text-left text-xs font-bold text-[#6B21A8] transition hover:bg-purple-100/70 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Users className="h-4 w-4 shrink-0 text-[#7E22CE]" />
+                  <span>
+                    Bán trên Group Facebook (không cần Fanpage)?{" "}
+                    <b className="underline">Dùng Tin Ting Extension</b>
+                  </span>
+                </span>
+                {extensionVersion ? (
+                  <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    v{extensionVersion} LIVE
+                  </span>
+                ) : (
+                  <Puzzle className="h-4 w-4 shrink-0 text-[#7E22CE]" />
+                )}
+              </button>
             )}
 
             <button

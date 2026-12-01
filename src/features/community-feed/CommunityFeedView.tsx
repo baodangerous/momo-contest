@@ -36,7 +36,11 @@ interface CommunityFeedViewProps {
   /** Chế độ LIVE (đăng nhập Facebook thật): hiển thị bài viết thật từ Fanpage thay vì dữ liệu mẫu */
   isLiveMode?: boolean;
   livePosts?: SocialPost[];
+  /** Các bài viết từ Group Facebook (hoặc trang cá nhân) được đồng bộ qua Tin Ting Extension */
+  syncedGroupPosts?: SocialPost[];
   liveOrderCounts?: Record<string, number>;
+  extensionVersion?: string | null;
+  onOpenGroupGuide?: () => void;
   onImportLivePosts?: () => void;
   onRefreshLivePosts?: () => Promise<void>;
   onSyncLivePost?: (post: SocialPost) => Promise<void>;
@@ -54,7 +58,10 @@ export function CommunityFeedView({
   onToggleAutoSync,
   isLiveMode = false,
   livePosts = [],
+  syncedGroupPosts = [],
   liveOrderCounts = {},
+  extensionVersion = null,
+  onOpenGroupGuide,
   onImportLivePosts,
   onRefreshLivePosts,
   onSyncLivePost,
@@ -128,6 +135,23 @@ export function CommunityFeedView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenGroupGuide && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={
+                  <span className="relative">
+                    <Users className="h-4 w-4 text-[#7E22CE]" />
+                    {extensionVersion && (
+                      <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
+                    )}
+                  </span>
+                }
+                onClick={onOpenGroupGuide}
+              >
+                {extensionVersion ? `Group LIVE (v${extensionVersion})` : "Kết nối Group Facebook"}
+              </Button>
+            )}
             {onRefreshLivePosts && (
               <Button
                 variant="outline"
@@ -156,7 +180,16 @@ export function CommunityFeedView({
           </div>
         </div>
 
-        {livePosts.length === 0 ? (
+        {syncedGroupPosts.length > 0 && (
+          <SyncedGroupPostsSection
+            posts={syncedGroupPosts}
+            liveOrderCounts={liveOrderCounts}
+            parsedCommentIds={parsedCommentIds}
+            onOpenLivePostOrders={onOpenLivePostOrders}
+          />
+        )}
+
+        {livePosts.length === 0 && syncedGroupPosts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center space-y-3">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#1877F2]">
               <FileText className="h-6 w-6" />
@@ -377,15 +410,43 @@ export function CommunityFeedView({
           </div>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          icon={<PlusCircle className="h-4 w-4" />}
-          onClick={() => setShowComposer((v) => !v)}
-        >
-          {showComposer ? "Ẩn khung đăng bài" : "Đăng bài gom món mới"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenGroupGuide && (
+            <Button
+              variant="outline"
+              size="md"
+              icon={
+                <span className="relative">
+                  <Users className="h-4 w-4 text-[#7E22CE]" />
+                  {extensionVersion && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
+                  )}
+                </span>
+              }
+              onClick={onOpenGroupGuide}
+            >
+              {extensionVersion ? `Group Facebook LIVE (v${extensionVersion})` : "Đồng bộ Group Facebook"}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            size="md"
+            icon={<PlusCircle className="h-4 w-4" />}
+            onClick={() => setShowComposer((v) => !v)}
+          >
+            {showComposer ? "Ẩn khung đăng bài" : "Đăng bài gom món mới"}
+          </Button>
+        </div>
       </div>
+
+      {syncedGroupPosts.length > 0 && (
+        <SyncedGroupPostsSection
+          posts={syncedGroupPosts}
+          liveOrderCounts={liveOrderCounts}
+          parsedCommentIds={parsedCommentIds}
+          onOpenLivePostOrders={onOpenLivePostOrders}
+        />
+      )}
 
       {showComposer && (
         <CreatePostForm
@@ -408,5 +469,100 @@ export function CommunityFeedView({
         ))}
       </div>
     </div>
+  );
+}
+
+function SyncedGroupPostsSection({
+  posts,
+  liveOrderCounts,
+  parsedCommentIds,
+  onOpenLivePostOrders,
+}: {
+  posts: SocialPost[];
+  liveOrderCounts: Record<string, number>;
+  parsedCommentIds: Record<string, string[]>;
+  onOpenLivePostOrders?: (post: SocialPost) => void;
+}) {
+  return (
+    <section className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[#7E22CE]">
+          <Users className="h-3.5 w-3.5" />
+          Bài đăng Group Facebook đã đồng bộ ({posts.length})
+        </h3>
+        <span className="rounded-full bg-purple-50 border border-purple-200 px-2.5 py-0.5 text-[10.5px] font-bold text-[#7E22CE]">
+          Tin Ting Extension · Real-Time
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {posts.map((post) => {
+          const ordersFromPost = liveOrderCounts[post.id] ?? 0;
+          const syncedComments = parsedCommentIds[post.id]?.length ?? 0;
+          return (
+            <article
+              key={post.id}
+              className="flex flex-col justify-between rounded-2xl border border-purple-200/90 bg-white p-4 shadow-2xs transition hover:border-[#A50064]/50"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="inline-flex items-center gap-1 font-extrabold text-[#1A0512]">
+                        <Users className="h-3.5 w-3.5 text-[#7E22CE]" />
+                        {post.sourceName}
+                      </span>
+                      <span className="text-[#9CA3AF]">· {relativeTime(post.createdAt)}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-[#7E22CE]">
+                        <Sparkles className="h-3 w-3" />
+                        {post.sourceType === "GROUP" ? "Group Facebook" : "Extension LIVE"}
+                      </span>
+                    </div>
+                  </div>
+                  {post.permalink && (
+                    <a
+                      href={post.permalink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-[#1877F2]"
+                      title="Mở bài Group trên Facebook"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                </div>
+
+                <p className="line-clamp-4 whitespace-pre-line text-sm leading-relaxed text-[#374151]">
+                  {post.message || "Bài bán hàng đồng bộ từ Group Facebook"}
+                </p>
+              </div>
+
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[#6B7280]">
+                  <span className="inline-flex items-center gap-1 font-semibold">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {post.commentCount} bình luận
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#059669]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {ordersFromPost} đơn ({syncedComments} bình luận đã quét)
+                  </span>
+                </div>
+
+                {onOpenLivePostOrders && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={<ShoppingBag className="h-3.5 w-3.5" />}
+                    onClick={() => onOpenLivePostOrders(post)}
+                  >
+                    Xem {ordersFromPost} đơn
+                  </Button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }
