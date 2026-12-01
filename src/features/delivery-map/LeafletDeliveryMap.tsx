@@ -5,6 +5,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Bike, Box, Compass, Minus, Plus, RotateCw, ShieldCheck } from "lucide-react";
 import { KITCHEN_LOCATION, haversineKm, type GeoPoint } from "./map-locations";
+import { buildBuildingModel, partsToFeatures } from "./building-models";
 import type { Order } from "@/types/khop";
 
 export interface DeliveryHubCluster {
@@ -52,7 +53,6 @@ function hubColor(status: DeliveryHubCluster["status"]): {
   ring: string;
   badgeBg: string;
   badgeText: string;
-  towerColor: string;
 } {
   if (status === "PAID") {
     return {
@@ -60,7 +60,6 @@ function hubColor(status: DeliveryHubCluster["status"]): {
       ring: "rgba(16,185,129,0.32)",
       badgeBg: "#ECFDF5",
       badgeText: "#047857",
-      towerColor: "#A7F3D0",
     };
   }
   if (status === "AMBIGUOUS") {
@@ -69,7 +68,6 @@ function hubColor(status: DeliveryHubCluster["status"]): {
       ring: "rgba(245,158,11,0.32)",
       badgeBg: "#FFFBEB",
       badgeText: "#B45309",
-      towerColor: "#FDE68A",
     };
   }
   return {
@@ -77,24 +75,7 @@ function hubColor(status: DeliveryHubCluster["status"]): {
     ring: "rgba(216,17,116,0.32)",
     badgeBg: "#FDF2F8",
     badgeText: "#A50064",
-    towerColor: "#FBCFE8",
   };
-}
-
-/** Tạo đa giác hình chữ nhật xoay nhẹ cho khối tòa nhà 3D tại điểm giao */
-function makeTowerPolygon(
-  lat: number,
-  lng: number,
-  widthDeg = 0.00038,
-  depthDeg = 0.00024
-): number[][] {
-  return [
-    [lng - widthDeg, lat - depthDeg],
-    [lng + widthDeg, lat - depthDeg],
-    [lng + widthDeg, lat + depthDeg],
-    [lng - widthDeg, lat + depthDeg],
-    [lng - widthDeg, lat - depthDeg],
-  ];
 }
 
 export default function LeafletDeliveryMap({
@@ -174,7 +155,13 @@ export default function LeafletDeliveryMap({
         },
       });
 
-      // Nguồn khối tòa nhà 3D nổi bật tại các điểm giao (Tòa S1, S2, S3, BA4, Bếp Cô Lan...)
+      // Tòa nhà OSM có sẵn trên nền: làm nhạt để mô hình tại điểm giao nổi bật
+      if (map.getLayer("building-3d")) {
+        map.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.45);
+        map.setPaintProperty("building-3d", "fill-extrusion-color", "hsl(220,14%,90%)");
+      }
+
+      // Mô hình tòa nhà 3D tại các điểm giao (chung cư, KTX, cổng, dãy trọ, Bếp)
       map.addSource("tinting-towers", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -187,8 +174,8 @@ export default function LeafletDeliveryMap({
         paint: {
           "fill-extrusion-color": ["get", "color"],
           "fill-extrusion-height": ["get", "height"],
-          "fill-extrusion-base": 0,
-          "fill-extrusion-opacity": 0.92,
+          "fill-extrusion-base": ["get", "base"],
+          "fill-extrusion-opacity": 1,
           "fill-extrusion-vertical-gradient": true,
         },
       });
@@ -305,54 +292,41 @@ export default function LeafletDeliveryMap({
     };
   }, [hubs, optimized, mapReady, onRouteMetrics]);
 
-  // 3. Cập nhật các khối tòa nhà 3D nổi (fill-extrusion) + marker nổi có thể bấm chọn
+  // 3. Cập nhật mô hình tòa nhà 3D (fill-extrusion) + marker có thể bấm chọn
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    // Cập nhật GeoJSON khối 3D
+    // Cập nhật GeoJSON mô hình tòa nhà
     const towersSrc = map.getSource("tinting-towers") as maplibregl.GeoJSONSource | undefined;
     if (towersSrc) {
       const features = [
-        {
-          type: "Feature" as const,
-          properties: {
+        ...partsToFeatures(
+          buildBuildingModel({
+            id: "kitchen",
             name: kitchenName,
-            height: 22,
-            color: "#7A0047",
-          },
-          geometry: {
-            type: "Polygon" as const,
-            coordinates: [makeTowerPolygon(KITCHEN_LOCATION.lat, KITCHEN_LOCATION.lng, 0.00028, 0.00022)],
-          },
-        },
-        ...hubs.map((hub, idx) => {
-          const isSelected = hub.id === selectedHubId;
-          const colors = hubColor(hub.status);
-          const isHighRise =
-            hub.name.toLowerCase().includes("sảnh") ||
-            hub.name.toLowerCase().includes("tòa") ||
-            hub.name.toLowerCase().includes("block");
-          return {
-            type: "Feature" as const,
-            properties: {
+            lat: KITCHEN_LOCATION.lat,
+            lng: KITCHEN_LOCATION.lng,
+            status: "PAID",
+            selected: false,
+            kind: "KITCHEN",
+          }),
+          "kitchen"
+        ),
+        ...hubs.flatMap((hub) =>
+          partsToFeatures(
+            buildBuildingModel({
+              id: hub.id,
               name: hub.name,
-              height: isHighRise ? 54 + (idx % 3) * 10 : 26,
-              color: isSelected ? colors.bg : colors.towerColor,
-            },
-            geometry: {
-              type: "Polygon" as const,
-              coordinates: [
-                makeTowerPolygon(
-                  hub.location.lat,
-                  hub.location.lng,
-                  isHighRise ? 0.00034 : 0.00026,
-                  isHighRise ? 0.00024 : 0.0002
-                ),
-              ],
-            },
-          };
-        }),
+              addressHint: hub.location.addressHint,
+              lat: hub.location.lat,
+              lng: hub.location.lng,
+              status: hub.status,
+              selected: hub.id === selectedHubId,
+            }),
+            hub.id
+          )
+        ),
       ];
       towersSrc.setData({ type: "FeatureCollection", features });
     }
@@ -361,19 +335,19 @@ export default function LeafletDeliveryMap({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    // Marker Bếp Cô Lan
+    // Marker Bếp: ghim nhỏ, tên nằm bên phải để không che mô hình nhà phố phía sau
     const kitchenEl = document.createElement("div");
     kitchenEl.innerHTML = `
-      <div style="display:flex;flex-direction:column;align-items:center;pointer-events:none;">
-        <div style="width:42px;height:42px;border-radius:9999px;background:linear-gradient(135deg,#4D042D,#A50064);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(77,4,45,0.45);border:3px solid #fff;font-size:18px;">
+      <div style="display:flex;align-items:center;gap:5px;pointer-events:none;">
+        <div style="flex:none;width:24px;height:24px;border-radius:9999px;background:linear-gradient(135deg,#4D042D,#A50064);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(165,0,100,0.22),0 4px 10px rgba(77,4,45,0.35);border:2px solid #fff;font-size:12px;line-height:1;">
           👩‍🍳
         </div>
-        <div style="margin-top:4px;background:#4D042D;color:#fff;font-weight:800;font-size:11px;padding:2px 10px;border-radius:9999px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.22);">
+        <div style="background:#4D042D;color:#fff;font-weight:600;font-size:10.5px;padding:1px 8px;border-radius:9999px;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,0.2);">
           ${escapeHtml(kitchenName)}
         </div>
       </div>
     `;
-    const kitchenMarker = new maplibregl.Marker({ element: kitchenEl, anchor: "bottom" })
+    const kitchenMarker = new maplibregl.Marker({ element: kitchenEl, anchor: "left", offset: [-12, 0] })
       .setLngLat([KITCHEN_LOCATION.lng, KITCHEN_LOCATION.lat])
       .addTo(map);
     markersRef.current.push(kitchenMarker);
@@ -391,21 +365,26 @@ export default function LeafletDeliveryMap({
 
       const el = document.createElement("div");
       el.style.cursor = "pointer";
+      // Marker nằm ngang: ghim số thứ tự ở đúng điểm giao, thẻ tên bên phải
+      // để không che mô hình tòa nhà phía sau. Chỉ điểm đang chọn mới hiện dòng trạng thái.
       el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;">
-          <div style="background:${isSelected ? "#FFFFFF" : "rgba(255,255,255,0.96)"};border:${isSelected ? `2.5px solid ${colors.bg}` : "1.5px solid #E2E8F0"};border-radius:14px;padding:5px 10px;box-shadow:${isSelected ? "0 12px 28px rgba(165,0,100,0.32)" : "0 6px 16px rgba(15,23,42,0.16)"};white-space:nowrap;margin-bottom:5px;transition:transform 0.15s;${isSelected ? "transform:scale(1.07);" : ""}">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="width:8px;height:8px;border-radius:9999px;background:${colors.bg};display:inline-block;"></span>
-              <span style="font-weight:800;font-size:12px;color:#1A0512;">${escapeHtml(hub.name)}</span>
-              <span style="font-size:11px;font-weight:700;color:#6B7280;">· ${hub.orders.length} đơn</span>
-            </div>
-            <div style="margin-top:2px;display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;">
-              <span style="background:${colors.badgeBg};color:${colors.badgeText};padding:1px 6px;border-radius:9999px;">${escapeHtml(statusText)}</span>
-              <span style="color:#6B7280;">${hub.totalPortions} phần</span>
-            </div>
-          </div>
-          <div style="width:30px;height:30px;border-radius:9999px;background:${colors.bg};color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 5px ${colors.ring},0 6px 14px rgba(0,0,0,0.28);">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="flex:none;width:30px;height:30px;border-radius:9999px;background:${colors.bg};color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 ${isSelected ? 6 : 4}px ${colors.ring},0 6px 14px rgba(0,0,0,0.25);">
             ${idx + 1}
+          </div>
+          <div style="background:rgba(255,255,255,0.96);border:${isSelected ? `2px solid ${colors.bg}` : "1px solid #E2E8F0"};border-radius:12px;padding:${isSelected ? "5px 10px" : "3px 9px"};box-shadow:${isSelected ? "0 10px 24px rgba(165,0,100,0.25)" : "0 4px 12px rgba(15,23,42,0.12)"};white-space:nowrap;">
+            <div style="display:flex;align-items:center;gap:5px;font-size:12px;">
+              <span style="font-weight:600;color:#1A0512;">${escapeHtml(hub.name)}</span>
+              <span style="font-weight:500;color:#6B7280;">· ${hub.orders.length} đơn</span>
+            </div>
+            ${
+              isSelected
+                ? `<div style="margin-top:3px;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;">
+                    <span style="background:${colors.badgeBg};color:${colors.badgeText};padding:1px 7px;border-radius:9999px;">${escapeHtml(statusText)}</span>
+                    <span style="color:#6B7280;font-weight:500;">${hub.totalPortions} phần</span>
+                  </div>`
+                : ""
+            }
           </div>
         </div>
       `;
@@ -419,7 +398,7 @@ export default function LeafletDeliveryMap({
         });
       });
 
-      const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+      const marker = new maplibregl.Marker({ element: el, anchor: "left", offset: [-15, 0] })
         .setLngLat([hub.location.lng, hub.location.lat])
         .addTo(map);
       markersRef.current.push(marker);
@@ -451,7 +430,7 @@ export default function LeafletDeliveryMap({
     const el = document.createElement("div");
     el.innerHTML = `
       <div style="display:flex;flex-direction:column;align-items:center;pointer-events:none;">
-        <div style="background:#0F172A;color:#fff;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:9999px;white-space:nowrap;box-shadow:0 6px 16px rgba(15,23,42,0.35);margin-bottom:3px;">
+        <div style="background:#0F172A;color:#fff;font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:9999px;white-space:nowrap;box-shadow:0 6px 16px rgba(15,23,42,0.35);margin-bottom:3px;">
           🛵 ${isLiveMode ? "Shipper" : "Shipper Minh"} → ${escapeHtml(targetHub?.name ?? "Điểm giao")}
         </div>
         <div style="width:28px;height:28px;border-radius:9999px;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 0 0 5px rgba(37,99,235,0.32);">

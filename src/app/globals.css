@@ -2,6 +2,16 @@
 
 @theme inline {
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Giảm một bậc độ đậm cho toàn app để giao diện thoáng, bớt "nặng chữ" */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+}
+
+/* Marker trên bản đồ dùng cùng font với app (MapLibre mặc định Helvetica) */
+.maplibregl-map {
+  font-family: var(--font-sans);
 }
 
 :root {
