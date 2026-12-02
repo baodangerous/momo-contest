@@ -1414,8 +1414,15 @@ export default function TinTingAppPage() {
             <ImportStep
               connection={facebookConnection}
               imported={importedPosts}
+              syncedGroupPosts={syncedGroupPosts}
               onPostsLoaded={handlePostsLoaded}
               onGoToWorkspace={() => setFlowStep(null)}
+              onOpenGroupGuide={() => setGroupGuideOpen(true)}
+              onOpenPasteOrder={() => {
+                setFlowStep(null);
+                setActiveTab("CONDO");
+                setOpenPasteSignal((n) => n + 1);
+              }}
               onImport={(posts) => {
                 setImportQueue(posts);
                 setFlowStep("PROCESS");

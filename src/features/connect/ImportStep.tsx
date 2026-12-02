@@ -32,9 +32,12 @@ export interface ImportedPostInfo {
 interface ImportStepProps {
   connection: SocialConnection;
   imported: Record<string, ImportedPostInfo>;
+  syncedGroupPosts?: SocialPost[];
   onImport: (posts: SocialPost[]) => void;
   onPostsLoaded?: (posts: SocialPost[], pages: FacebookPageSummary[]) => void;
   onGoToWorkspace?: () => void;
+  onOpenGroupGuide?: () => void;
+  onOpenPasteOrder?: () => void;
 }
 
 const SOURCE_ICON: Record<SocialPost["sourceType"], React.ReactNode> = {
@@ -55,12 +58,16 @@ function newCommentCount(post: SocialPost, info?: ImportedPostInfo): number {
 export function ImportStep({
   connection,
   imported,
+  syncedGroupPosts = [],
   onImport,
   onPostsLoaded,
   onGoToWorkspace,
+  onOpenGroupGuide,
+  onOpenPasteOrder,
 }: ImportStepProps) {
   const [posts, setPosts] = useState<SocialPost[] | null>(null);
   const [pages, setPages] = useState<FacebookPageSummary[]>([]);
+  const [grantedPermissions, setGrantedPermissions] = useState<string[]>([]);
   const [missingPermissions, setMissingPermissions] = useState<string[]>([]);
   const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +75,9 @@ export function ImportStep({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("ALL");
+  const [sourceTypeFilter, setSourceTypeFilter] = useState<"ALL" | "PAGE" | "PROFILE" | "GROUP">(
+    "ALL"
+  );
   const [sellingOnly, setSellingOnly] = useState(false);
 
   const fetchPosts = useCallback(() => {
@@ -86,6 +96,9 @@ export function ImportStep({
           : [];
         setPosts(loadedPosts);
         setPages(loadedPages);
+        setGrantedPermissions(
+          Array.isArray(data.grantedPermissions) ? data.grantedPermissions : []
+        );
         setMissingPermissions(
           Array.isArray(data.missingPermissions) ? data.missingPermissions : []
         );
@@ -114,24 +127,44 @@ export function ImportStep({
     fetchPosts();
   }, [fetchPosts]);
 
+  const allPosts = useMemo(() => {
+    const map = new Map<string, SocialPost>();
+    for (const p of posts ?? []) map.set(p.id, p);
+    for (const g of syncedGroupPosts) {
+      if (!map.has(g.id)) map.set(g.id, g);
+    }
+    return Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [posts, syncedGroupPosts]);
+
+  const countsByType = useMemo(
+    () => ({
+      ALL: allPosts.length,
+      PAGE: allPosts.filter((p) => p.sourceType === "PAGE").length,
+      PROFILE: allPosts.filter((p) => p.sourceType === "PROFILE").length,
+      GROUP: allPosts.filter((p) => p.sourceType === "GROUP").length,
+    }),
+    [allPosts]
+  );
+
   const sources = useMemo(
-    () => Array.from(new Set((posts ?? []).map((p) => p.sourceName))),
-    [posts]
+    () => Array.from(new Set(allPosts.map((p) => p.sourceName))),
+    [allPosts]
   );
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (posts ?? []).filter(
+    return allPosts.filter(
       (p) =>
+        (sourceTypeFilter === "ALL" || p.sourceType === sourceTypeFilter) &&
         (source === "ALL" || p.sourceName === source) &&
         (!sellingOnly || looksLikeSellingPost(p)) &&
         (!q ||
           p.message.toLowerCase().includes(q) ||
           p.sourceName.toLowerCase().includes(q))
     );
-  }, [posts, query, source, sellingOnly]);
+  }, [allPosts, query, source, sourceTypeFilter, sellingOnly]);
 
-  const chosen = (posts ?? []).filter((p) => selected.has(p.id));
+  const chosen = allPosts.filter((p) => selected.has(p.id));
   const chosenComments = chosen.reduce(
     (s, p) => s + newCommentCount(p, imported[p.id]),
     0
@@ -150,11 +183,11 @@ export function ImportStep({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
-            Chọn bài đăng bán để tạo đơn
+            Chọn bài đăng để bóc đơn
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
             {connection.mode === "LIVE"
-              ? "Bài viết được đọc trực tiếp từ Fanpage bạn quản lý qua Facebook Graph API."
+              ? "Hỗ trợ bài đăng từ Fanpage, Trang cá nhân và Nhóm Facebook."
               : "Dữ liệu mẫu để xem thử luồng lên đơn từ bài viết."}
           </p>
         </div>
@@ -223,6 +256,99 @@ export function ImportStep({
             {onGoToWorkspace && (
               <Button size="sm" variant="outline" onClick={onGoToWorkspace}>
                 Vào bảng đơn (dán bài / dùng tiện ích Chrome)
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Bộ lọc 3 nguồn bài đăng Facebook: Fanpage · Trang cá nhân · Nhóm Facebook */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(
+          [
+            { id: "ALL", label: "Tất cả", icon: <Facebook className="h-3.5 w-3.5" /> },
+            { id: "PAGE", label: "Fanpage", icon: <FileText className="h-3.5 w-3.5" /> },
+            { id: "PROFILE", label: "Trang cá nhân", icon: <User className="h-3.5 w-3.5" /> },
+            { id: "GROUP", label: "Nhóm Facebook", icon: <Users className="h-3.5 w-3.5" /> },
+          ] as const
+        ).map((tab) => {
+          const active = sourceTypeFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSourceTypeFilter(tab.id)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                active
+                  ? "border-[#A50064] bg-[#A50064] text-white shadow-2xs"
+                  : "border-slate-200 bg-white text-[#4B5563] hover:border-pink-200 hover:text-[#A50064]"
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
+                  active ? "bg-white/20 text-white" : "bg-slate-100 text-[#6B7280]"
+                }`}
+              >
+                {countsByType[tab.id]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Hướng dẫn nhanh ngay tại chỗ khi chọn tab Trang cá nhân (chưa có user_posts) hoặc Nhóm Facebook */}
+      {connection.mode === "LIVE" &&
+        sourceTypeFilter === "PROFILE" &&
+        countsByType.PROFILE === 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-950">
+            <div>
+              <div className="font-extrabold">Đọc bài đăng trên Trang cá nhân</div>
+              <p className="mt-0.5 text-blue-900/80">
+                {grantedPermissions.includes("user_posts")
+                  ? "Chưa tìm thấy bài viết công khai nào trên dòng thời gian của bạn."
+                  : "Cấp thêm quyền user_posts để đọc bài Trang cá nhân, hoặc dùng Extension / dán bài."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {!grantedPermissions.includes("user_posts") && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    window.location.href = "/api/auth/facebook/start?profile=1&rerequest=1";
+                  }}
+                >
+                  Cấp quyền Trang cá nhân
+                </Button>
+              )}
+              {onOpenPasteOrder && (
+                <Button size="sm" variant="outline" onClick={onOpenPasteOrder}>
+                  Dán bài &amp; comment
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+      {connection.mode === "LIVE" && sourceTypeFilter === "GROUP" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-200 bg-purple-50/70 px-4 py-3 text-xs text-purple-950">
+          <div>
+            <div className="font-extrabold">Đồng bộ bài đăng trong Nhóm Facebook</div>
+            <p className="mt-0.5 text-purple-900/80">
+              Meta đã khóa Groups API từ v19.0 — hãy dùng Tin Ting Extension (1-click) hoặc dán
+              nguyên bài Nhóm + comment.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenGroupGuide && (
+              <Button size="sm" onClick={onOpenGroupGuide}>
+                Mở hướng dẫn Extension
+              </Button>
+            )}
+            {onOpenPasteOrder && (
+              <Button size="sm" variant="outline" onClick={onOpenPasteOrder}>
+                Dán bài Nhóm ngay
               </Button>
             )}
           </div>
@@ -321,7 +447,8 @@ export function ImportStep({
             const fresh = newCommentCount(post, info);
             const selling = looksLikeSellingPost(post);
             const checked = selected.has(post.id);
-            const disabled = Boolean(info) && fresh === 0;
+            const isExtensionGroup = post.sourceDetail === "Đồng bộ qua Tin Ting Extension";
+            const disabled = isExtensionGroup || (Boolean(info) && fresh === 0);
             return (
               <li key={post.id}>
                 <label

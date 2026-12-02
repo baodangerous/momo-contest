@@ -22,8 +22,13 @@ export async function GET(request: NextRequest) {
 
   const params = request.nextUrl.searchParams;
   const isBasic = params.get("basic") === "1";
+  const isProfile = params.get("profile") === "1";
   const isRerequest = params.get("rerequest") === "1";
-  const scopes = isBasic ? ["public_profile"] : FB_SCOPES;
+  const scopes = isBasic
+    ? ["public_profile"]
+    : isProfile
+      ? Array.from(new Set([...FB_SCOPES, "user_posts"]))
+      : FB_SCOPES;
 
   const state = randomBytes(16).toString("hex");
   const dialog = new URL(facebookDialogUrl());
@@ -32,8 +37,9 @@ export async function GET(request: NextRequest) {
   dialog.searchParams.set("state", state);
   dialog.searchParams.set("response_type", "code");
 
-  // Facebook Login for Business yêu cầu truyền config_id (đã gắn 3 quyền Fanpage trong Configuration)
-  if (config.configId && !isBasic) {
+  // Facebook Login for Business truyền config_id (gắn sẵn quyền Fanpage trong Configuration);
+  // khi người dùng chủ động xin thêm quyền trang cá nhân (?profile=1), dùng scope gồm cả user_posts
+  if (config.configId && !isBasic && !isProfile) {
     dialog.searchParams.set("config_id", config.configId);
     dialog.searchParams.set("override_default_response_type", "true");
   } else {

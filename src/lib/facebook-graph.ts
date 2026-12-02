@@ -242,33 +242,78 @@ export async function listFacebookPagePostsWithMeta(
   const missingPermissions = REQUIRED_PAGE_SCOPES.filter((s) => !grantedSet.has(s));
   const pageSummaries = toPageSummaries(pages);
 
-  if (pages.length > 0) {
-    const pageErrors: string[] = [];
-    const perPage = await Promise.all(
-      pages.map(async (page) => {
+  const pageErrors: string[] = [];
+
+  // 1) Đọc song song bài viết trên tất cả Fanpage user quản lý
+  const pagePostsPromise: Promise<SocialPost[]> =
+    pages.length > 0
+      ? Promise.all(
+          pages.map(async (page) => {
+            try {
+              const data = await graphGet<{ data?: GraphPost[] }>(`${page.id}/posts`, {
+                fields:
+                  "id,message,story,created_time,permalink_url,full_picture,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
+                limit: "30",
+                access_token: page.access_token,
+              });
+              return (data.data ?? [])
+                .filter((p) => Boolean(p.message?.trim() || p.story?.trim() || p.full_picture))
+                .map<SocialPost>((p) => ({
+                  id: p.id,
+                  platform: "FACEBOOK",
+                  sourceType: "PAGE",
+                  sourceName: page.name,
+                  pageId: page.id,
+                  sourceDetail:
+                    typeof page.followers_count === "number"
+                      ? `Fanpage · ${page.followers_count.toLocaleString("vi-VN")} người theo dõi`
+                      : "Fanpage",
+                  message: (
+                    p.message ??
+                    p.story ??
+                    (p.full_picture ? "Bài đăng hình ảnh trên Fanpage" : "")
+                  ).trim(),
+                  createdAt: p.created_time,
+                  permalink: p.permalink_url,
+                  imageUrl: p.full_picture,
+                  commentCount: p.comments?.summary?.total_count ?? 0,
+                  reactionCount: p.reactions?.summary?.total_count ?? 0,
+                }));
+            } catch (err) {
+              pageErrors.push(
+                `${page.name}: ${err instanceof Error ? err.message : String(err)}`
+              );
+              return [];
+            }
+          })
+        ).then((lists) => lists.flat())
+      : Promise.resolve([]);
+
+  // 2) Đọc song song bài viết trên Trang cá nhân nếu người dùng đã cấp quyền user_posts
+  const profilePostsPromise: Promise<SocialPost[]> = grantedSet.has("user_posts")
+    ? (async () => {
         try {
-          const data = await graphGet<{ data?: GraphPost[] }>(`${page.id}/posts`, {
-            fields:
-              "id,message,story,created_time,permalink_url,full_picture,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
-            limit: "30",
-            access_token: page.access_token,
-          });
+          const [data, userName] = await Promise.all([
+            graphGet<{ data?: GraphPost[] }>("me/posts", {
+              fields:
+                "id,message,story,created_time,permalink_url,full_picture,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
+              limit: "25",
+              access_token: userToken,
+            }),
+            getFacebookUserName(userToken),
+          ]);
           return (data.data ?? [])
             .filter((p) => Boolean(p.message?.trim() || p.story?.trim() || p.full_picture))
             .map<SocialPost>((p) => ({
               id: p.id,
               platform: "FACEBOOK",
-              sourceType: "PAGE",
-              sourceName: page.name,
-              pageId: page.id,
-              sourceDetail:
-                typeof page.followers_count === "number"
-                  ? `Fanpage · ${page.followers_count.toLocaleString("vi-VN")} người theo dõi`
-                  : "Fanpage",
+              sourceType: "PROFILE",
+              sourceName: userName,
+              sourceDetail: "Trang cá nhân",
               message: (
                 p.message ??
                 p.story ??
-                (p.full_picture ? "Bài đăng hình ảnh trên Fanpage" : "")
+                (p.full_picture ? "Bài đăng hình ảnh trên trang cá nhân" : "")
               ).trim(),
               createdAt: p.created_time,
               permalink: p.permalink_url,
@@ -276,87 +321,37 @@ export async function listFacebookPagePostsWithMeta(
               commentCount: p.comments?.summary?.total_count ?? 0,
               reactionCount: p.reactions?.summary?.total_count ?? 0,
             }));
-        } catch (err) {
-          pageErrors.push(
-            `${page.name}: ${err instanceof Error ? err.message : String(err)}`
-          );
+        } catch {
           return [];
         }
-      })
-    );
+      })()
+    : Promise.resolve([]);
 
-    const posts = perPage
-      .flat()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const [pagePosts, profilePosts] = await Promise.all([pagePostsPromise, profilePostsPromise]);
+  const posts = [...pagePosts, ...profilePosts].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
 
-    let warning: string | undefined;
+  let warning: string | undefined;
+  if (pages.length > 0) {
     if (missingPermissions.length > 0) {
       warning = `Tài khoản thiếu quyền Fanpage: ${missingPermissions.join(", ")}. Bấm "Cấp lại quyền Fanpage" để đọc đầy đủ bài viết và bình luận.`;
-    } else if (pageErrors.length > 0 && posts.length === 0) {
+    } else if (pageErrors.length > 0 && pagePosts.length === 0 && profilePosts.length === 0) {
       warning = `Không đọc được bài từ Fanpage (${pageErrors[0]}). Kiểm tra lại quyền pages_read_engagement trên Meta App.`;
     }
-
-    return {
-      posts,
-      pages: pageSummaries,
-      grantedPermissions,
-      missingPermissions,
-      warning,
-    };
-  }
-
-  // Không có Fanpage nào trả về từ /me/accounts
-  let warning: string | undefined;
-  if (!grantedSet.has("pages_show_list")) {
-    warning =
-      "Tài khoản Facebook chưa cấp quyền đọc danh sách Fanpage (pages_show_list). Hãy bấm \"Cấp lại quyền Fanpage\" và tick chọn các Fanpage bạn quản lý.";
-  } else {
-    warning =
-      "Tài khoản Facebook này chưa quản lý Fanpage nào (hoặc bạn chưa tick chọn Fanpage trong hộp thoại cấp quyền Facebook). Hãy tạo/chọn ít nhất 1 Fanpage rồi thử lại.";
-  }
-
-  // Fallback nhẹ nếu tài khoản có quyền user_posts (dòng thời gian cá nhân)
-  if (grantedSet.has("user_posts")) {
-    try {
-      const data = await graphGet<{ data?: GraphPost[] }>("me/posts", {
-        fields:
-          "id,message,created_time,permalink_url,full_picture,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
-        limit: "25",
-        access_token: userToken,
-      });
-      const userName = await getFacebookUserName(userToken);
-      const posts = (data.data ?? [])
-        .filter((p) => Boolean(p.message?.trim()))
-        .map<SocialPost>((p) => ({
-          id: p.id,
-          platform: "FACEBOOK",
-          sourceType: "PROFILE",
-          sourceName: userName,
-          sourceDetail: "Dòng thời gian cá nhân",
-          message: p.message!.trim(),
-          createdAt: p.created_time,
-          permalink: p.permalink_url,
-          imageUrl: p.full_picture,
-          commentCount: p.comments?.summary?.total_count ?? 0,
-          reactionCount: p.reactions?.summary?.total_count ?? 0,
-        }));
-      if (posts.length > 0) {
-        return {
-          posts,
-          pages: [],
-          grantedPermissions,
-          missingPermissions,
-          warning,
-        };
-      }
-    } catch {
-      // ignore fallback error
+  } else if (profilePosts.length === 0) {
+    if (!grantedSet.has("pages_show_list")) {
+      warning =
+        "Tài khoản Facebook chưa cấp quyền đọc danh sách Fanpage (pages_show_list). Hãy bấm \"Cấp lại quyền Fanpage\" hoặc dùng đồng bộ Nhóm/Trang cá nhân.";
+    } else {
+      warning =
+        "Tài khoản Facebook này chưa quản lý Fanpage nào (hoặc chưa tick chọn Fanpage). Bạn có thể chọn tab Trang cá nhân hoặc Nhóm Facebook ngay bên dưới.";
     }
   }
 
   return {
-    posts: [],
-    pages: [],
+    posts,
+    pages: pageSummaries,
     grantedPermissions,
     missingPermissions,
     warning,
@@ -388,6 +383,9 @@ export async function listFacebookPostComments(
   const pages = await listManagedPages(userToken);
   const page = pages.find((p) => p.id === pageId);
   const accessToken = page?.access_token ?? userToken;
+  const selfOwnerId = page
+    ? page.id
+    : (await getFacebookUserProfile(userToken).catch(() => null))?.id;
 
   const comments: SocialComment[] = [];
   let after: string | undefined;
@@ -410,8 +408,8 @@ export async function listFacebookPostComments(
     for (const c of data.data ?? []) {
       const text = c.message?.trim();
       if (!text) continue;
-      // Bỏ qua bình luận / phản hồi của chính Fanpage (chủ quán)
-      if (page && c.from?.id && c.from.id === page.id) continue;
+      // Bỏ qua bình luận / phản hồi của chính Fanpage hoặc chủ bài đăng cá nhân
+      if (selfOwnerId && c.from?.id && c.from.id === selfOwnerId) continue;
 
       const authorName = c.from?.name?.trim();
       comments.push({
