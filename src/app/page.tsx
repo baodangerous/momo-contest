@@ -852,7 +852,21 @@ export default function TinTingAppPage() {
         throw new Error(data.error ?? "AI chưa lên được đơn");
       }
       const orders: Order[] = restoreOriginalComments(data.orders, tokenMap);
-      if (orders.length > 0) handleOrdersParsed(orders, batch);
+      const duplicates = Number(data.skippedDuplicates ?? 0);
+      if (orders.length > 0) {
+        handleOrdersParsed(orders, batch);
+      } else if (duplicates > 0) {
+        // Các đơn đã tồn tại sẵn trên server/Supabase (chống trùng): nạp lại từ /api/orders để bảng đơn chắc chắn hiển thị đủ
+        try {
+          const syncRes = await fetch("/api/orders", { cache: "no-store" });
+          if (syncRes.ok) {
+            const syncData = await syncRes.json();
+            if (Array.isArray(syncData.orders) && syncData.orders.length > 0) {
+              setCondoOrders(syncData.orders as Order[]);
+            }
+          }
+        } catch {}
+      }
       rememberBatchSource({
         batchId,
         platform: "FACEBOOK",
