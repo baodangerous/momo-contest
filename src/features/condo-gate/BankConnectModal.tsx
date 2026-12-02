@@ -71,7 +71,7 @@ export function BankConnectModal({
   const webhookUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/api/webhook/payment`
-      : "https://tin-ting.vercel.app/api/webhook/payment";
+      : "https://momo-tin-ting.vercel.app/api/webhook/payment";
 
   const copyWebhook = () => {
     navigator.clipboard?.writeText(webhookUrl);

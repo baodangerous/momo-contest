@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>Dùng thử:</b> <a href="https://tin-ting.vercel.app">https://tin-ting.vercel.app</a> · không cần tài khoản: bấm <b>“Mở bản Demo”</b>, hoặc nhập một tên quán bất kỳ rồi <b>“Bắt đầu ngay”</b>
+  <b>Dùng thử:</b> <a href="https://momo-tin-ting.vercel.app">https://momo-tin-ting.vercel.app</a> · không cần tài khoản: bấm <b>“Mở bản Demo”</b>, hoặc nhập một tên quán bất kỳ rồi <b>“Bắt đầu ngay”</b>
 </p>
 
 ---
@@ -288,7 +288,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 
 **Lưu trữ khi deploy (giới hạn hiện tại):** bản trên Vercel lưu đơn trong bộ nhớ server. Vercel có thể chạy nhiều server song song, nên mỗi thao tác trên thẻ đơn gửi kèm bản chụp đơn **đã bỏ comment gốc, thông tin giao hàng và ảnh** để server nào cũng xử lý được. Dữ liệu quay về bộ demo khi server khởi động lại. Nối webhook ngân hàng thật cần cơ sở dữ liệu dùng chung (Supabase). Màn hình **Nối MoMo / NH** hiện hướng dẫn cấu hình Ví MoMo / MoMo Business, SePay, Casso, payOS; webhook hiện đọc định dạng **MoMo IPN, SePay và Casso**. Vị trí quán, cấu hình nhận tiền và bản sao đơn của quán thật được lưu thêm trên trình duyệt (`localStorage`) theo từng quán.
 
-**Tiện ích Chrome v2 (tùy chọn, đọc bài trong nhóm Facebook):** tải [tinting-extension.zip](public/downloads/tinting-extension.zip) (trong app: tab **Bài viết** → **Đồng bộ Group Facebook**) hoặc dùng thư mục `extension/` → `chrome://extensions` → bật *Developer mode* → **Load unpacked**. Mặc định gửi về `https://tin-ting.vercel.app` (có sẵn lựa chọn `http://localhost:3000`); tiện ích che SĐT/phòng trước khi gửi và đẩy thẳng vào tab Tin Ting đang mở.
+**Tiện ích Chrome v2 (tùy chọn, đọc bài trong nhóm Facebook):** tải [tinting-extension.zip](public/downloads/tinting-extension.zip) (trong app: tab **Bài viết** → **Đồng bộ Group Facebook**) hoặc dùng thư mục `extension/` → `chrome://extensions` → bật *Developer mode* → **Load unpacked**. Mặc định gửi về `https://momo-tin-ting.vercel.app` (có sẵn lựa chọn `http://localhost:3000`); tiện ích che SĐT/phòng trước khi gửi và đẩy thẳng vào tab Tin Ting đang mở.
 
 ### Cấu trúc mã nguồn
 ```text

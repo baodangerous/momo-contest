@@ -36,7 +36,7 @@ export default function PrivacyPolicyPage() {
             1. Giới thiệu / Overview
           </h2>
           <p>
-            <b>Tin Ting</b> (<code>https://tin-ting.vercel.app</code>) là ứng dụng hỗ trợ chủ quán
+            <b>Tin Ting</b> (<code>https://momo-tin-ting.vercel.app</code>) là ứng dụng hỗ trợ chủ quán
             và người bán hàng cộng đồng đọc bình luận đặt món từ bài viết Facebook Fanpage mà họ
             quản lý, tổng hợp danh sách nấu bếp và đối soát chuyển khoản VietQR.
           </p>

@@ -1,5 +1,5 @@
 /**
- * Tin Ting Web App Bridge (Content Script chạy trên tin-ting.vercel.app & localhost:3000)
+ * Tin Ting Web App Bridge (Content Script chạy trên momo-tin-ting.vercel.app & localhost:3000)
  * - Gắn dấu hiệu để Web App biết Extension v2.0 đã cài đặt.
  * - Nhận dữ liệu bài viết + bình luận Group/Fanpage từ background.js và chuyển thẳng vào
  *   tab Tin Ting đang mở để che PII cục bộ, gọi AI bóc đơn bằng đúng phiên đăng nhập của người bán,

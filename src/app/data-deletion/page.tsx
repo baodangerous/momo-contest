@@ -64,7 +64,7 @@ export default async function DataDeletionPage({
             </li>
             <li>
               Chọn <b>Gửi yêu cầu xóa dữ liệu</b> — Facebook sẽ gọi trực tiếp về API{" "}
-              <code>https://tin-ting.vercel.app/api/auth/facebook/data-deletion</code> để tự động
+              <code>https://momo-tin-ting.vercel.app/api/auth/facebook/data-deletion</code> để tự động
               xóa dữ liệu gắn với Facebook User ID của bạn và trả mã xác nhận.
             </li>
           </ol>

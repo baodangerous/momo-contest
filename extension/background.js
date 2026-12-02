@@ -5,7 +5,7 @@
  * - Hỗ trợ dự phòng gọi trực tiếp /api/parse-order nếu tab bridge không phản hồi.
  */
 
-const DEFAULT_ENDPOINT = "https://tin-ting.vercel.app";
+const DEFAULT_ENDPOINT = "https://momo-tin-ting.vercel.app";
 const PENDING_KEY = "tinting_pending_syncs";
 
 const VN_PHONE_RE = /(?<!\d)(0[35789])([\s.-]?\d){8}(?!\d)/g;
@@ -47,7 +47,7 @@ async function findTinTingTab(endpoint) {
     allTabs.find(
       (t) =>
         t.url &&
-        (t.url.startsWith("https://tin-ting.vercel.app") ||
+        (t.url.startsWith("https://momo-tin-ting.vercel.app") ||
           t.url.startsWith("http://localhost:3000"))
     ) || null
   );

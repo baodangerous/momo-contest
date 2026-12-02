@@ -1,4 +1,4 @@
-const DEFAULT_ENDPOINT = "https://tin-ting.vercel.app";
+const DEFAULT_ENDPOINT = "https://momo-tin-ting.vercel.app";
 
 const endpointInput = document.getElementById("endpoint");
 const syncBtn = document.getElementById("syncBtn");
