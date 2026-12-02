@@ -103,6 +103,7 @@ export default function LeafletDeliveryMap({
   const shipperMarkerRef = useRef<maplibregl.Marker | null>(null);
   const routeCoordsRef = useRef<Array<[number, number]>>([]); // [lng, lat]
   const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
   const [is3D, setIs3D] = useState(true);
   const [routeBadge, setRouteBadge] = useState<{
     distanceKm: number;
@@ -118,19 +119,25 @@ export default function LeafletDeliveryMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    // Tránh lỗi Next.js Webpack resolve worker URL về "/"
-    maplibregl.setWorkerUrl("/maplibre-gl-worker.js");
+    let map: maplibregl.Map;
+    try {
+      // Tránh lỗi Next.js Webpack resolve worker URL về "/"
+      maplibregl.setWorkerUrl("/maplibre-gl-worker.js");
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: OPENFREEMAP_3D_STYLE,
-      center: [kLng + 0.0036, kLat + 0.0004],
-      zoom: 15.7,
-      pitch: 58,
-      bearing: -20,
-      maxPitch: 70,
-      attributionControl: { compact: true },
-    });
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: OPENFREEMAP_3D_STYLE,
+        center: [kLng + 0.0036, kLat + 0.0004],
+        zoom: 15.7,
+        pitch: 58,
+        bearing: -20,
+        maxPitch: 70,
+        attributionControl: { compact: true },
+      });
+    } catch {
+      setMapError(true);
+      return;
+    }
 
     // Hiện nút "Về quán" khi người dùng kéo bản đồ ra xa vị trí quán
     map.on("moveend", () => {
@@ -514,6 +521,19 @@ export default function LeafletDeliveryMap({
       duration: 700,
     });
   };
+
+  if (mapError) {
+    return (
+      <div className="flex h-[420px] w-full flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50 px-6 text-center shadow-sm">
+        <p className="text-sm font-bold text-[#1A0512]">
+          Trình duyệt chưa bật đồ họa 3D (WebGL)
+        </p>
+        <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#6B7280]">
+          Bạn vẫn có thể xem đầy đủ danh sách điểm giao, tối ưu tuyến và đánh dấu đã giao ở cột bên cạnh bình thường.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-[520px] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#EDF1F5] shadow-sm lg:h-[580px]">
