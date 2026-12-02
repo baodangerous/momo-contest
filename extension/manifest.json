@@ -5,7 +5,7 @@
   "description": "Tự động đọc bài đăng & bình luận từ Group Facebook, Fanpage hoặc trang cá nhân theo thời gian thực, che SĐT/phòng và đẩy thẳng về Tin Ting AI.",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
   "host_permissions": [
-    "https://tin-ting.vercel.app/*",
+    "https://momo-tin-ting.vercel.app/*",
     "https://*.vercel.app/*",
     "http://localhost:3000/*",
     "https://www.facebook.com/*",
@@ -18,7 +18,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://tin-ting.vercel.app/*",
+        "https://momo-tin-ting.vercel.app/*",
         "https://*.vercel.app/*",
         "http://localhost:3000/*"
       ],
