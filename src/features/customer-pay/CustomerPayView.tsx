@@ -344,7 +344,7 @@ export function CustomerPayView({
                 </div>
                 <p className="text-xs font-medium text-emerald-800">
                   {isLiveMode
-                    ? "Cửa hàng đã xác thực qua Facebook Fanpage"
+                    ? "Cửa hàng đang mở bán • Thanh toán MoMo / VietQR"
                     : `Zero-Link xác thực • ${TRUSTED_SELLER.summaryText}`}
                 </p>
               </div>

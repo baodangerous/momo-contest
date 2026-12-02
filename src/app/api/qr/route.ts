@@ -11,10 +11,11 @@ export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const provider = (p.get("provider") ?? "").toUpperCase();
   const bankCode = (p.get("bank") ?? "").toUpperCase().slice(0, 20);
-  const accountNo = (p.get("acc") ?? "").replace(/\s+/g, "").slice(0, 30);
+  const accountNo = (p.get("acc") ?? "").replace(/[\s.-]+/g, "").slice(0, 30);
   const accountName = (p.get("name") ?? "").slice(0, 60);
   const orderCode = (p.get("code") ?? "").slice(0, 20);
-  const amount = Number(p.get("amount") ?? 0);
+  const rawAmount = Number(p.get("amount") ?? 0);
+  const amount = Number.isFinite(rawAmount) ? Math.max(0, Math.round(rawAmount)) : NaN;
 
   if (
     !orderCode ||

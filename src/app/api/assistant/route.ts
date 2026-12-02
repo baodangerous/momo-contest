@@ -81,6 +81,9 @@ function fallbackAnswer(question: string, f: AssistantFacts | null): string {
       return `App chưa lưu doanh thu các ngày trước của quán này. Hôm nay đã thu **${formatVND(f.collected)}** từ ${f.totalOrders} đơn.`;
     }
     const past = hist.filter((d) => !d.isToday);
+    if (past.length === 0) {
+      return `Hôm nay đã thu **${formatVND(f.collected)}** / dự thu ${formatVND(f.expected)} từ ${f.totalOrders} đơn.`;
+    }
     const best = [...past].sort((a, b) => b.collected - a.collected)[0];
     const worst = [...past].sort((a, b) => a.collected - b.collected)[0];
     const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

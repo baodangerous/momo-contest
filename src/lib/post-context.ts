@@ -219,6 +219,21 @@ export function preprocessRawOrderInput(
 
   // Trường hợp C: Danh sách bình luận sạch (1 dòng / bình luận) hoặc dữ liệu đã chuẩn hóa từ Graph API
   const cleanComments = textLines.filter((l) => !FB_NOISE_LINE_RE.test(l));
+  if (!explicitPostContent?.trim() && cleanComments.length >= 2) {
+    const authorCommentRe = /^[^:]{2,36}:\s+\S/;
+    const firstCommentIdx = cleanComments.findIndex((l) => authorCommentRe.test(l));
+    if (firstCommentIdx > 0) {
+      const headerLines = cleanComments.slice(0, firstCommentIdx);
+      const hasMenuPrice = headerLines.some((l) => PRICE_HINT_RE.test(l));
+      if (hasMenuPrice) {
+        return {
+          postContent: headerLines.join("\n").trim(),
+          comments: cleanComments.slice(firstCommentIdx),
+          autoSplit: true,
+        };
+      }
+    }
+  }
   return {
     postContent: explicitPostContent?.trim() ?? "",
     comments: cleanComments,

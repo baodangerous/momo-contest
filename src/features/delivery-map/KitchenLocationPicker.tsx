@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -29,6 +29,7 @@ export default function KitchenLocationPicker({ value, onPick }: KitchenLocation
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const onPickRef = useRef(onPick);
+  const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
     onPickRef.current = onPick;
@@ -36,14 +37,20 @@ export default function KitchenLocationPicker({ value, onPick }: KitchenLocation
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    maplibregl.setWorkerUrl("/maplibre-gl-worker.js");
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: STYLE_URL,
-      center: value ? [value.lng, value.lat] : DEFAULT_CENTER,
-      zoom: value ? 16 : 11.5,
-      attributionControl: { compact: true },
-    });
+    let map: maplibregl.Map;
+    try {
+      maplibregl.setWorkerUrl("/maplibre-gl-worker.js");
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: STYLE_URL,
+        center: value ? [value.lng, value.lat] : DEFAULT_CENTER,
+        zoom: value ? 16 : 11.5,
+        attributionControl: { compact: true },
+      });
+    } catch {
+      setMapError(true);
+      return;
+    }
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("click", (e) => onPickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
     mapRef.current = map;
@@ -84,6 +91,15 @@ export default function KitchenLocationPicker({ value, onPick }: KitchenLocation
       map.flyTo({ center: [value.lng, value.lat], zoom: Math.max(map.getZoom(), 16), duration: 900 });
     }
   }, [value]);
+
+  if (mapError) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center bg-slate-50 px-6 text-center text-xs text-[#6B7280]">
+        <p className="font-semibold text-[#1A0512]">Trình duyệt chưa hỗ trợ bản đồ WebGL</p>
+        <p className="mt-1">Bạn vẫn có thể bấm nút &ldquo;Dùng vị trí hiện tại (GPS)&rdquo; ở trên hoặc bấm &ldquo;Để sau&rdquo; để dùng tiếp bình thường.</p>
+      </div>
+    );
+  }
 
   return <div ref={containerRef} className="h-full w-full" />;
 }
