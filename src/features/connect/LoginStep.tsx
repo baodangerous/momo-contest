@@ -173,28 +173,16 @@ export function LoginStep({
                 <span className="h-px flex-1 bg-slate-200" />
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.href = "/api/auth/facebook/start?basic=1";
-                  }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#166FE5] cursor-pointer"
-                >
-                  <Facebook className="h-4 w-4" />
-                  Facebook cá nhân
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.location.href = "/api/auth/facebook/start";
-                  }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1877F2]/30 bg-[#EFF6FF] px-4 py-2.5 text-xs font-bold text-[#1877F2] transition hover:bg-[#DBEAFE] cursor-pointer"
-                >
-                  <Facebook className="h-4 w-4" />
-                  Facebook Fanpage
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = "/api/auth/facebook/start?basic=1";
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#166FE5] cursor-pointer"
+              >
+                <Facebook className="h-4 w-4" />
+                Đăng nhập bằng Facebook
+              </button>
             </>
           )}
         </div>
