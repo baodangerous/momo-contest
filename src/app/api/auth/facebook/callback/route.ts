@@ -48,8 +48,10 @@ export async function GET(request: NextRequest) {
       code,
       facebookRedirectUri(request)
     );
-    const profile = await getFacebookUserProfile(accessToken);
-    const pages = await listManagedPages(accessToken);
+    const [profile, pages] = await Promise.all([
+      getFacebookUserProfile(accessToken),
+      listManagedPages(accessToken),
+    ]);
     const firstPageName = pages[0]?.name;
 
     const maxAge = Math.min(Math.max(expiresIn, 3600), 60 * 24 * 60 * 60);
