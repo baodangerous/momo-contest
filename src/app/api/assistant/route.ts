@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { geminiChat, getGeminiApiKey } from "@/lib/gemini";
+import { geminiChat, geminiChatStream, getGeminiApiKey } from "@/lib/gemini";
 import { formatVND } from "@/lib/core-engine";
-import { getGroqApiKey, groqChat, type ChatTurn } from "@/lib/groq";
+import { getGroqApiKey, groqChat, groqChatStream, type ChatTurn } from "@/lib/groq";
 import { maskPIIBeforeAI } from "@/lib/privacy";
 import type { AssistantFacts } from "@/lib/assistant-context";
 
@@ -27,13 +27,16 @@ Quy tắc:
 - Doanh thu các ngày ghi "(mẫu)" là dữ liệu minh họa của bản Demo: được dùng để nói xu hướng, nhưng phải nói rõ đó là dữ liệu mẫu, không phải doanh thu thật.
 - Giao dịch "chưa rõ đơn" là tiền đã về nhưng nội dung chuyển khoản không có mã đơn: có thể gợi ý đơn khả nghi (cùng số tiền, chưa trả) nhưng phải nói là gợi ý, người bán tự gán ở mục "Tiền về chưa rõ đơn".
 - Không yêu cầu hay suy đoán SĐT, số phòng, số tài khoản hay họ tên đầy đủ của khách (app đã ẩn để bảo vệ dữ liệu cá nhân).
-- Câu hỏi không liên quan việc bán hàng: trả lời rất ngắn rồi hướng về việc của quán.`;
+- Câu hỏi không liên quan việc bán hàng: trả lời rất ngắn rồi hướng về việc của quán.
+- Luôn kết thúc bằng ĐÚNG MỘT dòng cuối cùng theo mẫu: [[GỢI Ý]] câu hỏi 1 | câu hỏi 2 | câu hỏi 3
+  Đó là 3 câu hỏi tiếp theo chủ quán có thể muốn hỏi, nối tiếp câu trả lời vừa rồi, mỗi câu dưới 60 ký tự, viết theo giọng chủ quán (VD: "Nhắc ai trước?"), không trùng câu đã hỏi.`;
 
 interface AssistantRequest {
   question?: unknown;
   history?: unknown;
   context?: unknown;
   facts?: unknown;
+  stream?: unknown;
 }
 
 function sanitizeHistory(raw: unknown): ChatTurn[] {
@@ -141,9 +144,113 @@ export async function POST(request: NextRequest) {
   const history = sanitizeHistory(body.history);
 
   const system = `${SYSTEM_PROMPT}\n\n=== DỮ LIỆU QUÁN ===\n${context || "(chưa có dữ liệu)"}`;
+  const wantsStream = body.stream === true;
+  const groqKey = getGroqApiKey();
+  const geminiKey = getGeminiApiKey();
+
+  if (wantsStream) {
+    const encoder = new TextEncoder();
+    const signal = request.signal;
+
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (payload: Record<string, unknown>) => {
+          if (signal.aborted) return;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
+        };
+
+        let emitted = false;
+        let aiError: string | null = null;
+
+        // 1. Ưu tiên Gemini streaming thật (tự chuyển model nếu cao tải)
+        if (geminiKey && !signal.aborted) {
+          try {
+            const { model, stream: geminiStream } = await geminiChatStream(geminiKey, system, [
+              ...history.map((t) => ({
+                role: (t.role === "assistant" ? "model" : "user") as "user" | "model",
+                parts: [{ text: t.content }],
+              })),
+              { role: "user", parts: [{ text: question }] },
+            ]);
+            let metaSent = false;
+            for await (const chunk of geminiStream) {
+              if (signal.aborted) break;
+              if (!metaSent) {
+                send({ type: "meta", engine: "gemini", model });
+                metaSent = true;
+              }
+              emitted = true;
+              send({ type: "delta", text: chunk });
+            }
+          } catch (e) {
+            if (!signal.aborted) {
+              aiError = e instanceof Error ? e.message : String(e);
+            }
+          }
+        }
+
+        // 2. Nếu Gemini chưa phát ra chữ nào -> thử Groq streaming thật
+        if (!emitted && groqKey && !signal.aborted) {
+          try {
+            const { model, stream: groqStream } = await groqChatStream(
+              groqKey,
+              [
+                { role: "system", content: system },
+                ...history,
+                { role: "user", content: question },
+              ],
+              { signal }
+            );
+            let metaSent = false;
+            for await (const chunk of groqStream) {
+              if (signal.aborted) break;
+              if (!metaSent) {
+                send({ type: "meta", engine: "groq", model });
+                metaSent = true;
+              }
+              emitted = true;
+              send({ type: "delta", text: chunk });
+            }
+          } catch (e) {
+            if (!signal.aborted) {
+              aiError = e instanceof Error ? e.message : String(e);
+            }
+          }
+        }
+
+        // 3. Dự phòng tính từ số liệu (vẫn stream mượt từng cụm từ)
+        if (!emitted && !signal.aborted) {
+          if (aiError) {
+            console.warn("[assistant] AI lỗi, dùng bộ trả lời dự phòng:", aiError.slice(0, 300));
+          }
+          send({ type: "meta", engine: "fallback" });
+          const text = fallbackAnswer(rawQuestion, facts);
+          const tokens = text.match(/\S+\s*|\n+/g) ?? [text];
+          for (let i = 0; i < tokens.length; i += 2) {
+            if (signal.aborted) break;
+            send({ type: "delta", text: tokens.slice(i, i + 2).join("") });
+            await new Promise((r) => setTimeout(r, 18));
+          }
+        }
+
+        if (!signal.aborted) {
+          send({ type: "done" });
+        }
+        controller.close();
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+      },
+    });
+  }
+
   let aiError: string | null = null;
 
-  const geminiKey = getGeminiApiKey();
   if (geminiKey) {
     try {
       const { text, model } = await geminiChat(geminiKey, system, [
@@ -159,7 +266,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const groqKey = getGroqApiKey();
   if (groqKey) {
     try {
       const { text, model } = await groqChat(groqKey, [
@@ -172,7 +278,6 @@ export async function POST(request: NextRequest) {
       aiError = e instanceof Error ? e.message : String(e);
     }
   }
-
   if (aiError) console.warn("[assistant] AI lỗi, dùng bộ trả lời dự phòng:", aiError.slice(0, 300));
   return NextResponse.json({ answer: fallbackAnswer(rawQuestion, facts), engine: "fallback" });
 }

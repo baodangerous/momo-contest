@@ -40,15 +40,84 @@ export function AccountMenu({
     };
   }, [open]);
 
+  const item =
+    "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#1F0A16] hover:bg-[#FDF2F8] cursor-pointer";
+
   if (!session) {
     return (
-      <button
-        type="button"
-        onClick={onLogin}
-        className="inline-flex items-center gap-1.5 rounded-full bg-[#A50064] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#7A0047] cursor-pointer"
-      >
-        <LogIn className="h-3.5 w-3.5" /> Đăng nhập
-      </button>
+      <div className="relative" ref={ref}>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-[#EADBE3] bg-white pl-1 pr-3 transition hover:border-pink-200 cursor-pointer"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#A50064] text-xs font-extrabold text-white">
+            CL
+          </span>
+          <span className="hidden max-w-[140px] truncate text-sm font-bold text-[#1F0A16] sm:inline">
+            Bếp Cô Lan
+          </span>
+          <ChevronDown className="h-4 w-4 text-[#8E7583]" />
+        </button>
+
+        {open && (
+          <div
+            role="menu"
+            className="absolute right-0 top-full z-50 mt-2 w-68 rounded-2xl border border-[#F1E4EB] bg-white p-1.5 shadow-[0_16px_40px_-14px_rgba(31,10,22,0.2)]"
+          >
+            <div className="border-b border-[#F6EEF2] px-3 pb-2 pt-1.5">
+              <div className="text-sm font-extrabold text-[#1F0A16]">
+                Cơm Tấm Cô Lan
+              </div>
+              <div className="text-xs text-[#5B4352]">Bản xem thử · dữ liệu mẫu</div>
+            </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                role="menuitem"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-bold text-[#A50064] hover:bg-[#FDF2F8] cursor-pointer"
+                onClick={() => {
+                  setOpen(false);
+                  onLogin();
+                }}
+              >
+                <LogIn className="h-4 w-4 text-[#A50064]" />
+                Đăng nhập quán của bạn
+              </button>
+              {onOpenGroupGuide && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={item}
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenGroupGuide();
+                  }}
+                >
+                  <Users className="h-4 w-4 text-[#7E22CE]" />
+                  <span>
+                    Đồng bộ Group Facebook
+                    {extensionVersion ? ` (v${extensionVersion})` : ""}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                className={item}
+                onClick={() => {
+                  setOpen(false);
+                  onManageConnections();
+                }}
+              >
+                <Link2 className="h-4 w-4 text-[#A50064]" /> Kết nối Fanpage Facebook
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -65,9 +134,6 @@ export function AccountMenu({
     ? `SĐT · ${session.momoUser.phoneMasked}`
     : session.momoUser.phoneMasked;
 
-  const item =
-    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#1A0512] hover:bg-pink-50 cursor-pointer";
-
   return (
     <div className="relative" ref={ref}>
       <button
@@ -75,21 +141,21 @@ export function AccountMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-2.5 hover:border-pink-200 cursor-pointer"
+        className="inline-flex h-11 items-center gap-2 rounded-full border border-[#EADBE3] bg-white pl-1 pr-3 transition hover:border-pink-200 cursor-pointer"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#A50064] text-[11px] font-extrabold text-white">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#A50064] text-xs font-extrabold text-white">
           {initials || "TT"}
         </span>
-        <span className="hidden max-w-[125px] truncate text-xs font-bold text-[#1A0512] sm:inline">
+        <span className="hidden max-w-[140px] truncate text-sm font-bold text-[#1F0A16] sm:inline">
           {session.momoUser.shopName}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+        <ChevronDown className="h-4 w-4 text-[#8E7583]" />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-68 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-68 rounded-2xl border border-[#F1E4EB] bg-white p-1.5 shadow-[0_16px_40px_-14px_rgba(31,10,22,0.2)]"
         >
           <div className="border-b border-slate-100 px-3 pb-2 pt-1.5">
             <div className="text-sm font-extrabold text-[#1A0512]">

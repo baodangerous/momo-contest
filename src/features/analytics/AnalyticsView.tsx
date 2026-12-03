@@ -139,17 +139,17 @@ export function AnalyticsView({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1A0512]">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1F0A16]">
           <BarChart3 className="h-5 w-5 text-[#A50064]" />
           Báo cáo
         </h2>
         {isLiveMode ? (
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-            Dữ liệu thật
+          <span className="rounded-full border border-emerald-200 bg-[#D1FAE5] px-3 py-1 text-[11px] font-bold text-[#047857]">
+            Dữ liệu trực tiếp
           </span>
         ) : (
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-            Demo · Hôm nay cập nhật trực tiếp
+          <span className="rounded-full border border-[#F1E4EB] bg-[#FDF2F8] px-3 py-1 text-[11px] font-bold text-[#A50064]">
+            Bản mẫu · Hôm nay cập nhật trực tiếp
           </span>
         )}
       </div>
@@ -179,9 +179,9 @@ export function AnalyticsView({
           sub="tính trên đơn không bom"
         />
         <StatTile
-          label={isLiveMode ? "Dự thu hôm nay" : "TB doanh thu / ngày"}
-          value={formatVND(isLiveMode ? t.expected : a.avgDailyRevenue)}
-          sub={isLiveMode ? "tổng đơn không bom" : "trung bình 13 ngày trước"}
+          label="Dự thu hôm nay"
+          value={formatVND(t.expected)}
+          sub="tổng đơn không bom"
         />
         <StatTile
           label="Tỉ lệ bom hàng"

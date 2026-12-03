@@ -37,7 +37,7 @@ import {
 const LeafletDeliveryMap = dynamic(() => import("./LeafletDeliveryMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[520px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#6B7280] lg:h-[580px]">
+    <div className="flex h-[500px] w-full flex-col items-center justify-center gap-2 rounded-3xl border border-[#F1E4EB] bg-white text-xs font-semibold text-[#5B4352] lg:h-[calc(100dvh-215px)] lg:min-h-[540px] lg:max-h-[650px]">
       <Loader2 className="h-5 w-5 animate-spin text-[#A50064]" />
       Đang tải bản đồ giao hàng OpenStreetMap + OSRM…
     </div>
@@ -329,109 +329,117 @@ export function DeliveryMapView({
     stats.expected > 0 ? Math.min(100, Math.round((stats.collected / stats.expected) * 100)) : 0;
 
   return (
-    <div className="space-y-4">
-      {/* Top Bar matching reference mockup */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-pink-100/90 bg-white px-4 py-3 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-lg font-black tracking-tight text-[#1A0512]">
-            Bản đồ đơn giao
-          </h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-[#4B5563]">
-            {stats.total} đơn · {stats.portions} phần
-          </span>
-
-          {/* Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 pl-1">
-            <FilterPill
-              active={filter === "ALL"}
-              onClick={() => setFilter("ALL")}
-              label={`Tất cả (${stats.total})`}
-            />
-            <FilterPill
-              active={filter === "UNPAID"}
-              onClick={() => setFilter("UNPAID")}
-              dotColor="#D81174"
-              label={`Chưa trả (${stats.unpaid})`}
-            />
-            <FilterPill
-              active={filter === "PAID"}
-              onClick={() => setFilter("PAID")}
-              dotColor="#10B981"
-              label={`Đã trả (${stats.paid})`}
-            />
-            <FilterPill
-              active={filter === "AMBIGUOUS"}
-              onClick={() => setFilter("AMBIGUOUS")}
-              dotColor="#F59E0B"
-              label={`Cần chọn giúp (${stats.ambiguous})`}
-            />
-          </div>
-        </div>
-
-        {/* Right: Dark Wine Revenue Progress Card + Optimize + Shipper */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="min-w-[190px] rounded-xl bg-gradient-to-r from-[#2B0218] to-[#5E0A39] px-3.5 py-2 text-white shadow-sm">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-pink-200">
-              <span>Đã thu</span>
-              <span>{pctCollected}%</span>
-            </div>
-            <div className="mt-0.5 flex items-baseline gap-1.5">
-              <span className="text-base font-black">{formatVND(stats.collected)}</span>
-              <span className="text-[11px] font-semibold text-pink-200/80">
-                / {formatVND(stats.expected)}
+    <div className="space-y-3">
+      {/* Thanh điều khiển 1 dòng duy nhất, gọn gàng & căn đều trái-phải */}
+      <div className="rounded-3xl border border-[#F1E4EB] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(31,10,22,0.04),0_12px_32px_-20px_rgba(165,0,100,0.18)]">
+        <div className="flex items-center justify-between gap-3 overflow-x-auto">
+          {/* Cụm trái: Tiêu đề + Bộ lọc trạng thái */}
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <h2 className="whitespace-nowrap text-base font-extrabold tracking-tight text-[#1F0A16]">
+                Bản đồ giao
+              </h2>
+              <span className="hidden whitespace-nowrap rounded-full bg-[#F6EEF2] px-2.5 py-0.5 text-[11px] font-bold text-[#5B4352] xl:inline-flex">
+                {stats.total} đơn · {stats.portions} phần
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#34D399] transition-all duration-500"
-                style={{ width: `${pctCollected}%` }}
+
+            <div className="flex items-center gap-1 rounded-full bg-[#F6EEF2] p-1">
+              <FilterPill
+                active={filter === "ALL"}
+                onClick={() => setFilter("ALL")}
+                label="Tất cả"
+                count={stats.total}
+              />
+              <FilterPill
+                active={filter === "UNPAID"}
+                onClick={() => setFilter("UNPAID")}
+                dotColor="#BE123C"
+                label="Chưa trả"
+                count={stats.unpaid}
+              />
+              <FilterPill
+                active={filter === "PAID"}
+                onClick={() => setFilter("PAID")}
+                dotColor="#059669"
+                label="Đã trả"
+                count={stats.paid}
+              />
+              <FilterPill
+                active={filter === "AMBIGUOUS"}
+                onClick={() => setFilter("AMBIGUOUS")}
+                dotColor="#D97706"
+                label="Cần chọn"
+                count={stats.ambiguous}
               />
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOptimized((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
-              optimized
-                ? "border-pink-200 bg-pink-50 text-[#A50064]"
-                : "border-slate-200 bg-white text-[#374151] hover:bg-slate-50"
-            }`}
-          >
-            <Route className="h-4 w-4" />
-            {optimized ? "Tối ưu tuyến" : "Tối ưu"}
-          </button>
+          {/* Cụm phải: Tiến độ thu tiền gọn 1 dòng + 3 nút hành động */}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#2A0619] to-[#5A1240] px-3.5 py-1.5 whitespace-nowrap shadow-[0_8px_20px_-10px_rgba(42,6,25,0.7)]">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-pink-100/75">Đã thu</span>
+              <span className="text-xs font-extrabold text-white tabular-nums">
+                {formatVND(stats.collected)}
+                <span className="font-medium text-pink-100/60"> / {formatVND(stats.expected)}</span>
+              </span>
+              <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-white/15 2xl:block">
+                <span
+                  className="block h-full rounded-full bg-[#5CC98A] transition-all duration-500"
+                  style={{ width: `${pctCollected}%` }}
+                />
+              </span>
+              <span className="rounded-full bg-white/12 px-2 py-0.5 text-[10.5px] font-extrabold text-white tabular-nums">
+                {pctCollected}%
+              </span>
+            </div>
 
-          {onChangeKitchenLocation && (
+            <span className="h-5 w-px bg-[#F1E4EB]" aria-hidden="true" />
+
             <button
               type="button"
-              onClick={onChangeKitchenLocation}
-              title="Đặt lại vị trí quán bằng GPS hoặc bấm trên bản đồ"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#374151] transition hover:bg-pink-50 hover:text-[#A50064] cursor-pointer"
+              onClick={() => setOptimized((v) => !v)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                optimized
+                  ? "border-pink-200 bg-[#FDF2F8] text-[#A50064]"
+                  : "border-[#EADBE3] bg-white text-[#5B4352] hover:bg-[#FDF2F8]"
+              }`}
             >
-              <MapPin className="h-4 w-4" />
-              Vị trí quán
+              <Route className="h-3.5 w-3.5" />
+              {optimized ? "Tối ưu tuyến" : "Tối ưu"}
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => setShipperActive((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
-              shipperActive
-                ? "border-blue-200 bg-blue-50 text-blue-700"
-                : "border-slate-200 bg-white text-[#374151] hover:bg-slate-50"
-            }`}
-          >
-            <Bike className="h-4 w-4" />
-            Shipper
-          </button>
+            {onChangeKitchenLocation && (
+              <button
+                type="button"
+                onClick={onChangeKitchenLocation}
+                title="Đặt lại vị trí quán bằng GPS hoặc bấm trên bản đồ"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#EADBE3] bg-white px-3.5 text-xs font-bold whitespace-nowrap text-[#1F0A16] transition hover:border-pink-200 hover:bg-[#FDF2F8] hover:text-[#A50064] cursor-pointer"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#A50064]" />
+                Vị trí quán
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShipperActive((v) => !v)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                shipperActive
+                  ? "border-blue-200 bg-blue-50 text-blue-700"
+                  : "border-[#EADBE3] bg-white text-[#5B4352] hover:bg-slate-50"
+              }`}
+            >
+              <Bike className="h-3.5 w-3.5" />
+              Shipper
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Split: 8-col Map + 4-col Selected Hub Panel */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      {/* Bản đồ rộng tối đa + Cột chi tiết điểm giao gọn cố định 370-390px */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_370px] xl:grid-cols-[minmax(0,1fr)_390px]">
+        <div className="min-w-0">
           <LeafletDeliveryMap
             hubs={hubs}
             selectedHubId={activeHub?.id ?? null}
@@ -446,7 +454,7 @@ export function DeliveryMapView({
         </div>
 
         {/* Right Interactive Sidebar Panel */}
-        <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm lg:col-span-4 lg:h-[580px]">
+        <aside className="flex flex-col justify-between rounded-3xl border border-[#F1E4EB] bg-white p-4 shadow-[0_1px_2px_rgba(31,10,22,0.04),0_12px_32px_-20px_rgba(165,0,100,0.18)] lg:h-[calc(100dvh-215px)] lg:min-h-[540px] lg:max-h-[650px]">
           {!activeHub ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-50 text-[#A50064]">
@@ -774,30 +782,39 @@ function FilterPill({
   active,
   onClick,
   label,
+  count,
   dotColor,
 }: {
   active: boolean;
   onClick: () => void;
   label: string;
+  count: number;
   dotColor?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition cursor-pointer ${
+      className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold whitespace-nowrap transition cursor-pointer ${
         active
-          ? "border-[#7A0047] bg-[#7A0047] text-white shadow-xs"
-          : "border-slate-200 bg-white text-[#374151] hover:border-pink-200 hover:bg-pink-50/40"
+          ? "bg-white text-[#A50064] shadow-[0_1px_3px_rgba(31,10,22,0.12)]"
+          : "text-[#5B4352] hover:text-[#1F0A16]"
       }`}
     >
       {dotColor && (
         <span
           className="h-2 w-2 rounded-full"
-          style={{ background: active ? "#FFFFFF" : dotColor }}
+          style={{ background: dotColor }}
         />
       )}
-      {label}
+      <span>{label}</span>
+      <span
+        className={`text-[11px] font-extrabold ${
+          active ? "text-[#A50064]" : "text-[#8E7583]"
+        }`}
+      >
+        {count}
+      </span>
     </button>
   );
 }

@@ -20,19 +20,56 @@ interface OnboardingLayoutProps {
 
 export function OnboardingLayout({ step, children, aside }: OnboardingLayoutProps) {
   const showStepper = step !== "LOGIN";
+  const isLogin = step === "LOGIN";
   const currentIdx = STEPS.findIndex((s) => s.id === step);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F9]">
-      <header className="border-b border-pink-100/70 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+    <div
+      className={`relative min-h-screen ${
+        isLogin ? "bg-airy-aurora flex flex-col overflow-x-hidden" : "bg-[#FAF7F9]"
+      }`}
+    >
+      {/* Nền ảnh Sài Gòn / Cầu Ba Son làm mờ dịu kiểu khí quyển — chỉ dùng cho màn Đăng nhập */}
+      {isLogin && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/login-bg.jpg"
+            alt=""
+            className="h-full w-full scale-110 object-cover opacity-70 blur-[18px] brightness-105 saturate-[1.12]"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(155deg, rgba(255,244,250,0.48) 0%, rgba(255,250,248,0.40) 48%, rgba(255,255,255,0.62) 100%)",
+            }}
+          />
+        </div>
+      )}
+
+      <header
+        className={`relative z-10 border-b ${
+          isLogin
+            ? "border-white/60 bg-white/75 backdrop-blur-md"
+            : "border-pink-100/70 bg-white/95 backdrop-blur-sm"
+        }`}
+      >
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 py-3.5 ${
+            isLogin ? "max-w-[1380px] px-5 sm:px-8 lg:px-12" : "max-w-5xl px-4"
+          }`}
+        >
           <TinTingLogo variant="badge" size="md" showWordmark />
           {aside}
         </div>
       </header>
 
       {showStepper && (
-        <div className="mx-auto max-w-4xl px-4 pt-5">
+        <div className="relative z-10 mx-auto max-w-4xl px-4 pt-5">
           <ol className="flex items-center gap-2" aria-label="Tiến trình">
             {STEPS.map((s, i) => {
               const done = i < currentIdx;
@@ -67,11 +104,13 @@ export function OnboardingLayout({ step, children, aside }: OnboardingLayoutProp
       )}
 
       <main
-        className={`mx-auto px-4 pb-16 ${
-          step === "LOGIN" ? "max-w-4xl pt-8 sm:pt-12" : "max-w-4xl pt-6"
+        className={`relative z-10 mx-auto w-full ${
+          isLogin
+            ? "flex flex-1 items-center max-w-[1380px] px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12"
+            : "max-w-4xl px-4 pt-6 pb-16"
         }`}
       >
-        {children}
+        <div className="w-full">{children}</div>
       </main>
     </div>
   );

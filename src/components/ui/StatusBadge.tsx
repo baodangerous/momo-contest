@@ -22,32 +22,32 @@ const STATUS_CONFIG: Record<
 > = {
   PENDING: {
     label: "Chưa trả",
-    className: "bg-rose-50 text-[#E11D48] border-rose-300",
+    className: "bg-[#FFE4E6] text-[#BE123C] border-rose-200/80",
     icon: <Clock className="h-3.5 w-3.5" />,
   },
   PAID: {
     label: "Đã trả",
-    className: "bg-emerald-50 text-[#10B981] border-emerald-200",
+    className: "bg-[#D1FAE5] text-[#047857] border-emerald-200/80",
     icon: <CheckCircle2 className="h-3.5 w-3.5" />,
   },
   PARTIAL: {
     label: "Thiếu tiền!",
-    className: "bg-[#EF4444] text-white border-[#DC2626] shadow-xs",
+    className: "bg-[#FEF3C7] text-[#92400E] border-amber-300/80",
     icon: <XCircle className="h-3.5 w-3.5" />,
   },
   OVERPAID: {
     label: "Chuyển dư",
-    className: "bg-amber-50 text-[#F59E0B] border-amber-200",
+    className: "bg-[#DBEAFE] text-[#1D4ED8] border-blue-200/80",
     icon: <AlertTriangle className="h-3.5 w-3.5" />,
   },
   ESCROW_HELD: {
     label: "Đang giữ tiền an toàn",
-    className: "bg-[#EAF5FB] text-[#3F8FED] border-blue-200",
+    className: "bg-[#EDE9FE] text-[#6D28D9] border-violet-200/80",
     icon: <Lock className="h-3.5 w-3.5" />,
   },
   DELIVERED: {
     label: "Đã giao",
-    className: "bg-emerald-100 text-emerald-800 border-emerald-300",
+    className: "bg-[#F1F5F9] text-[#334155] border-slate-200",
     icon: <CheckCircle2 className="h-3.5 w-3.5" />,
   },
   BOOMED: {

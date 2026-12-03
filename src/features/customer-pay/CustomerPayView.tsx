@@ -10,6 +10,7 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UserCircle2,
   Zap,
 } from "lucide-react";
@@ -176,11 +177,11 @@ export function CustomerPayView({
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       {/* Persona & Scenario Switcher Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-3xl bg-white border border-[#F1E4EB] p-3.5 shadow-[0_1px_2px_rgba(31,10,22,0.04),0_12px_32px_-20px_rgba(165,0,100,0.18)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1A0512]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1F0A16]">
             <UserCircle2 className="h-4 w-4 text-[#A50064]" />
-            {isLiveMode ? "Xem trước góc khách đặt:" : "Đang đăng nhập (Demo khách):"}
+            Xem góc khách đặt:
           </span>
           <div className="flex flex-wrap gap-1.5">
             {personas.slice(0, 8).map((p) => (
@@ -194,7 +195,7 @@ export function CustomerPayView({
                 className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
                   demoMode === "MY_ORDERS" && currentPersona?.key === p.key
                     ? "bg-[#A50064] text-white shadow-xs"
-                    : "bg-slate-100 text-[#4B5563] hover:bg-pink-50 hover:text-[#A50064]"
+                    : "bg-[#F6EEF2] text-[#5B4352] hover:bg-[#FDF2F8] hover:text-[#A50064]"
                 }`}
               >
                 {p.name}
@@ -214,14 +215,20 @@ export function CustomerPayView({
           >
             {demoMode === "SCAM_ESCROW"
               ? "Quay lại đơn của tôi"
-              : "Test Cảnh báo Lừa cọc (Mini-Escrow)"}
+              : "Thử giữ tiền an toàn (Escrow)"}
           </Button>
         )}
       </div>
 
       {toast && (
-        <div className="rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-md">
-          ✓ {toast}
+        <div
+          role="status"
+          className="animate-pill-slide-up inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-[#064E3B] shadow-[0_12px_30px_-10px_rgba(5,150,105,0.28)]"
+        >
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#D1FAE5] text-[#059669]">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+          </span>
+          {toast}
         </div>
       )}
 
@@ -331,193 +338,258 @@ export function CustomerPayView({
           </div>
         </div>
       ) : activeOrder ? (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-12 items-start">
-          {/* Left: Only THIS logged-in customer's verified order + Ephemeral Delivery Pass */}
-          <div className="space-y-4 md:col-span-7">
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#10B981] text-white">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold text-emerald-950 truncate">
-                  {sellerDisplayName}
+        <div className="relative overflow-hidden rounded-[32px] border border-pink-100/90 bg-white shadow-[0_20px_50px_-28px_rgba(165,0,100,0.22)]">
+          {/* Nền hồng mờ ảo phía trên tạo cảm giác tin cậy & dễ chịu cho khách mua */}
+          <div
+            aria-hidden="true"
+            className="bg-airy-aurora pointer-events-none absolute inset-x-0 top-0 h-72 sm:h-80"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-56 h-24 bg-gradient-to-b from-transparent to-white sm:top-60"
+          />
+
+          <div className="relative z-10 p-4 sm:p-6 md:p-7 space-y-5">
+            {/* Header tin cậy + trạng thái cửa hàng */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-[0_8px_20px_-6px_rgba(5,150,105,0.5)]">
+                  <ShieldCheck className="h-5 w-5" />
                 </div>
-                <p className="text-xs font-medium text-emerald-800">
-                  {isLiveMode
-                    ? "Cửa hàng đang mở bán • Thanh toán MoMo / VietQR"
-                    : `Zero-Link xác thực • ${TRUSTED_SELLER.summaryText}`}
-                </p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#1F0A16] truncate sm:text-lg">
+                      {sellerDisplayName}
+                    </h2>
+                    <span className="inline-flex items-center rounded-full bg-[#D1FAE5] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
+                      Đã xác thực
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-[#5B4352]">
+                    {isLiveMode
+                      ? "Thanh toán MoMo / VietQR · Tiền về tự khớp vào đơn"
+                      : `Zero-Link xác thực · ${TRUSTED_SELLER.summaryText}`}
+                  </p>
+                </div>
               </div>
+              <StatusBadge status={activeOrder.status} />
             </div>
 
-            <Card>
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-[#A50064]/10 px-2 py-0.5 font-mono text-xs font-extrabold text-[#A50064]">
-                      {activeOrder.orderCode}
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-12 items-start">
+              {/* Left: Chi tiết đơn & Thẻ giao hàng tự hủy */}
+              <div className="space-y-4 md:col-span-7">
+                <Card className="!rounded-3xl !border-white/90 !bg-white/95 shadow-[0_12px_32px_-18px_rgba(165,0,100,0.18)]">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-pink-100/70">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-[#FDF2F8] px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#A50064]">
+                          {activeOrder.orderCode}
+                        </span>
+                        <span className="text-xs font-semibold text-[#5B4352]">
+                          {activeOrder.buildingOrTable}
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 text-base font-extrabold text-[#1F0A16]">
+                        Đơn của bạn ({activeOrder.customerAlias})
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 space-y-2 rounded-2xl bg-[#FBF7F9] p-3.5">
+                    {activeOrder.items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between text-sm"
+                      >
+                        <span className="text-[#1F0A16]">
+                          <b className="text-[#A50064]">
+                            {item.unit ? `${item.qty} ${item.unit}` : `${item.qty}×`}
+                          </b>{" "}
+                          {item.name.replace(" (?)", "")}
+                        </span>
+                        <span className="font-bold text-[#1F0A16]">
+                          {formatVND(item.qty * item.unitPrice)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-3.5 pt-3 border-t border-dashed border-[#EADBE3] flex items-baseline justify-between">
+                    <span className="text-xs font-semibold text-[#5B4352]">
+                      Tổng thanh toán
                     </span>
-                    <span className="text-xs font-semibold text-[#6B7280]">
-                      {activeOrder.buildingOrTable}
+                    <span className="text-2xl font-extrabold tracking-tight text-[#A50064]">
+                      {formatVND(activeOrder.totalAmount)}
                     </span>
                   </div>
-                  <h3 className="mt-1 text-base font-extrabold text-[#1A0512]">
-                    Đơn của bạn ({activeOrder.customerAlias})
-                  </h3>
-                </div>
-                <StatusBadge status={activeOrder.status} />
-              </div>
+                </Card>
 
-              <div className="mt-3 space-y-2">
-                {activeOrder.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between text-sm"
-                  >
-                    <span>
-                      <b className="text-[#A50064]">
-                        {item.unit ? `${item.qty} ${item.unit}` : `${item.qty}x`}
-                      </b>{" "}
-                      {item.name.replace(" (?)", "")}
+                {/* Ephemeral Delivery Pass (Privacy-by-Design) */}
+                <Card className="!rounded-3xl border-emerald-200/80 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1F0A16]">
+                      <EyeOff className="h-4 w-4 text-[#10B981]" />
+                      Thẻ giao hàng tự hủy (chỉ hiện cho shipper)
                     </span>
-                    <span className="font-bold">
-                      {formatVND(item.qty * item.unitPrice)}
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-[#059669] border border-emerald-200">
+                      TTL 2 giờ
                     </span>
                   </div>
-                ))}
-              </div>
 
-              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#6B7280]">
-                  Tổng thanh toán
-                </span>
-                <span className="text-lg font-extrabold text-[#A50064]">
-                  {formatVND(activeOrder.totalAmount)}
-                </span>
-              </div>
-            </Card>
-
-            {/* Ephemeral Delivery Pass (Privacy-by-Design) */}
-            <Card className="border-emerald-200/80 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1A0512]">
-                  <EyeOff className="h-4 w-4 text-[#10B981]" />
-                  Thẻ giao hàng tự hủy (chỉ hiện cho shipper)
-                </span>
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#10B981] border border-emerald-200">
-                  TTL 2 giờ
-                </span>
-              </div>
-
-              {dState === "PURGED" || activeOrder.status === "DELIVERED" ? (
-                <div className="rounded-xl bg-slate-100 p-3 text-center text-xs font-bold text-emerald-700 flex items-center justify-center gap-1.5">
-                  <Flame className="h-4 w-4 text-[#A50064]" />
-                  Đã giao xong — SĐT &amp; số phòng đã tự hủy sạch!
-                </div>
-              ) : dState === "LOCKED" ? (
-                <div className="space-y-2">
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-xs flex justify-between">
-                    <span className="text-[#6B7280]">Đã mã hóa:</span>
-                    <span className="font-bold text-[#1A0512]">
-                      {maskForDisplay(roomInput, "room")} •{" "}
-                      {maskForDisplay(phoneInput, "phone")}
-                    </span>
-                  </div>
-                  <Button
-                    variant="success"
-                    size="sm"
-                    className="w-full"
-                    icon={<CheckCircle2 className="h-4 w-4" />}
-                    onClick={() => handleConfirmReceivedAndPurge(activeOrder)}
-                  >
-                    Xác nhận đã nhận hàng → Tự hủy SĐT &amp; phòng
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      value={roomInput}
-                      onChange={(e) => setRoomInput(e.target.value)}
-                      placeholder="Tầng / Phòng / Hẻm"
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs outline-none focus:border-[#A50064]"
-                    />
-                    <input
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="SĐT nhận hàng"
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs outline-none focus:border-[#A50064]"
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    icon={<Lock className="h-3.5 w-3.5 text-[#10B981]" />}
-                    onClick={() => handleSaveEphemeralPass(activeOrder)}
-                  >
-                    Lưu Thẻ giao hàng tự hủy
-                  </Button>
-                </div>
-              )}
-            </Card>
-          </div>
-
-          {/* Right: Dynamic VietQR + 1-Click Simulate Customer Payment */}
-          <div className="space-y-3 md:col-span-5">
-            {activeOrder.status === "PAID" ||
-            activeOrder.status === "DELIVERED" ? (
-              <Card className="border-emerald-300 bg-emerald-50/70 text-center py-8 space-y-2">
-                <CheckCircle2 className="mx-auto h-12 w-12 text-[#10B981]" />
-                <div className="text-base font-extrabold text-emerald-950">
-                  Ting! Đã thanh toán đủ
-                </div>
-                <p className="text-xs text-emerald-800">
-                  Đơn {activeOrder.orderCode} ({formatVND(activeOrder.paidAmount)}
-                  ) đã tự khớp trên màn hình Bếp.
-                </p>
-              </Card>
-            ) : (
-              <>
-                <QRCard
-                  provider={sellerProvider}
-                  bankCode={sellerBankCode}
-                  accountNo={sellerAccountNo}
-                  accountName={sellerAccountName}
-                  amount={Math.max(
-                    0,
-                    activeOrder.totalAmount - activeOrder.paidAmount
+                  {dState === "PURGED" || activeOrder.status === "DELIVERED" ? (
+                    <div className="rounded-2xl bg-slate-100 p-3 text-center text-xs font-bold text-emerald-700 flex items-center justify-center gap-1.5">
+                      <Flame className="h-4 w-4 text-[#A50064]" />
+                      Đã giao xong — SĐT &amp; số phòng đã tự hủy sạch!
+                    </div>
+                  ) : dState === "LOCKED" ? (
+                    <div className="space-y-2">
+                      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5 text-xs flex justify-between">
+                        <span className="text-[#5B4352]">Đã mã hóa:</span>
+                        <span className="font-bold text-[#1F0A16]">
+                          {maskForDisplay(roomInput, "room")} •{" "}
+                          {maskForDisplay(phoneInput, "phone")}
+                        </span>
+                      </div>
+                      <Button
+                        variant="success"
+                        size="sm"
+                        className="w-full !rounded-full"
+                        icon={<CheckCircle2 className="h-4 w-4" />}
+                        onClick={() => handleConfirmReceivedAndPurge(activeOrder)}
+                      >
+                        Xác nhận đã nhận hàng → Tự hủy SĐT &amp; phòng
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          value={roomInput}
+                          onChange={(e) => setRoomInput(e.target.value)}
+                          placeholder="Tầng / Phòng / Hẻm"
+                          className="rounded-2xl border border-[#EADBE3] bg-[#FBF7F9] px-3 py-2 text-xs text-[#1F0A16] outline-none focus:border-[#A50064] focus:bg-white"
+                        />
+                        <input
+                          value={phoneInput}
+                          onChange={(e) => setPhoneInput(e.target.value)}
+                          placeholder="SĐT nhận hàng"
+                          className="rounded-2xl border border-[#EADBE3] bg-[#FBF7F9] px-3 py-2 text-xs text-[#1F0A16] outline-none focus:border-[#A50064] focus:bg-white"
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full !rounded-full"
+                        icon={<Lock className="h-3.5 w-3.5 text-[#10B981]" />}
+                        onClick={() => handleSaveEphemeralPass(activeOrder)}
+                      >
+                        Lưu Thẻ giao hàng tự hủy
+                      </Button>
+                    </div>
                   )}
-                  orderCode={activeOrder.orderCode}
-                />
-                {isLiveMode ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-[#4B5563]">
-                    Khách quét bằng{" "}
-                    <b>{sellerProvider === "MOMO" ? "Ví MoMo" : "app Ngân hàng / MoMo"}</b> với mã{" "}
-                    <b className="font-mono text-[#A50064]">{activeOrder.orderCode}</b> — đơn tự
-                    chuyển sang Đã trả khi tiền về.
+                </Card>
+              </div>
+
+              {/* Right: Khung kính mờ chứa mã QR HOẶC Màn chúc mừng có nhãn "Đã trả" nổi lên */}
+              <div className="space-y-3 md:col-span-5">
+                {activeOrder.status === "PAID" ||
+                activeOrder.status === "OVERPAID" ||
+                activeOrder.status === "DELIVERED" ? (
+                  <div className="glass-airy-strong relative overflow-hidden rounded-[32px] p-6 text-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-10 left-1/2 h-36 w-56 -translate-x-1/2 rounded-full bg-emerald-200/50 blur-2xl"
+                    />
+                    <div className="relative z-10 flex flex-col items-center">
+                      {/* Minh hoạ món ăn + nhãn "Đã trả" nổi lên */}
+                      <div className="relative mb-5 mt-1">
+                        <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white shadow-[0_14px_32px_-12px_rgba(5,150,105,0.35)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/images/food-comtam.jpg"
+                            alt="Đơn hàng đã thanh toán"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <span className="animate-badge-float-up absolute -bottom-2.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-white px-3.5 py-1 text-xs font-extrabold text-[#047857] shadow-[0_10px_24px_-8px_rgba(5,150,105,0.45)]">
+                          <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                          Đã trả
+                        </span>
+                      </div>
+
+                      <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#A50064]">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Ting! Thanh toán thành công
+                      </div>
+                      <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#1F0A16]">
+                        {formatVND(activeOrder.paidAmount || activeOrder.totalAmount)}
+                      </h3>
+                      <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#5B4352]">
+                        Đơn <b className="font-mono text-[#A50064]">{activeOrder.orderCode}</b> đã tự
+                        chuyển sang <b>Đã trả</b> trên màn hình bếp — bạn không cần chụp màn hình.
+                      </p>
+
+                      <div className="mt-4 w-full rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-semibold text-[#065F46]">
+                        {sellerDisplayName} đang chuẩn bị món cho bạn ({activeOrder.buildingOrTable})
+                      </div>
+                    </div>
                   </div>
                 ) : (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    className="w-full"
-                    loading={payingOrderId === activeOrder.id}
-                    icon={<Zap className="h-4 w-4" />}
-                    onClick={() => handleSimulateCustomerPay(activeOrder)}
-                  >
-                    {sellerProvider === "MOMO"
-                      ? `Giả lập thanh toán MoMo ${formatVND(Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount))}`
-                      : `Giả lập thanh toán ${formatVND(Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount))}`}
-                  </Button>
+                  <>
+                    <QRCard
+                      variant="glass"
+                      provider={sellerProvider}
+                      bankCode={sellerBankCode}
+                      accountNo={sellerAccountNo}
+                      accountName={sellerAccountName}
+                      amount={Math.max(
+                        0,
+                        activeOrder.totalAmount - activeOrder.paidAmount
+                      )}
+                      orderCode={activeOrder.orderCode}
+                    />
+                    {isLiveMode ? (
+                      <div className="rounded-2xl border border-[#F1E4EB] bg-[#FBF7F9] px-4 py-3 text-center text-xs text-[#5B4352]">
+                        Quét bằng{" "}
+                        <b className="text-[#1F0A16]">
+                          {sellerProvider === "MOMO" ? "Ví MoMo" : "app Ngân hàng / MoMo"}
+                        </b>{" "}
+                        với mã <b className="font-mono text-[#A50064]">{activeOrder.orderCode}</b> —
+                        trả xong đơn tự chuyển sang Đã trả, không cần chụp màn hình.
+                      </div>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        className="w-full !rounded-full !bg-[#A50064] !bg-none hover:!bg-[#8A0054] !shadow-[0_12px_28px_-12px_rgba(165,0,100,0.55)]"
+                        loading={payingOrderId === activeOrder.id}
+                        icon={<Zap className="h-4 w-4" />}
+                        onClick={() => handleSimulateCustomerPay(activeOrder)}
+                      >
+                        {sellerProvider === "MOMO"
+                          ? `Giả lập thanh toán MoMo ${formatVND(Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount))}`
+                          : `Giả lập thanh toán ${formatVND(Math.max(0, activeOrder.totalAmount - activeOrder.paidAmount))}`}
+                      </Button>
+                    )}
+                  </>
                 )}
-              </>
-            )}
+              </div>
+            </div>
           </div>
         </div>
       ) : (
-        <Card className="text-center py-12 text-xs text-[#6B7280]">
-          Chưa có đơn nào cho tài khoản này. Hãy lên đơn ở tab Bếp & Đơn hàng trước nhé!
+        <Card className="!rounded-3xl text-center py-12 space-y-3">
+          <div className="mx-auto h-16 w-16 overflow-hidden rounded-full border-4 border-pink-50 shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/food-comtam.jpg"
+              alt="Chưa có đơn hàng"
+              className="h-full w-full object-cover opacity-85"
+            />
+          </div>
+          <p className="text-xs font-medium text-[#5B4352]">
+            Chưa có đơn nào cho tài khoản này. Hãy lên đơn ở tab Đơn hàng trước nhé!
+          </p>
         </Card>
       )}
     </div>

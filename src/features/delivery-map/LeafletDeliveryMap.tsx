@@ -522,6 +522,17 @@ export default function LeafletDeliveryMap({
     });
   };
 
+  /** Đảm bảo MapLibre tự resize khi bản đồ mở rộng chiều ngang / chiều cao */
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      mapRef.current?.resize();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mapReady]);
+
   if (mapError) {
     return (
       <div className="flex h-[420px] w-full flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50 px-6 text-center shadow-sm">
@@ -536,7 +547,7 @@ export default function LeafletDeliveryMap({
   }
 
   return (
-    <div className="relative h-[520px] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#EDF1F5] shadow-sm lg:h-[580px]">
+    <div className="relative h-[500px] w-full overflow-hidden rounded-3xl border border-[#F1E4EB] bg-[#EDF1F5] shadow-[0_1px_2px_rgba(31,10,22,0.04),0_12px_32px_-20px_rgba(165,0,100,0.18)] lg:h-[calc(100dvh-215px)] lg:min-h-[540px] lg:max-h-[650px]">
       <div ref={containerRef} className="h-full w-full z-0" />
 
       {/* Route ETA & 3D Badge Floating Pill */}

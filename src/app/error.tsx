@@ -26,6 +26,11 @@ export default function AppError({
         <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
           Dữ liệu đơn hàng của bạn vẫn được giữ an toàn. Bấm thử lại hoặc tải lại trang để tiếp tục nhé.
         </p>
+        {process.env.NODE_ENV === "development" && error?.message && (
+          <pre className="mt-3 max-h-28 overflow-auto rounded-xl bg-[#FBF7F9] px-3 py-2 text-left font-mono text-[11px] text-[#BE123C]">
+            {error.message}
+          </pre>
+        )}
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"

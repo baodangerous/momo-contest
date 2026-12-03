@@ -101,18 +101,18 @@ export function CommunityFeedView({
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#F1E4EB] bg-white p-4 shadow-[0_1px_2px_rgba(31,10,22,0.04),0_12px_32px_-20px_rgba(165,0,100,0.2)]">
           <div className="flex items-center gap-2.5">
             <div
-              className={`flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs ${
-                hasLiveFanpage ? "bg-[#1877F2]" : "bg-[#7E22CE]"
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
+                hasLiveFanpage ? "bg-[#1877F2] text-white" : "bg-[#FDF2F8] text-[#A50064]"
               }`}
             >
               {hasLiveFanpage ? <Facebook className="h-5 w-5" /> : <Users className="h-5 w-5" />}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-extrabold text-[#1A0512]">Bài viết</h2>
+                <h2 className="text-base font-extrabold text-[#1F0A16]">Bài viết</h2>
                 {hasLiveFanpage ? (
                   <button
                     type="button"
@@ -245,7 +245,7 @@ export function CommunityFeedView({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
             {livePosts.map((post) => {
               const ordersFromPost = liveOrderCounts[post.id] ?? 0;
               const syncedComments = parsedCommentIds[post.id]?.length ?? 0;
@@ -293,18 +293,20 @@ export function CommunityFeedView({
                       )}
                     </div>
 
-                    {post.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={post.imageUrl}
-                        alt=""
-                        className="h-44 w-full rounded-xl object-cover"
-                      />
-                    )}
+                    <div className="flex flex-col gap-3 md:flex-row md:items-start">
+                      {post.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={post.imageUrl}
+                          alt=""
+                          className="h-44 w-full rounded-xl object-cover md:h-36 md:w-56 md:shrink-0"
+                        />
+                      )}
 
-                    <p className="line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-[#374151]">
-                      {post.message}
-                    </p>
+                      <p className="min-w-0 flex-1 line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-[#374151]">
+                        {post.message}
+                      </p>
+                    </div>
                   </div>
 
                   <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
@@ -391,26 +393,26 @@ export function CommunityFeedView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#F1E4EB] bg-white p-4 shadow-[0_1px_2px_rgba(31,10,22,0.04),0_12px_32px_-20px_rgba(165,0,100,0.2)]">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#A50064] to-[#E1147B] text-white shadow-xs">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FDF2F8] text-[#A50064]">
             <Users className="h-5 w-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-extrabold text-[#1A0512]">Bài viết</h2>
+              <h2 className="text-base font-extrabold text-[#1F0A16]">Bài viết</h2>
               <button
                 type="button"
                 onClick={onToggleAutoSync}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer ${
                   autoSyncEnabled
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-slate-200 bg-slate-50 text-slate-600"
+                    ? "border-emerald-200 bg-[#D1FAE5] text-[#047857]"
+                    : "border-[#EADBE3] bg-[#FBF7F9] text-[#5B4352]"
                 }`}
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    autoSyncEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                    autoSyncEnabled ? "bg-[#059669] animate-pulse" : "bg-slate-400"
                   }`}
                 />
                 {autoSyncEnabled ? "Tự động lên đơn" : "Tạm tắt"}
@@ -423,10 +425,10 @@ export function CommunityFeedView({
           {onOpenGroupGuide && (
             <Button
               variant="outline"
-              size="md"
+              size="sm"
               icon={
                 <span className="relative">
-                  <Users className="h-4 w-4 text-[#7E22CE]" />
+                  <Users className="h-4 w-4 text-[#A50064]" />
                   {extensionVersion && (
                     <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#10B981] ring-2 ring-white" />
                   )}
@@ -434,16 +436,26 @@ export function CommunityFeedView({
               }
               onClick={onOpenGroupGuide}
             >
-              {extensionVersion ? `Group Facebook LIVE (v${extensionVersion})` : "Đồng bộ Group Facebook"}
+              Group Facebook
+            </Button>
+          )}
+          {onOpenPasteOrder && (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<PlusCircle className="h-4 w-4 text-[#A50064]" />}
+              onClick={onOpenPasteOrder}
+            >
+              Thêm đơn
             </Button>
           )}
           <Button
             variant="primary"
-            size="md"
+            size="sm"
             icon={<PlusCircle className="h-4 w-4" />}
             onClick={() => setShowComposer((v) => !v)}
           >
-            {showComposer ? "Ẩn khung đăng bài" : "Đăng bài gom món mới"}
+            {showComposer ? "Ẩn khung đăng bài" : "Đăng bài mới"}
           </Button>
         </div>
       </div>
@@ -464,7 +476,7 @@ export function CommunityFeedView({
         />
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-4">
         {posts.map((post) => (
           <FoodPostCard
             key={post.id}
@@ -503,7 +515,7 @@ function SyncedGroupPostsSection({
           Tin Ting Extension · Real-Time
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-4">
         {posts.map((post) => {
           const ordersFromPost = liveOrderCounts[post.id] ?? 0;
           const syncedComments = parsedCommentIds[post.id]?.length ?? 0;
