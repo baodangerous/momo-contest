@@ -432,7 +432,7 @@ export function AssistantPanel({
           aria-label="Trợ lý Tin Ting"
           onPointerEnter={handlePointerEnter}
           onPointerLeave={handlePointerLeave}
-          className={`fixed z-50 overflow-hidden transition-[width,height,border-radius,bottom,right,background-color,box-shadow,border-color] duration-[560ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:right-auto md:left-1/2 md:-translate-x-1/2 ${
+          className={`fixed z-50 overflow-hidden transition-[width,height,border-radius,bottom,right,background-color,box-shadow,border-color] duration-[560ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:right-5 ${
             open
               ? "bottom-2 right-2 h-[78vh] w-[calc(100vw-16px)] rounded-[28px] border border-[#F1E4EB] bg-white shadow-[0_24px_60px_-16px_rgba(31,10,22,0.32)] md:bottom-5 md:h-[min(600px,calc(100dvh-120px))] md:w-[440px]"
               : "bottom-24 right-3 h-12 w-12 rounded-[24px] border border-transparent bg-[#A50064] shadow-lg shadow-pink-900/30 hover:bg-[#8A0054] md:bottom-5 md:w-[172px]"
