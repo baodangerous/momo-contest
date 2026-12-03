@@ -574,7 +574,7 @@ async function resolvePostContext(
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { sellerId } = getSellerScope(request, body.mode);
+    const { sellerId, isLive } = getSellerScope(request, body.mode);
     const gateType: GateType = "CONDO";
     const profilePreference: MerchantProfileId = body.merchantProfile || "AUTO";
     const rawMaskedText: string = String(body.maskedText ?? "").trim();
@@ -844,15 +844,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (!aiSucceeded && isLive && normalizedComments.length === 0 && (imageBase64 || audioBase64)) {
+      return NextResponse.json(
+        {
+          error:
+            "AI tạm bận nên chưa đọc được ảnh hoặc ghi âm lúc này. Vui lòng thử lại sau vài giây hoặc dán nội dung bình luận.",
+        },
+        { status: 503 }
+      );
+    }
+
     const draftOrders = aiSucceeded
       ? (parsedOrders ?? [])
       : fallbackParseOrders(
           gateType,
           normalizedComments.length > 0
             ? normalizedComments
-            : imageBase64
+            : !isLive && imageBase64
               ? visionDemoComments
-              : audioBase64
+              : !isLive && audioBase64
                 ? audioDemoComments
                 : [],
           activeProfile,

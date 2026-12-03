@@ -1415,6 +1415,7 @@ export default function TinTingAppPage() {
             <ConnectStep
               connections={session?.connections ?? []}
               liveAvailable={liveFacebook}
+              isLiveMode={isLiveMode}
               notice={connectNotice}
               extensionVersion={extensionVersion}
               onConnected={(connection) => {

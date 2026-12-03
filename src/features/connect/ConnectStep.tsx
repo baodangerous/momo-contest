@@ -22,6 +22,7 @@ import type { SocialConnection, SocialPlatform } from "@/features/connect/types"
 interface ConnectStepProps {
   connections: SocialConnection[];
   liveAvailable: boolean;
+  isLiveMode?: boolean;
   notice?: string | null;
   extensionVersion?: string | null;
   onConnected: (connection: SocialConnection) => void;
@@ -74,6 +75,7 @@ const PLATFORMS: Array<{
 export function ConnectStep({
   connections,
   liveAvailable,
+  isLiveMode = false,
   notice,
   extensionVersion,
   onConnected,
@@ -217,6 +219,7 @@ export function ConnectStep({
       {consentOpen && (
         <FacebookConsentModal
           liveAvailable={liveAvailable}
+          isLiveMode={isLiveMode}
           onClose={() => setConsentOpen(false)}
           onUseMock={() => {
             setConsentOpen(false);
@@ -235,10 +238,12 @@ export function ConnectStep({
 
 function FacebookConsentModal({
   liveAvailable,
+  isLiveMode,
   onClose,
   onUseMock,
 }: {
   liveAvailable: boolean;
+  isLiveMode: boolean;
   onClose: () => void;
   onUseMock: () => void;
 }) {
@@ -339,9 +344,11 @@ function FacebookConsentModal({
             </p>
           )}
 
-          <Button variant="outline" className="w-full" onClick={onUseMock}>
-            Dùng thử tài khoản Demo “{MOCK_FACEBOOK_ACCOUNT.name}”
-          </Button>
+          {!isLiveMode && (
+            <Button variant="outline" className="w-full" onClick={onUseMock}>
+              Dùng thử tài khoản Demo “{MOCK_FACEBOOK_ACCOUNT.name}”
+            </Button>
+          )}
         </div>
       </div>
     </div>
