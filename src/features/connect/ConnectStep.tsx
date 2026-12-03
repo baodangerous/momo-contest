@@ -39,8 +39,8 @@ const PLATFORMS: Array<{
 }> = [
   {
     id: "FACEBOOK",
-    name: "Facebook Fanpage",
-    hint: "Đọc bài viết & bình luận qua Graph API",
+    name: "Facebook (Cá nhân & Fanpage)",
+    hint: "Đăng nhập cá nhân hoặc đọc bài viết & bình luận Fanpage",
     icon: <Facebook className="h-6 w-6" />,
     tint: "bg-[#1877F2] text-white",
     available: true,
@@ -87,10 +87,10 @@ export function ConnectStep({
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
-          Kết nối Fanpage bán hàng
+          Kết nối tài khoản Facebook
         </h1>
         <p className="mt-1 text-sm text-[#6B7280]">
-          Đăng nhập Facebook thật để lấy danh sách Fanpage bạn quản lý và bình luận đặt món.
+          Hỗ trợ cả Facebook cá nhân, Fanpage và Nhóm Facebook để bóc tách đơn hàng.
         </p>
       </div>
 
@@ -266,10 +266,10 @@ function FacebookConsentModal({
             </span>
             <div>
               <h2 id="fb-consent-title" className="text-base font-extrabold text-[#1A0512]">
-                Cho phép Tin Ting đọc Fanpage bán hàng
+                Kết nối Facebook với Tin Ting
               </h2>
               <p className="text-xs text-[#6B7280]">
-                Page Access Token chỉ lưu ở phía server, có thể ngắt kết nối bất cứ lúc nào.
+                Hỗ trợ cả tài khoản Facebook cá nhân lẫn Fanpage. Có thể ngắt kết nối bất cứ lúc nào.
               </p>
             </div>
           </div>
@@ -310,16 +310,28 @@ function FacebookConsentModal({
 
         <div className="space-y-2.5 border-t border-slate-100 p-5">
           {liveAvailable ? (
-            <button
-              type="button"
-              onClick={() => {
-                window.location.href = "/api/auth/facebook/start";
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#166FE5] cursor-pointer"
-            >
-              <Facebook className="h-4 w-4" />
-              Đăng nhập Facebook thật (Fanpage)
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = "/api/auth/facebook/start?basic=1";
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#166FE5] cursor-pointer"
+              >
+                <Facebook className="h-4 w-4" />
+                Đăng nhập Facebook cá nhân
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = "/api/auth/facebook/start";
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1877F2]/30 bg-[#EFF6FF] px-4 py-2.5 text-sm font-bold text-[#1877F2] hover:bg-[#DBEAFE] cursor-pointer"
+              >
+                <Facebook className="h-4 w-4" />
+                Kết nối Facebook Fanpage (tự lấy bài &amp; comment)
+              </button>
+            </div>
           ) : (
             <p className="rounded-xl bg-amber-50 px-3 py-2 text-center text-xs text-amber-800">
               Máy chủ chưa cấu hình Meta App (<code>FACEBOOK_APP_ID</code> /{" "}
