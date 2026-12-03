@@ -130,10 +130,10 @@ export default function PrivacyPolicyPage() {
             Mọi thắc mắc hoặc yêu cầu liên quan đến quyền riêng tư, vui lòng liên hệ đội phát triển{" "}
             <b>Tin Ting (Đội Frozen III)</b> qua email:{" "}
             <a
-              href="mailto:nguyenlebaodang.work@gmail.com"
+              href="mailto:tinting.momo2026@gmail.com"
               className="font-bold text-[#A50064] underline"
             >
-              nguyenlebaodang.work@gmail.com
+              tinting.momo2026@gmail.com
             </a>
             .
           </p>

@@ -91,10 +91,10 @@ export default async function DataDeletionPage({
           <p>
             Gửi email tới{" "}
             <a
-              href="mailto:nguyenlebaodang.work@gmail.com?subject=Yeu%20cau%20xoa%20du%20lieu%20Tin%20Ting"
+              href="mailto:tinting.momo2026@gmail.com?subject=Yeu%20cau%20xoa%20du%20lieu%20Tin%20Ting"
               className="font-bold text-[#A50064] underline"
             >
-              nguyenlebaodang.work@gmail.com
+              tinting.momo2026@gmail.com
             </a>{" "}
             kèm tên hiển thị hoặc Facebook User ID. Chúng tôi sẽ hoàn tất xóa toàn bộ dữ liệu liên
             quan trong vòng 24 giờ làm việc.
