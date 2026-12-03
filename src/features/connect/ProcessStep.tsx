@@ -81,15 +81,30 @@ export function ProcessStep({ posts, runImport, onFinish }: ProcessStepProps) {
 
   const results = posts.map((p) => rows[p.id]?.result).filter(Boolean) as PostImportResult[];
   const totalOrders = results.reduce((s, r) => s + r.orders, 0);
+  const totalDuplicates = results.reduce((s, r) => s + r.duplicates, 0);
+  const totalNewComments = results.reduce((s, r) => s + r.newComments, 0);
   const totalLow = results.reduce((s, r) => s + r.lowConfidence, 0);
   const totalMasked = results.reduce((s, r) => s + r.masked, 0);
-  const firstBatch = results.find((r) => r.orders > 0)?.batchId ?? null;
+  const postsWithNewOrders = results.filter((r) => r.orders > 0).length;
+  const postsWithExistingOrders = results.filter((r) => r.orders > 0 || r.duplicates > 0).length;
+  const firstBatch =
+    results.find((r) => r.orders > 0)?.batchId ??
+    results.find((r) => r.duplicates > 0)?.batchId ??
+    null;
+
+  const heading = !finished
+    ? "Đang tạo đơn từ bài viết…"
+    : totalOrders > 0
+      ? "Đã tạo đơn từ bài viết"
+      : totalDuplicates > 0
+        ? "Đã đồng bộ bài viết"
+        : "Đã kiểm tra bài viết";
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[#1A0512]">
-          {finished ? "Đã tạo đơn từ bài viết" : "Đang tạo đơn từ bài viết…"}
+          {heading}
         </h1>
       </div>
 
@@ -126,10 +141,24 @@ export function ProcessStep({ posts, runImport, onFinish }: ProcessStepProps) {
                 >
                   {row.stage === "DONE" && row.result ? (
                     <>
-                      <b className="text-[#1A0512]">{row.result.orders} đơn</b> từ{" "}
-                      {row.result.newComments} bình luận
-                      {row.result.duplicates > 0 && (
-                        <> · {row.result.duplicates} bình luận đã có đơn từ trước</>
+                      {row.result.orders > 0 ? (
+                        <>
+                          <b className="text-[#1A0512]">+{row.result.orders} đơn mới</b> từ{" "}
+                          {row.result.newComments} bình luận
+                          {row.result.duplicates > 0 && (
+                            <> · {row.result.duplicates} đơn đã có sẵn</>
+                          )}
+                        </>
+                      ) : row.result.duplicates > 0 ? (
+                        <>
+                          <b className="text-[#1A0512]">Đã có sẵn {row.result.duplicates} đơn</b> từ{" "}
+                          {row.result.newComments} bình luận (không tạo trùng)
+                        </>
+                      ) : (
+                        <>
+                          <b className="text-[#1A0512]">Chưa thấy bình luận đặt món</b> trong{" "}
+                          {row.result.newComments} bình luận mới
+                        </>
                       )}
                       {row.result.lowConfidence > 0 && (
                         <span className="text-amber-700"> · {row.result.lowConfidence} cần kiểm tra</span>
@@ -137,6 +166,8 @@ export function ProcessStep({ posts, runImport, onFinish }: ProcessStepProps) {
                       {row.result.masked > 0 && <> · đã che {row.result.masked} SĐT/phòng</>}
                       {ENGINE_TEXT[row.result.engine] && <> · {ENGINE_TEXT[row.result.engine]}</>}
                     </>
+                  ) : row.stage === "SKIPPED" ? (
+                    "Đã đồng bộ trước đó · chưa có bình luận mới"
                   ) : row.stage === "ERROR" ? (
                     row.error
                   ) : (
@@ -152,7 +183,24 @@ export function ProcessStep({ posts, runImport, onFinish }: ProcessStepProps) {
       {finished && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#10B981]/30 bg-emerald-50/60 px-4 py-3">
           <span className="text-sm text-[#065F46]">
-            <b>{totalOrders} đơn</b> từ {results.filter((r) => r.orders > 0).length} bài viết
+            {totalOrders > 0 ? (
+              <>
+                <b>+{totalOrders} đơn mới</b> từ {postsWithNewOrders} bài viết
+                {totalDuplicates > 0 && <> · {totalDuplicates} đơn đã có sẵn</>}
+              </>
+            ) : totalDuplicates > 0 ? (
+              <>
+                <b>{totalDuplicates} đơn đã có sẵn</b> trong bảng đơn hàng (từ {postsWithExistingOrders} bài viết · không tạo trùng)
+              </>
+            ) : totalNewComments > 0 ? (
+              <>
+                Đã kiểm tra <b>{totalNewComments} bình luận</b> · chưa phát hiện đơn đặt món mới
+              </>
+            ) : (
+              <>
+                Các bài viết đã đồng bộ từ trước · chưa có bình luận mới
+              </>
+            )}
             {totalLow > 0 && <> · {totalLow} đơn cần kiểm tra (thẻ vàng)</>}
             {totalMasked > 0 && <> · đã che {totalMasked} SĐT/phòng</>}
           </span>
