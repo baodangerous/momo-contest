@@ -42,6 +42,7 @@ interface OrderInputCardProps {
   open: boolean;
   onClose: () => void;
   isParsing: boolean;
+  isLiveMode?: boolean;
   onSubmit: (req: ParseRequest) => void;
   onLoadDataset: (preset: DatasetPreset, label: string) => void;
   extensionVersion?: string | null;
@@ -65,6 +66,7 @@ export function OrderInputCard({
   open,
   onClose,
   isParsing,
+  isLiveMode = false,
   onSubmit,
   onLoadDataset,
 }: OrderInputCardProps) {
@@ -168,6 +170,7 @@ export function OrderInputCard({
         <h3 className="text-base font-extrabold text-[#1A0512]">Thêm đơn mới</h3>
 
         <div className="flex shrink-0 items-center gap-1.5">
+        {!isLiveMode && (
         <div className="relative" ref={menuRef}>
           <Button
             variant="outline"
@@ -243,6 +246,7 @@ export function OrderInputCard({
             </div>
           )}
         </div>
+        )}
         <button
           type="button"
           onClick={onClose}

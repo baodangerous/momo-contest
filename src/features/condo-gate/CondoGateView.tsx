@@ -834,6 +834,7 @@ export function CondoGateView({
         open={inputOpen}
         onClose={closeInput}
         isParsing={isParsing}
+        isLiveMode={isLiveMode}
         onSubmit={runParse}
         onLoadDataset={handleLoadDataset}
         extensionVersion={extensionVersion}
@@ -1042,6 +1043,7 @@ export function CondoGateView({
               key={order.id}
               order={order}
               customerFlag={flagFor(order)}
+              isLiveMode={isLiveMode}
               isSimulating={simulatingId === order.id}
               isCollectingCash={collectingId === order.id}
               isBusy={busyId === order.id}

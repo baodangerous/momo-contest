@@ -35,6 +35,7 @@ import type { CustomerFlag, DeliveryTime, Order, OrderItem } from "@/types/khop"
 interface OrderCardProps {
   order: Order;
   customerFlag?: CustomerFlag;
+  isLiveMode?: boolean;
   isSimulating?: boolean;
   isCollectingCash?: boolean;
   isBusy?: boolean;
@@ -58,6 +59,7 @@ type PendingConfirm = "NONE" | "CASH" | "BOOM";
 export function OrderCard({
   order,
   customerFlag,
+  isLiveMode = false,
   isSimulating,
   isCollectingCash,
   isBusy,
@@ -401,14 +403,16 @@ export function OrderCard({
                       onOpenReminder(order);
                     }}
                   />
-                  <MenuAction
-                    icon={<Zap className="h-3.5 w-3.5 text-[#A50064]" />}
-                    label="Giả lập tiền về (demo)"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onSimulateBankTransfer(order);
-                    }}
-                  />
+                  {!isLiveMode && (
+                    <MenuAction
+                      icon={<Zap className="h-3.5 w-3.5 text-[#A50064]" />}
+                      label="Giả lập tiền về (demo)"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onSimulateBankTransfer(order);
+                      }}
+                    />
+                  )}
                   <MenuAction
                     icon={<UserX className="h-3.5 w-3.5 text-slate-600" />}
                     label="Khách bom hàng"
