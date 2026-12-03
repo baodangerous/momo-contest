@@ -85,10 +85,10 @@ export default function TermsOfServicePage() {
           <p>
             Liên hệ hỗ trợ:{" "}
             <a
-              href="mailto:nguyenlebaodang.work@gmail.com"
+              href="mailto:tinting.momo2026@gmail.com"
               className="font-bold text-[#A50064] underline"
             >
-              nguyenlebaodang.work@gmail.com
+              tinting.momo2026@gmail.com
             </a>
             .
           </p>
