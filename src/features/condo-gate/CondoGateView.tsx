@@ -23,7 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { normalizeCustomerKey } from "@/lib/core-engine";
+import { formatVND, normalizeCustomerKey } from "@/lib/core-engine";
 import { attachSourceImages } from "@/lib/image-crop";
 import { maskPIIBeforeAI, restoreOriginalComments } from "@/lib/privacy";
 import type {
@@ -106,6 +106,80 @@ type StatusFilter =
 const isPaidStatus = (o: Order) =>
   o.status === "PAID" || o.status === "OVERPAID" || o.status === "DELIVERED";
 
+interface OrderRowBadge {
+  label: string;
+  bg: string;
+  fg: string;
+  action: string;
+  hot: boolean;
+}
+
+function getOrderRowStyle(o: Order): OrderRowBadge {
+  switch (o.status) {
+    case "PENDING":
+      return { label: "Chưa trả", bg: "#FFE4E6", fg: "#BE123C", action: "Gửi QR", hot: true };
+    case "PARTIAL": {
+      const diff = Math.max(0, o.totalAmount - o.paidAmount);
+      const short = diff >= 1000 ? `${Math.round(diff / 1000)}k` : `${diff}đ`;
+      return { label: `Thiếu ${short}`, bg: "#FEF3C7", fg: "#92400E", action: "Nhắc", hot: true };
+    }
+    case "OVERPAID": {
+      const extra = Math.max(0, o.paidAmount - o.totalAmount);
+      const short = extra >= 1000 ? `${Math.round(extra / 1000)}k` : `${extra}đ`;
+      return { label: `Dư ${short}`, bg: "#DBEAFE", fg: "#1D4ED8", action: "Xem", hot: false };
+    }
+    case "ESCROW_HELD":
+      return { label: "Giữ tiền", bg: "#EDE9FE", fg: "#6D28D9", action: "Xem", hot: false };
+    case "DELIVERED":
+      return { label: "Đã giao", bg: "#F1F5F9", fg: "#334155", action: "Xem", hot: false };
+    case "BOOMED":
+      return { label: "Đã bom", bg: "#E2E8F0", fg: "#334155", action: "Xem", hot: false };
+    case "PAID":
+    default:
+      return { label: "Đã trả", bg: "#D1FAE5", fg: "#047857", action: "Giao", hot: false };
+  }
+}
+
+function getInitial(name: string | undefined | null): string {
+  const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
+  const last = parts[parts.length - 1] ?? "?";
+  return last[0]?.toUpperCase() ?? "?";
+}
+
+/** 5 tông pastel dịu xen kẽ cho từng điểm giao (Hồng phấn · Tím oải hương · Xanh trời · Vàng kem · Xanh bạc hà) */
+const ZONE_PASTEL_THEMES = [
+  {
+    bg: "linear-gradient(135deg, #FFF7FA 0%, #FCE7F1 100%)",
+    border: "#F6D4E5",
+    iconColor: "#C2185B",
+    subColor: "#7A4A60",
+  },
+  {
+    bg: "linear-gradient(135deg, #F8F5FF 0%, #ECE6FF 100%)",
+    border: "#DCD2FB",
+    iconColor: "#7C3AED",
+    subColor: "#5B4A82",
+  },
+  {
+    bg: "linear-gradient(135deg, #F4F9FF 0%, #E4F0FF 100%)",
+    border: "#CDE2FC",
+    iconColor: "#2563EB",
+    subColor: "#425B84",
+  },
+  {
+    bg: "linear-gradient(135deg, #FFFBF2 0%, #FEF0D4 100%)",
+    border: "#F8DFB0",
+    iconColor: "#D97706",
+    subColor: "#7C5B2B",
+  },
+  {
+    bg: "linear-gradient(135deg, #F3FBF7 0%, #E0F6EA 100%)",
+    border: "#C3ECD6",
+    iconColor: "#059669",
+    subColor: "#3D6656",
+  },
+] as const;
+
 export function CondoGateView({
   orders,
   unmatchedTransactions,
@@ -145,7 +219,9 @@ export function CondoGateView({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [zoneFilter, setZoneFilter] = useState<string>("ALL");
-  const [listOpen, setListOpen] = useState(true);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"GROUPED" | "CARDS">("GROUPED");
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [dishFilter, setDishFilter] = useState("ALL");
   const [timeFilter, setTimeFilter] = useState("ALL");
@@ -620,67 +696,62 @@ export function CondoGateView({
     (o) => o.status === "PENDING" || o.status === "PARTIAL"
   );
 
+  // Gom đơn theo điểm giao đúng bố cục BOrders Canvas
+  const deliveryGroups = useMemo(() => {
+    const map = new Map<string, Order[]>();
+    for (const o of visibleOrders) {
+      const place = String(o.buildingOrTable ?? "").trim() || "Điểm giao khác";
+      const list = map.get(place) ?? [];
+      list.push(o);
+      map.set(place, list);
+    }
+    return Array.from(map.entries()).map(([place, groupOrders]) => {
+      const unpaidCnt = groupOrders.filter((o) => o.status === "PENDING").length;
+      const checkCnt = groupOrders.filter(
+        (o) => o.status === "PARTIAL" || o.status === "OVERPAID" || o.confidenceMin < 0.8
+      ).length;
+      const escrowCnt = groupOrders.filter((o) => o.status === "ESCROW_HELD").length;
+      const groupTimes = groupOrders
+        .map((o) => o.deliveryTime?.time)
+        .filter((t): t is string => Boolean(t))
+        .sort();
+      let summary = "Đã trả hết";
+      let summaryColor = "#047857";
+      if (unpaidCnt > 0) {
+        summary = `Còn ${unpaidCnt} đơn chưa trả`;
+        summaryColor = "#BE123C";
+      } else if (checkCnt > 0) {
+        summary = "Cần kiểm tra";
+        summaryColor = "#92400E";
+      } else if (escrowCnt > 0) {
+        summary = "Đang giữ tiền";
+        summaryColor = "#6D28D9";
+      }
+      return {
+        place,
+        time: groupTimes[0],
+        orders: groupOrders,
+        summary,
+        summaryColor,
+      };
+    });
+  }, [visibleOrders]);
+
+  const handleRowPrimaryAction = (o: Order) => {
+    if (o.status === "PENDING") {
+      setQrOrder(o);
+    } else if (o.status === "PARTIAL") {
+      setReminderOrder(o);
+    } else if (o.status === "PAID") {
+      void handleMarkDelivered(o);
+    } else {
+      setExpandedOrderId((cur) => (cur === o.id ? null : o.id));
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      {/* Tiêu đề + thao tác chính */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-extrabold tracking-tight text-[#1A0512]">Đơn hàng</h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-[#4B5563]">
-            {batchOrders.length}
-          </span>
-          {agentMeta && (
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#3B82F6]"
-              title={`AI nhận diện: ${agentMeta.profileName} · đơn vị ${agentMeta.detectedUnits.join(", ")}`}
-            >
-              <Bot className="h-3.5 w-3.5" />
-              {agentMeta.profileName}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="md"
-            icon={
-              <span className="relative">
-                <Landmark className="h-4 w-4 text-[#A50064]" />
-                <span
-                  className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
-                    bankConfig.connected ? "bg-[#10B981]" : "bg-amber-400"
-                  }`}
-                />
-              </span>
-            }
-            onClick={() => setBankModalOpen(true)}
-            title={
-              bankConfig.connected
-                ? bankConfig.provider === "MOMO"
-                  ? `Đã nối Ví MoMo (${bankConfig.accountNo})`
-                  : `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})`
-                : "Liên kết Ví MoMo hoặc Ngân hàng"
-            }
-          >
-            {bankConfig.connected
-              ? bankConfig.provider === "MOMO"
-                ? "Ví MoMo"
-                : bankConfig.provider
-              : "Nối MoMo / NH"}
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            loading={isParsing}
-            icon={<Plus className="h-4 w-4" />}
-            onClick={() => setInputOpen(true)}
-          >
-            Thêm đơn
-          </Button>
-        </div>
-      </div>
-
+    <div className="space-y-5">
+      {/* 1. Thẻ tóm tắt hôm nay (hồng phớt sáng duy nhất) + danh sách cần nấu thu gọn */}
       {batchOrders.length > 0 && (
         <KitchenSummaryCard
           orders={batchOrders}
@@ -735,20 +806,31 @@ export function CondoGateView({
 
       {/* Trạng thái trống tinh gọn cho tài khoản mới */}
       {isLiveMode && orders.length === 0 && (
-        <div className="rounded-3xl border border-pink-100/90 bg-white px-6 py-12 text-center shadow-[0_8px_30px_-14px_rgba(165,0,100,0.12)] space-y-3.5">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A50064] to-[#E1147B] text-white shadow-sm">
-            <Sparkles className="h-5 w-5" />
+        <div className="rounded-3xl border border-pink-100/90 bg-white px-6 py-12 text-center shadow-[0_8px_30px_-14px_rgba(165,0,100,0.12)] space-y-4">
+          <div className="relative mx-auto w-fit">
+            <div className="h-20 w-20 overflow-hidden rounded-full border-4 border-pink-50 shadow-[0_12px_28px_-12px_rgba(165,0,100,0.28)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/food-comtam.jpg"
+                alt="Minh hoạ món ăn Tin Ting"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#A50064] text-white shadow-sm">
+              <Sparkles className="h-3.5 w-3.5" />
+            </span>
           </div>
-          <div className="text-lg font-extrabold tracking-tight text-[#1A0512]">
-            Chưa có đơn hàng
+          <div className="text-lg font-extrabold tracking-tight text-[#1F0A16]">
+            Chưa có đơn hàng hôm nay
           </div>
-          <p className="mx-auto max-w-sm text-xs text-[#6B7280]">
-            Dán bình luận khách hoặc liên kết Ví MoMo để bắt đầu nhận đơn.
+          <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#5B4352]">
+            Dán bình luận khách hoặc liên kết Ví MoMo để bắt đầu gom đơn theo tòa và tự khớp tiền về.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5 pt-1">
             <Button
               size="md"
               variant="primary"
+              className="!rounded-full"
               icon={<Plus className="h-4 w-4" />}
               onClick={() => setInputOpen(true)}
             >
@@ -758,6 +840,7 @@ export function CondoGateView({
               <Button
                 size="md"
                 variant="outline"
+                className="!rounded-full"
                 icon={<Landmark className="h-4 w-4 text-[#A50064]" />}
                 onClick={() => setBankModalOpen(true)}
               >
@@ -765,7 +848,7 @@ export function CondoGateView({
               </Button>
             )}
             {onImportFromFacebook && (
-              <Button size="md" variant="outline" onClick={onImportFromFacebook}>
+              <Button size="md" variant="outline" className="!rounded-full" onClick={onImportFromFacebook}>
                 {hasLiveFanpage ? "Chọn bài Fanpage" : "Nối Fanpage"}
               </Button>
             )}
@@ -773,20 +856,20 @@ export function CondoGateView({
         </div>
       )}
 
-      {/* Thử nghiệm khi chưa nối ngân hàng thật (chỉ hiện ở Chế độ Demo) */}
+      {/* Cụm mô phỏng Demo: tách màu tím nhạt riêng biệt hẳn khỏi phần vận hành thật */}
       {!isLiveMode && !bankConfig.connected && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950">
-            <FlaskConical className="h-3 w-3" /> Demo
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF]/90 px-4 py-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE9FE] px-2.5 py-1 text-[11px] font-extrabold text-[#6D28D9]">
+            <FlaskConical className="h-3.5 w-3.5" /> Mô phỏng Demo
           </span>
           {counts.pending > 0 && (
             <button
               type="button"
               disabled={isStorming}
               onClick={handleRunWebhookStorm}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-amber-950 shadow-2xs hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-white px-3 py-1 font-bold text-[#4C1D95] transition hover:bg-[#EDE9FE] disabled:opacity-50 cursor-pointer"
             >
-              <Zap className="h-3.5 w-3.5 text-[#A50064]" />
+              <Zap className="h-3.5 w-3.5 text-[#7C3AED]" />
               Giả lập tiền về
             </button>
           )}
@@ -794,9 +877,9 @@ export function CondoGateView({
             type="button"
             disabled={isStorming}
             onClick={handleSimulateUnmatched}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-amber-950 shadow-2xs hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-white px-3 py-1 font-bold text-[#4C1D95] transition hover:bg-[#EDE9FE] disabled:opacity-50 cursor-pointer"
           >
-            <ShuffleIcon className="h-3.5 w-3.5 text-amber-700" />
+            <ShuffleIcon className="h-3.5 w-3.5 text-[#7C3AED]" />
             CK sai nội dung
           </button>
           {onResetDemo && (
@@ -804,21 +887,21 @@ export function CondoGateView({
               type="button"
               disabled={isStorming}
               onClick={async () => {
-                if (!window.confirm("Xóa các đơn đã thêm và quay về dữ liệu demo ban đầu?")) return;
+                if (!window.confirm("Xóa các đơn đã thêm và quay về dữ liệu mẫu ban đầu?")) return;
                 setIsStorming(true);
                 try {
                   await onResetDemo();
                   setStatusFilter("ALL");
                   setZoneFilter("ALL");
-                  showToast("Đã làm mới dữ liệu demo");
+                  showToast("Đã làm mới dữ liệu mẫu");
                 } finally {
                   setIsStorming(false);
                 }
               }}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold text-[#6D28D9] transition hover:bg-[#EDE9FE] disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Làm mới demo
+              Làm mới dữ liệu
             </button>
           )}
         </div>
@@ -844,226 +927,494 @@ export function CondoGateView({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#1A0512] px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
+          className="animate-pill-slide-up fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-pink-100 bg-white px-4 py-2.5 text-xs font-bold text-[#1F0A16] shadow-[0_14px_32px_-10px_rgba(31,10,22,0.18)] md:bottom-6"
         >
-          ✓ {toast}
+          <span className="mr-1.5 text-[#059669]">✓</span>
+          {toast}
         </div>
       )}
 
-      {/* Danh sách đơn: chỉ hiện khi có đơn, đang phân tích, hoặc ở chế độ Demo */}
+      {/* 2. Toàn bộ cụm "Đơn theo điểm giao" (tiêu đề + bộ lọc + các sảnh) gom trong 1 box lớn màu trắng */}
       {(!isLiveMode || orders.length > 0 || isParsing) && (
-      <>
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <button
-          type="button"
-          onClick={() => setListOpen((v) => !v)}
-          aria-expanded={listOpen}
-          aria-controls="order-list"
-          className="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-base font-extrabold text-[#1A0512] hover:text-[#A50064] cursor-pointer"
+        <section
+          id="order-list"
+          className="overflow-hidden rounded-3xl border border-[#F1E4EB] bg-white shadow-[0_1px_2px_rgba(31,10,22,0.04),0_14px_36px_-22px_rgba(165,0,100,0.18)]"
         >
-          <ChevronDown className={`h-5 w-5 transition-transform ${listOpen ? "" : "-rotate-90"}`} />
-          Danh sách đơn
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-[#4B5563]">
-            {visibleOrders.length}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setListOpen((v) => !v)}
-          className="rounded-lg px-2.5 py-1 text-xs font-bold text-[#A50064] hover:bg-pink-50 cursor-pointer"
-        >
-          {listOpen ? "Thu gọn" : "Mở danh sách"}
-        </button>
-      </div>
-
-      {listOpen && (
-      <div id="order-list" className="space-y-4">
-      {/* Đợt đơn + bộ lọc */}
-      <div className="rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2.5">
-          <Layers className="h-4 w-4 shrink-0 text-[#A50064]" aria-label="Đợt đơn" />
-          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
-            <BatchPill
-              active={activeBatchId === ALL_BATCHES}
-              icon={null}
-              label="Tất cả"
-              count={orders.length}
-              onClick={() => onSelectBatch(ALL_BATCHES)}
-            />
-            {batches.map((b) => (
-              <BatchPill
-                key={b.id}
-                active={activeBatchId === b.id}
-                icon={BATCH_ICON[b.kind]}
-                label={b.label}
-                count={b.count}
-                onClick={() => onSelectBatch(b.id)}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc trạng thái">
-            {primaryPills
-              .filter((p) => p.id === "ALL" || p.count > 0)
-              .map((p) => {
-                const active = statusFilter === p.id;
-                const dot =
-                  p.tone === "red"
-                    ? "bg-[#EF4444]"
-                    : p.tone === "rose"
-                      ? "bg-rose-400"
-                      : p.tone === "amber"
-                      ? "bg-amber-400"
-                      : p.tone === "slate"
-                        ? "bg-slate-500"
-                        : p.id === "PAID"
-                          ? "bg-[#10B981]"
-                          : "";
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setStatusFilter(p.id)}
-                    aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
-                      active
-                        ? "bg-[#1A0512] text-white"
-                        : "text-[#4B5563] hover:bg-slate-100"
-                    }`}
+            {/* Tầng 1: Tiêu đề + Tìm kiếm + Hành động chính */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-[18px] font-extrabold tracking-[-0.02em] text-[#1F0A16]">
+                  Đơn theo điểm giao
+                </h1>
+                {agentMeta && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#3B82F6]"
+                    title={`AI nhận diện: ${agentMeta.profileName} · đơn vị ${agentMeta.detectedUnits.join(", ")}`}
                   >
-                    {dot && <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
-                    {p.label}
-                    <span className={active ? "text-white/70" : "text-[#9CA3AF]"}>{p.count}</span>
-                  </button>
+                    <Bot className="h-3.5 w-3.5" />
+                    {agentMeta.profileName}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex h-10 w-full min-w-[200px] items-center gap-2 rounded-full border border-[#EADBE3] bg-[#FBF7F9] px-3.5 text-[#5B4352] transition focus-within:border-[#A50064] focus-within:bg-white sm:w-[230px]">
+                  <Search className="h-4 w-4 shrink-0" />
+                  <input
+                    id="tinting-order-search"
+                    name="orderSearch"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Tìm khách, mã đơn…"
+                    aria-label="Tìm đơn"
+                    className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#1F0A16] outline-none placeholder:text-[#8E7583]"
+                  />
+                </label>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="!h-10 !px-4"
+                  icon={
+                    <span className="relative">
+                      <Landmark className="h-4 w-4 text-[#A50064]" />
+                      <span
+                        className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                          bankConfig.connected ? "bg-[#059669]" : "bg-amber-400"
+                        }`}
+                      />
+                    </span>
+                  }
+                  onClick={() => setBankModalOpen(true)}
+                  title={
+                    bankConfig.connected
+                      ? bankConfig.provider === "MOMO"
+                        ? `Đã nối Ví MoMo (${bankConfig.accountNo})`
+                        : `Đã nối ${bankConfig.provider} (${bankConfig.bankCode})`
+                      : "Liên kết Ví MoMo hoặc Ngân hàng"
+                  }
+                >
+                  {bankConfig.connected
+                    ? bankConfig.provider === "MOMO"
+                      ? "Ví MoMo"
+                      : bankConfig.provider
+                    : "Nối MoMo"}
+                </Button>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="!h-10 !px-4.5"
+                  loading={isParsing}
+                  icon={<Plus className="h-4 w-4" />}
+                  onClick={() => setInputOpen(true)}
+                >
+                  Thêm đơn
+                </Button>
+              </div>
+            </div>
+
+            {/* Tầng 2 (nền #FBF7F9 dịu): Toàn bộ Bộ lọc trạng thái + Lọc nâng cao + Đổi chế độ xem */}
+            <div className="space-y-2.5 border-t border-[#F4E6EE] bg-[#FBF7F9]/85 px-4 py-2.5 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Bộ lọc trạng thái */}
+                <div
+                  className="flex flex-wrap items-center gap-1 rounded-full bg-[#F2E6EC]/90 p-1"
+                  role="group"
+                  aria-label="Lọc trạng thái"
+                >
+                  {primaryPills
+                    .filter((p) => p.id === "ALL" || p.count > 0)
+                    .map((p) => {
+                      const active = statusFilter === p.id;
+                      const countColor =
+                        p.id === "PENDING"
+                          ? "#BE123C"
+                          : p.id === "PARTIAL" || p.id === "LOW_CONF"
+                            ? "#92400E"
+                            : p.id === "PAID"
+                              ? "#047857"
+                              : "#5B4352";
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setStatusFilter(p.id)}
+                          aria-pressed={active}
+                          className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? "bg-white text-[#A50064] shadow-[0_1px_3px_rgba(31,10,22,0.12)]"
+                              : "text-[#5B4352] hover:text-[#1F0A16]"
+                          }`}
+                        >
+                          <span>{p.id === "ALL" ? "Tất cả" : p.label}</span>
+                          <span
+                            className="font-bold"
+                            style={{ color: active ? "#A50064" : countColor }}
+                          >
+                            {p.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+
+                {/* Cụm lọc thêm & đổi kiểu xem gom gọn bên phải */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(dishes.length > 1 || zones.length > 1 || times.length > 0 || batches.length > 1) && (
+                    <button
+                      type="button"
+                      onClick={() => setFiltersExpanded((v) => !v)}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition cursor-pointer ${
+                        filtersExpanded || hasExtraFilter
+                          ? "border-pink-200 bg-[#FDF2F8] text-[#A50064]"
+                          : "border-[#EADBE3] bg-white text-[#5B4352] hover:bg-[#FDF2F8] hover:text-[#A50064]"
+                      }`}
+                    >
+                      Lọc thêm
+                      {hasExtraFilter && <span className="h-1.5 w-1.5 rounded-full bg-[#A50064]" />}
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          filtersExpanded || hasExtraFilter ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  <div className="inline-flex h-8 items-center rounded-full bg-[#F2E6EC]/90 p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("GROUPED")}
+                      className={`h-7 rounded-full px-3 transition cursor-pointer ${
+                        viewMode === "GROUPED"
+                          ? "bg-white text-[#A50064] shadow-2xs"
+                          : "text-[#5B4352]"
+                      }`}
+                    >
+                      Theo điểm giao
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("CARDS")}
+                      className={`h-7 rounded-full px-3 transition cursor-pointer ${
+                        viewMode === "CARDS"
+                          ? "bg-white text-[#A50064] shadow-2xs"
+                          : "text-[#5B4352]"
+                      }`}
+                    >
+                      Thẻ chi tiết
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bộ lọc mở rộng (Đợt đơn, Món, Điểm giao, Giờ giao) */}
+              {(filtersExpanded || hasExtraFilter) && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#EFE1E9] pt-2.5">
+                  {batches.length > 1 && (
+                    <div className="flex items-center gap-1.5 pr-1">
+                      <Layers className="h-3.5 w-3.5 shrink-0 text-[#A50064]" aria-label="Đợt đơn" />
+                      <BatchPill
+                        active={activeBatchId === ALL_BATCHES}
+                        icon={null}
+                        label="Tất cả đợt"
+                        count={orders.length}
+                        onClick={() => onSelectBatch(ALL_BATCHES)}
+                      />
+                      {batches.map((b) => (
+                        <BatchPill
+                          key={b.id}
+                          active={activeBatchId === b.id}
+                          icon={BATCH_ICON[b.kind]}
+                          label={b.label}
+                          count={b.count}
+                          onClick={() => onSelectBatch(b.id)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {dishes.length > 1 && (
+                    <FilterSelect
+                      value={dishFilter}
+                      onChange={setDishFilter}
+                      label="Lọc theo món"
+                      icon={<Sparkles className="h-3.5 w-3.5" />}
+                      options={[
+                        { value: "ALL", label: "Mọi món" },
+                        ...dishes.map((d) => ({ value: d, label: d })),
+                      ]}
+                    />
+                  )}
+                  {zones.length > 1 && (
+                    <FilterSelect
+                      value={zoneFilter}
+                      onChange={setZoneFilter}
+                      label="Lọc theo điểm giao"
+                      icon={<MapPin className="h-3.5 w-3.5" />}
+                      options={[
+                        { value: "ALL", label: "Mọi điểm giao" },
+                        ...zones.map((z) => ({ value: z, label: z })),
+                      ]}
+                    />
+                  )}
+                  {times.length > 0 && (
+                    <FilterSelect
+                      value={timeFilter}
+                      onChange={setTimeFilter}
+                      label="Lọc theo giờ giao"
+                      icon={<Clock className="h-3.5 w-3.5" />}
+                      options={[
+                        { value: "ALL", label: "Mọi giờ giao" },
+                        ...times.map((t) => ({ value: t, label: t })),
+                        { value: NO_TIME, label: "Chưa có giờ" },
+                      ]}
+                    />
+                  )}
+                  {times.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSortByTime((v) => !v)}
+                      aria-pressed={sortByTime}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                        sortByTime
+                          ? "bg-[#A50064] text-white"
+                          : "border border-[#EADBE3] bg-white text-[#5B4352] hover:bg-[#FDF2F8]"
+                      }`}
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                      Giao sớm trước
+                    </button>
+                  )}
+                  {hasExtraFilter && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-[#A50064] hover:bg-[#FDF2F8] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Xóa lọc
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+          {/* Phần thân chứa danh sách đơn bên trong cùng box lớn màu trắng */}
+          <div className="border-t border-[#F4E6EE] bg-white p-4 sm:p-5">
+          {isParsing ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-2xl border border-[#5CA9FB]/40 bg-blue-50 px-4 py-2.5 text-xs font-bold text-[#3B82F6]">
+                <span className="animate-twinkle text-sm">✦</span>
+                AI đang đọc bình luận, tạo đơn…
+              </div>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {[1, 2].map((k) => (
+                  <div
+                    key={k}
+                    className="h-56 rounded-3xl animate-shimmer border border-[#F1E4EB]"
+                  />
+                ))}
+              </div>
+            </div>
+          ) : visibleOrders.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#EADBE3] bg-[#FBF7F9]/60 px-6 py-12 text-center">
+              <span className="text-base font-bold text-[#1F0A16]">
+                {batchOrders.length === 0
+                  ? activeBatch
+                    ? "Đợt này chưa có đơn"
+                    : "Không có đơn nào ở mục này"
+                  : "Không có đơn khớp bộ lọc"}
+              </span>
+              <span className="text-sm text-[#5B4352]">
+                Chọn &ldquo;Tất cả&rdquo; để xem lại toàn bộ đơn hôm nay.
+              </span>
+              {(statusFilter !== "ALL" || hasExtraFilter) && (
+                <Button size="sm" variant="outline" className="mt-2" onClick={clearFilters}>
+                  Xem tất cả đơn
+                </Button>
+              )}
+            </div>
+          ) : viewMode === "GROUPED" ? (
+            /* Danh sách dọc: Cột trái là điểm giao xen kẽ 5 màu pastel dịu, cột phải là danh sách người mua */
+            <div className="space-y-3.5">
+              {deliveryGroups.map((group, groupIdx) => {
+                const theme = ZONE_PASTEL_THEMES[groupIdx % ZONE_PASTEL_THEMES.length];
+                return (
+                <section
+                  key={group.place}
+                  className="grid grid-cols-1 overflow-hidden rounded-3xl border bg-white shadow-[0_2px_12px_-6px_rgba(31,10,22,0.08)] md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[248px_minmax(0,1fr)]"
+                  style={{ borderColor: theme.border }}
+                >
+                  {/* Cột trái: Điểm giao / Sảnh căn giữa, phối màu pastel dịu + icon trong ô trắng */}
+                  <div
+                    className="flex flex-row items-center justify-between gap-3 border-b px-4 py-3.5 md:flex-col md:items-center md:justify-center md:gap-2.5 md:border-b-0 md:border-r md:p-5 md:text-center"
+                    style={{ background: theme.bg, borderColor: theme.border }}
+                  >
+                    <div className="flex min-w-0 items-center gap-3 md:flex-col md:items-center md:gap-2">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_4px_12px_-4px_rgba(31,10,22,0.12)] ring-1 ring-black/5"
+                        style={{ color: theme.iconColor }}
+                      >
+                        <MapPin className="h-4.5 w-4.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="truncate text-[16px] font-extrabold leading-snug tracking-tight text-[#1F0A16]">
+                          {group.place}
+                        </h2>
+                        <span
+                          className="mt-0.5 block text-xs font-medium"
+                          style={{ color: theme.subColor }}
+                        >
+                          {group.time ? `Giao ${group.time} · ` : ""}
+                          {group.orders.length} đơn
+                        </span>
+                      </div>
+                    </div>
+
+                    <span
+                      className="shrink-0 rounded-full bg-white px-3 py-1 text-[11.5px] font-bold shadow-2xs ring-1 ring-black/5"
+                      style={{ color: group.summaryColor }}
+                    >
+                      {group.summary}
+                    </span>
+                  </div>
+
+                  {/* Cột phải: Danh sách người mua thuộc điểm giao đó */}
+                  <ul className="space-y-1.5 bg-white p-2.5 sm:p-3">
+                    {group.orders.map((order) => {
+                      const st = getOrderRowStyle(order);
+                      const isExpanded = expandedOrderId === order.id;
+                      const isLowConf = order.confidenceMin < 0.8 && order.status !== "BOOMED";
+                      const flagged = flagFor(order);
+                      const itemsSummary = (order.items ?? [])
+                        .map((i) => `${String(i.name ?? "").replace(" (?)", "")} ×${i.qty ?? 1}`)
+                        .join(", ");
+
+                      return (
+                        <li
+                          key={order.id}
+                          className="overflow-hidden rounded-2xl bg-[#FBF7F9] transition hover:bg-[#F7EEF3]/80"
+                        >
+                          <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5 sm:flex-nowrap sm:gap-3">
+                            {/* Avatar chữ cái đầu + tên khách + món */}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedOrderId((cur) => (cur === order.id ? null : order.id))
+                              }
+                              title="Bấm để xem & sửa chi tiết đơn"
+                              className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+                            >
+                              <span
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                                style={{ background: st.bg, color: st.fg }}
+                              >
+                                {getInitial(order.customerAlias)}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-x-1.5 text-[14.5px] font-semibold text-[#1F0A16]">
+                                  <span className="truncate">{order.customerAlias}</span>
+                                  <span className="text-[13px] font-medium text-[#5B4352]">
+                                    · {formatVND(order.totalAmount)}
+                                  </span>
+                                  {isLowConf && (
+                                    <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.2 text-[10px] font-bold text-[#92400E]">
+                                      Cần chọn
+                                    </span>
+                                  )}
+                                  {flagged && (
+                                    <span className="rounded-full bg-[#FFE4E6] px-1.5 py-0.2 text-[10px] font-bold text-[#BE123C]">
+                                      Bom {flagged.boomCount}×
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="truncate text-[13px] text-[#5B4352]">
+                                  {itemsSummary}
+                                </div>
+                              </div>
+                            </button>
+
+                            {/* Trạng thái + nút hành động chính kích thước đều nhau */}
+                            <div className="ml-auto flex shrink-0 items-center gap-2">
+                              <span
+                                className="inline-flex h-7 min-w-[78px] items-center justify-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold"
+                                style={{ background: st.bg, color: st.fg }}
+                              >
+                                {st.label}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={busyId === order.id}
+                                onClick={() => handleRowPrimaryAction(order)}
+                                className={`inline-flex h-9 w-[88px] items-center justify-center whitespace-nowrap rounded-full text-[13px] font-bold transition cursor-pointer disabled:opacity-55 ${
+                                  st.hot
+                                    ? "bg-[#A50064] text-white hover:bg-[#8A0054]"
+                                    : "border border-[#EADBE3] bg-white text-[#1F0A16] hover:border-pink-200 hover:bg-[#FDF2F8] hover:text-[#A50064]"
+                                }`}
+                              >
+                                {st.action}
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Bấm vào dòng đơn để mở rộng thẻ chi tiết đầy đủ (sửa món, tiền mặt, bom hàng...) */}
+                          {isExpanded && (
+                            <div className="border-t border-[#EFE1E9] bg-white p-2.5">
+                              <OrderCard
+                                order={order}
+                                customerFlag={flagged}
+                                isLiveMode={isLiveMode}
+                                isSimulating={simulatingId === order.id}
+                                isCollectingCash={collectingId === order.id}
+                                isBusy={busyId === order.id}
+                                onSimulateBankTransfer={handleSimulateBankTransfer}
+                                onOpenReminder={setReminderOrder}
+                                onSendQR={setQrOrder}
+                                onCollectCash={handleCollectCash}
+                                onMarkBoom={handleMarkBoom}
+                                onMarkDelivered={handleMarkDelivered}
+                                onUpdateFlagNote={handleUpdateFlagNote}
+                                onUpdateItem={handleUpdateItem}
+                                onUpdateDeliveryTime={handleUpdateDeliveryTime}
+                              />
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
                 );
               })}
+            </div>
+          ) : (
+            /* Chế độ xem toàn bộ thẻ chi tiết */
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+              {visibleOrders.map((order) => (
+                <OrderCard
+                  key={order.id}
+                  order={order}
+                  customerFlag={flagFor(order)}
+                  isLiveMode={isLiveMode}
+                  isSimulating={simulatingId === order.id}
+                  isCollectingCash={collectingId === order.id}
+                  isBusy={busyId === order.id}
+                  onSimulateBankTransfer={handleSimulateBankTransfer}
+                  onOpenReminder={setReminderOrder}
+                  onSendQR={setQrOrder}
+                  onCollectCash={handleCollectCash}
+                  onMarkBoom={handleMarkBoom}
+                  onMarkDelivered={handleMarkDelivered}
+                  onUpdateFlagNote={handleUpdateFlagNote}
+                  onUpdateItem={handleUpdateItem}
+                  onUpdateDeliveryTime={handleUpdateDeliveryTime}
+                />
+              ))}
+            </div>
+          )}
           </div>
-        </div>
-        {(batchOrders.length >= 4 || hasExtraFilter) && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-3 py-2.5">
-          <label className="relative flex min-w-[180px] flex-1 items-center">
-            <Search className="pointer-events-none absolute left-2.5 h-4 w-4 text-[#9CA3AF]" />
-            <input
-              id="tinting-order-search"
-              name="orderSearch"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm tên khách, mã đơn, món…"
-              aria-label="Tìm đơn"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-sm text-[#1A0512] outline-none placeholder:text-[#9CA3AF] focus:border-[#A50064] focus:bg-white"
-            />
-          </label>
-          {dishes.length > 1 && (
-            <FilterSelect
-              value={dishFilter}
-              onChange={setDishFilter}
-              label="Lọc theo món"
-              icon={<Sparkles className="h-3.5 w-3.5" />}
-              options={[{ value: "ALL", label: "Mọi món" }, ...dishes.map((d) => ({ value: d, label: d }))]}
-            />
-          )}
-          {zones.length > 1 && (
-            <FilterSelect
-              value={zoneFilter}
-              onChange={setZoneFilter}
-              label="Lọc theo điểm giao"
-              icon={<MapPin className="h-3.5 w-3.5" />}
-              options={[{ value: "ALL", label: "Mọi điểm giao" }, ...zones.map((z) => ({ value: z, label: z }))]}
-            />
-          )}
-          {times.length > 0 && (
-            <FilterSelect
-              value={timeFilter}
-              onChange={setTimeFilter}
-              label="Lọc theo giờ giao"
-              icon={<Clock className="h-3.5 w-3.5" />}
-              options={[
-                { value: "ALL", label: "Mọi giờ giao" },
-                ...times.map((t) => ({ value: t, label: t })),
-                { value: NO_TIME, label: "Chưa có giờ" },
-              ]}
-            />
-          )}
-          {times.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSortByTime((v) => !v)}
-              aria-pressed={sortByTime}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-                sortByTime ? "bg-[#1A0512] text-white" : "border border-slate-200 text-[#4B5563] hover:bg-slate-100"
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              Giao sớm trước
-            </button>
-          )}
-          {hasExtraFilter && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-[#A50064] hover:bg-pink-50 cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-              Xóa lọc
-            </button>
-          )}
-        </div>
-        )}
-      </div>
-
-      {isParsing ? (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 rounded-xl border border-[#5CA9FB]/40 bg-blue-50 px-3.5 py-2 text-xs font-bold text-[#3B82F6]">
-            <span className="animate-twinkle text-sm">✦</span>
-            AI đang đọc comment, tạo đơn…
-          </div>
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-            {[1, 2, 3].map((k) => (
-              <div
-                key={k}
-                className="h-40 rounded-2xl animate-shimmer border border-slate-200/60"
-              />
-            ))}
-          </div>
-        </div>
-      ) : visibleOrders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-[#6B7280]">
-          {batchOrders.length === 0
-            ? activeBatch
-              ? "Đợt này chưa có đơn"
-              : "Chưa có đơn"
-            : "Không có đơn khớp bộ lọc"}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-          {visibleOrders.map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              customerFlag={flagFor(order)}
-              isLiveMode={isLiveMode}
-              isSimulating={simulatingId === order.id}
-              isCollectingCash={collectingId === order.id}
-              isBusy={busyId === order.id}
-              onSimulateBankTransfer={handleSimulateBankTransfer}
-              onOpenReminder={setReminderOrder}
-              onSendQR={setQrOrder}
-              onCollectCash={handleCollectCash}
-              onMarkBoom={handleMarkBoom}
-              onMarkDelivered={handleMarkDelivered}
-              onUpdateFlagNote={handleUpdateFlagNote}
-              onUpdateItem={handleUpdateItem}
-              onUpdateDeliveryTime={handleUpdateDeliveryTime}
-            />
-          ))}
-        </div>
-      )}
-
-      </div>
-      )}
-      </>
+        </section>
       )}
 
       <ReminderModal

@@ -12,6 +12,10 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import {
+  PaymentToastPill,
+  type PaymentNotification,
+} from "@/components/ui/PaymentToastPill";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { TinTingLogo } from "@/components/ui/TinTingLogo";
 import { INITIAL_DEMO_CONDO_ORDERS } from "@/lib/demo-data";
@@ -175,7 +179,27 @@ export default function TinTingAppPage() {
     firstTime: false,
   });
   const [openPasteSignal, setOpenPasteSignal] = useState(0);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [paymentNotifications, setPaymentNotifications] = useState<PaymentNotification[]>([]);
+  const condoOrdersRef = useRef<Order[]>([]);
+  const pushPaymentNotification = useCallback(
+    (customerName: string, amount: number, orderCode?: string) => {
+      if (amount <= 0) return;
+      const id = `pay-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setPaymentNotifications((prev) => [
+        ...prev.slice(-2),
+        { id, customerName, amount, orderCode },
+      ]);
+      window.setTimeout(() => {
+        setPaymentNotifications((prev) => prev.filter((item) => item.id !== id));
+      }, 5000);
+    },
+    []
+  );
+  const dismissPaymentNotification = useCallback((id: string) => {
+    setPaymentNotifications((prev) => prev.filter((item) => item.id !== id));
+  }, []);
   const [liveSyncWarning, setLiveSyncWarning] = useState<{
     warning: string;
     missingPermissions: string[];
@@ -195,6 +219,10 @@ export default function TinTingAppPage() {
       ? `shop-${session.momoUser.shopId || "local"}`
       : "demo";
   const apiMode = isLiveMode ? "live" : "demo";
+
+  useEffect(() => {
+    condoOrdersRef.current = condoOrders;
+  }, [condoOrders]);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -566,9 +594,19 @@ export default function TinTingAppPage() {
         { event: "UPDATE", schema: "public", table: "orders" },
         (payload) => {
           const row = payload.new as Record<string, unknown>;
+          const orderCode = String(row.order_code ?? "");
+          const existing = condoOrdersRef.current.find((o) => o.orderCode === orderCode);
+          const nextPaid = Number(row.paid_amount ?? existing?.paidAmount ?? 0);
+          if (existing && nextPaid > existing.paidAmount) {
+            pushPaymentNotification(
+              existing.customerAlias,
+              nextPaid - existing.paidAmount,
+              existing.orderCode
+            );
+          }
           setCondoOrders((prev) =>
             prev.map((o) =>
-              o.orderCode === row.order_code
+              o.orderCode === orderCode
                 ? {
                     ...o,
                     status: row.status as Order["status"],
@@ -629,6 +667,16 @@ export default function TinTingAppPage() {
   };
 
   const handleOrderUpdated = (updated: Order) => {
+    const existing = condoOrdersRef.current.find(
+      (o) => o.id === updated.id || o.orderCode === updated.orderCode
+    );
+    if (existing && updated.paidAmount > existing.paidAmount) {
+      pushPaymentNotification(
+        updated.customerAlias || existing.customerAlias,
+        updated.paidAmount - existing.paidAmount,
+        updated.orderCode
+      );
+    }
     const mergeLocal = (local: Order): Order =>
       updated.status === "DELIVERED"
         ? { ...updated, delivery: undefined, sourceImage: undefined }
@@ -1473,12 +1521,32 @@ export default function TinTingAppPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="relative min-h-screen flex flex-col">
+      {/* Nền ảnh Cầu Ba Son làm mờ dịu kiểu khí quyển đồng bộ với màn Đăng nhập */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden select-none"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/login-bg.jpg"
+          alt=""
+          className="h-full w-full scale-110 object-cover opacity-50 blur-[22px] brightness-105 saturate-[1.12]"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(155deg, rgba(255,245,250,0.66) 0%, rgba(255,250,248,0.62) 48%, rgba(255,255,255,0.80) 100%)",
+          }}
+        />
+      </div>
+
       <ScrollProgress />
 
       {/* Crisp White Top Navigation Bar with Modern Segmented Pill Tabs */}
-      <nav className="sticky top-0 z-40 border-b border-slate-200/75 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
+      <nav className="sticky top-0 z-40 border-b border-[#F1E4EB] bg-white/95">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5">
           {/* Brand Logo */}
           <button
             type="button"
@@ -1489,7 +1557,7 @@ export default function TinTingAppPage() {
           </button>
 
           {/* Segmented Pill Center Tabs */}
-          <div className="hidden items-center gap-1 rounded-2xl border border-slate-200/75 bg-slate-100/80 p-1 md:flex">
+          <div className="hidden items-center gap-1 rounded-full border border-[#F1E4EB] bg-[#F6EEF2] p-1.5 md:flex">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -1497,25 +1565,25 @@ export default function TinTingAppPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold lg:px-5 transition-all cursor-pointer ${
                     active
-                      ? "bg-white text-[#A50064] shadow-xs ring-1 ring-pink-100"
-                      : "text-[#4B5563] hover:text-[#1A0512]"
+                      ? "bg-white text-[#A50064] shadow-[0_1px_3px_rgba(31,10,22,0.12)]"
+                      : "text-[#5B4352] hover:text-[#1F0A16]"
                   }`}
                 >
                   {tab.icon}
                   <span>{tab.label}</span>
                   {tab.id === "MAP" && visibleOrders.length > 0 && (
                     <span
-                      className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
-                        active ? "bg-[#A50064] text-white" : "bg-slate-200/90 text-[#4B5563]"
+                      className={`rounded-full min-w-5 px-1.5 py-0.5 text-[11px] leading-none font-extrabold ${
+                        active ? "bg-[#A50064] text-white" : "bg-[#EADBE3] text-[#5B4352]"
                       }`}
                     >
                       {visibleOrders.length}
                     </span>
                   )}
                   {tab.id === "CONDO" && unpaidAlertCount > 0 && (
-                    <span className="rounded-full bg-[#E11D48] px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                    <span className="rounded-full bg-[#BE123C] min-w-5 px-1.5 py-0.5 text-[11px] leading-none font-extrabold text-white">
                       {unpaidAlertCount}
                     </span>
                   )}
@@ -1524,17 +1592,17 @@ export default function TinTingAppPage() {
             })}
           </div>
 
-          {/* Right Status Pill (Phân biệt rõ LIVE thật vs Demo) */}
+          {/* Right Controls: Tài khoản + Trạng thái (Trợ lý Tin Ting nổi ở giữa mép dưới) */}
           <div className="flex items-center gap-2">
             {/* Điện thoại: "Khách mua" nằm trên header vì thanh tab dưới đáy dành cho việc của người bán */}
             <button
               type="button"
               onClick={() => setActiveTab("CUSTOMER")}
               aria-label="Góc Khách mua"
-              className={`flex h-9 w-9 items-center justify-center rounded-xl border transition md:hidden cursor-pointer ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full border transition md:hidden cursor-pointer ${
                 activeTab === "CUSTOMER"
                   ? "border-[#A50064] bg-[#A50064] text-white"
-                  : "border-slate-200 bg-white text-[#4B5563]"
+                  : "border-[#EADBE3] bg-white text-[#5B4352]"
               }`}
             >
               <QrCode className="h-4 w-4" />
@@ -1549,25 +1617,25 @@ export default function TinTingAppPage() {
               onLogout={handleLogout}
             />
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold ${
                 bankConfig.connected || realtimeLive
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  ? "bg-[#D1FAE5] border-emerald-200 text-[#065F46]"
                   : hasLiveFanpage
                     ? "bg-blue-50 border-blue-200 text-blue-800"
                     : isLiveMode
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                      : "bg-amber-50 border-amber-200 text-amber-900"
+                      ? "bg-[#D1FAE5] border-emerald-200 text-[#065F46]"
+                      : "bg-[#FDF2F8] border-[#F1E4EB] text-[#A50064]"
               }`}
             >
               <Radio
-                className={`h-3.5 w-3.5 ${
+                className={`h-4 w-4 ${
                   bankConfig.connected || realtimeLive
-                    ? "text-[#10B981] animate-pulse"
+                    ? "text-[#059669] animate-pulse"
                     : hasLiveFanpage
                       ? "text-[#1877F2] animate-pulse"
                       : isLiveMode
-                        ? "text-[#10B981]"
-                        : "text-amber-600"
+                        ? "text-[#059669]"
+                        : "text-[#A50064]"
                 }`}
               />
               <span className="hidden sm:inline">
@@ -1577,7 +1645,7 @@ export default function TinTingAppPage() {
                     ? "Fanpage LIVE"
                     : isLiveMode
                       ? "LIVE"
-                      : "Demo"}
+                      : "Bản Demo"}
               </span>
             </span>
           </div>
@@ -1585,8 +1653,15 @@ export default function TinTingAppPage() {
 
       </nav>
 
-      {/* Clean Main Workspace */}
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 md:pb-10">
+      {/* Clean Main Workspace — tab Bản đồ rộng vừa phải (1440px), thoáng cân đối 2 bên */}
+      <main
+        id="main"
+        className={`mx-auto w-full flex-1 ${
+          activeTab === "MAP"
+            ? "max-w-[1440px] px-4 pt-4 pb-24 sm:px-6 md:pb-8"
+            : "max-w-7xl px-4 pt-5 pb-28 md:pb-10"
+        }`}
+      >
         {hasLiveFanpage && liveSyncWarning && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-xs">
             <div className="flex items-start gap-2.5 min-w-0">
@@ -1649,13 +1724,11 @@ export default function TinTingAppPage() {
             hasLiveFanpage={hasLiveFanpage}
             shopName={session?.momoUser.shopName}
             kitchen={
-              isLiveMode && kitchenLocation
+              kitchenLocation
                 ? { ...kitchenLocation, name: session?.momoUser.shopName || kitchenLocation.name }
                 : null
             }
-            onChangeKitchenLocation={
-              isLiveMode ? () => setKitchenModal({ open: true, firstTime: false }) : undefined
-            }
+            onChangeKitchenLocation={() => setKitchenModal({ open: true, firstTime: false })}
             onOrderUpdated={handleOrderUpdated}
             onOpenKitchenTab={() => setActiveTab("CONDO")}
             onImportFromFacebook={() =>
@@ -1773,7 +1846,7 @@ export default function TinTingAppPage() {
       </main>
 
       {/* Minimal Clean Footer */}
-      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 pb-24 md:pb-0 md:pr-44">
+      <footer className="mt-auto border-t border-[#F1E4EB] bg-white/80 pb-24 md:pb-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-[#6B7280]">
           <div className="flex items-center gap-2 font-semibold text-[#1A0512]">
             <TinTingLogo variant="badge" size="sm" showWordmark={false} />
@@ -1863,6 +1936,11 @@ export default function TinTingAppPage() {
         </div>
       </nav>
 
+      <PaymentToastPill
+        notifications={paymentNotifications}
+        onDismiss={dismissPaymentNotification}
+      />
+
       <AssistantPanel
         orders={visibleOrders}
         customerFlags={customerFlags}
@@ -1872,6 +1950,8 @@ export default function TinTingAppPage() {
         isDemo={!isLiveMode}
         apiMode={apiMode}
         fallbackTransactions={unmatchedTransactions}
+        open={assistantOpen}
+        onOpenChange={setAssistantOpen}
       />
       <KitchenLocationModal
         open={kitchenModal.open}
