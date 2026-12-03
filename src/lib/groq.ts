@@ -8,12 +8,12 @@
  */
 
 const GROQ_BASE = "https://api.groq.com/openai/v1";
-const REQUEST_TIMEOUT_MS = 45_000;
+const REQUEST_TIMEOUT_MS = 20_000;
 
 const DEFAULT_TEXT_MODELS = [
-  "openai/gpt-oss-120b",
   "llama-3.3-70b-versatile",
   "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
 ];
 const DEFAULT_VISION_MODELS = ["qwen/qwen3.8-27b"];
 const DEFAULT_AUDIO_MODEL = "whisper-large-v3-turbo";

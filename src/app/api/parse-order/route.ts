@@ -499,6 +499,22 @@ async function resolvePostContext(
   const cachedCtx = POST_CONTEXT_CACHE.get(ctxKey);
   if (cachedCtx) return cachedCtx;
 
+  // Fast-path: nếu bài đăng ngắn gọn, đã trích được >= 2 món có giá rõ ràng và không có quy tắc đồng giá/combo phức tạp
+  // → dùng ngay bảng thực đơn rút trích cục bộ (0ms) để cắt giảm 1 lượt gọi LLM, Stage 2 vẫn đọc toàn bộ postContent gốc.
+  const quickCtx = buildFallbackPostContext(postContent);
+  const pricedCount = quickCtx.menu.filter((m) => m.unitPrice > 0).length;
+  const hasComplexPricing = /đồng\s*giá|dong\s*gia|tùy\s*topping|tuỳ\s*topping|mix\s*\d|combo|giảm\s*\d|tặng/i.test(
+    postContent
+  );
+  if (pricedCount >= 2 && !hasComplexPricing && postContent.length <= 1200) {
+    if (POST_CONTEXT_CACHE.size >= CACHE_SIZE) {
+      const oldest = POST_CONTEXT_CACHE.keys().next().value;
+      if (oldest) POST_CONTEXT_CACHE.delete(oldest);
+    }
+    POST_CONTEXT_CACHE.set(ctxKey, quickCtx);
+    return quickCtx;
+  }
+
   const prompt = buildPostContextPrompt(postContent);
   let extracted: PostContext | null = null;
 
@@ -646,36 +662,41 @@ export async function POST(request: NextRequest) {
             )
           : [[]];
 
-      // Ưu tiên Groq
+      // Ưu tiên Groq (chạy song song từng nhóm 2 batch để giảm thời gian chờ khi bài nhiều comment)
       if (groqKey) {
         try {
           const allGroqOrders: Order[] = [];
-          for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-            const chunk = chunks[cIdx];
-            const prompt = buildContextAwareOrderPrompt({
-              postContext,
-              postContent: effectivePostContent,
-              comments: chunk,
-              hasImage: Boolean(imageBase64 && cIdx === 0),
-              fallbackProfileHint: activeProfile.name,
-            });
-            const rawArr = await groqParseOrders(
-              groqKey,
-              prompt,
-              imageBase64 && imageMimeType && cIdx === 0
-                ? { base64: imageBase64, mimeType: imageMimeType }
-                : undefined
+          const PARALLEL_BATCH = 2;
+          for (let start = 0; start < chunks.length; start += PARALLEL_BATCH) {
+            const slice = chunks.slice(start, start + PARALLEL_BATCH);
+            const batchResults = await Promise.all(
+              slice.map(async (chunk, offset) => {
+                const cIdx = start + offset;
+                const prompt = buildContextAwareOrderPrompt({
+                  postContext,
+                  postContent: effectivePostContent,
+                  comments: chunk,
+                  hasImage: Boolean(imageBase64 && cIdx === 0),
+                  fallbackProfileHint: activeProfile.name,
+                });
+                const rawArr = await groqParseOrders(
+                  groqKey,
+                  prompt,
+                  imageBase64 && imageMimeType && cIdx === 0
+                    ? { base64: imageBase64, mimeType: imageMimeType }
+                    : undefined
+                );
+                return mapAiOrders(
+                  rawArr,
+                  activeProfile,
+                  gateType,
+                  sellerId,
+                  `gq${cIdx}`,
+                  false
+                );
+              })
             );
-            allGroqOrders.push(
-              ...mapAiOrders(
-                rawArr,
-                activeProfile,
-                gateType,
-                sellerId,
-                `gq${cIdx}`,
-                false
-              )
-            );
+            for (const orders of batchResults) allGroqOrders.push(...orders);
           }
           parsedOrders = allGroqOrders;
           aiSucceeded = true;
