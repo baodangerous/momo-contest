@@ -164,13 +164,14 @@ export function ConnectStep({
                     {connected.mode === "LIVE" && liveAvailable && (
                       <button
                         type="button"
-                        title="Cấp lại quyền Fanpage"
+                        title="Liên kết Fanpage / Cấp lại quyền"
                         onClick={() => {
                           window.location.href = "/api/auth/facebook/start?rerequest=1";
                         }}
-                        className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#1877F2]/30 bg-[#EFF6FF] px-2.5 py-1.5 text-xs font-bold text-[#1877F2] hover:bg-[#DBEAFE] cursor-pointer"
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <RefreshCw className="h-3 w-3" />
+                        Liên kết Fanpage
                       </button>
                     )}
                     <Button size="sm" variant="outline" onClick={onContinue}>
@@ -319,17 +320,16 @@ function FacebookConsentModal({
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#166FE5] cursor-pointer"
               >
                 <Facebook className="h-4 w-4" />
-                Đăng nhập Facebook cá nhân
+                Đăng nhập bằng Facebook
               </button>
               <button
                 type="button"
                 onClick={() => {
                   window.location.href = "/api/auth/facebook/start";
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1877F2]/30 bg-[#EFF6FF] px-4 py-2.5 text-sm font-bold text-[#1877F2] hover:bg-[#DBEAFE] cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1877F2]/30 bg-[#EFF6FF] px-4 py-2.5 text-xs font-bold text-[#1877F2] hover:bg-[#DBEAFE] cursor-pointer"
               >
-                <Facebook className="h-4 w-4" />
-                Kết nối Facebook Fanpage (tự lấy bài &amp; comment)
+                Liên kết thêm Fanpage bán hàng
               </button>
             </div>
           ) : (
