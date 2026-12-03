@@ -193,20 +193,24 @@ export function AccountMenu({
               className={item}
               onClick={() => {
                 setOpen(false);
-                if (facebook) onImportPosts();
-                else onManageConnections();
+                onImportPosts();
               }}
             >
-              {facebook ? (
-                <>
-                  <Download className="h-4 w-4 text-[#A50064]" /> Chọn bài Fanpage lên đơn
-                </>
-              ) : (
-                <>
-                  <Link2 className="h-4 w-4 text-[#A50064]" /> Kết nối thêm Fanpage Facebook
-                </>
-              )}
+              <Download className="h-4 w-4 text-[#A50064]" /> Import bài Facebook (Cá nhân · Page · Group)
             </button>
+            {!facebook && (
+              <button
+                type="button"
+                role="menuitem"
+                className={item}
+                onClick={() => {
+                  setOpen(false);
+                  onManageConnections();
+                }}
+              >
+                <Link2 className="h-4 w-4 text-[#1877F2]" /> Kết nối thêm Facebook OAuth
+              </button>
+            )}
             <button
               type="button"
               role="menuitem"

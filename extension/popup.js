@@ -174,7 +174,12 @@ async function triggerScan({ forceAll = false } = {}) {
       throw new Error(result?.error || "Không đồng bộ được sang Tin Ting.");
     }
 
-    if (result.noNewComments) {
+    if (result.postImported && (result.newComments || 0) === 0) {
+      setStatus(
+        `✓ Đã import bài ${result.sourceName || "Facebook"} sang Tin Ting — bật "Theo dõi Real-Time" để tự lên đơn ngay khi có bình luận mới!`,
+        "ok"
+      );
+    } else if (result.noNewComments) {
       setStatus(
         `Chưa có bình luận mới (${result.totalVisibleComments || 0} bình luận đã quét trước đó). Bấm "Quét lại toàn bộ" nếu muốn đọc lại.`,
         "info"

@@ -278,6 +278,8 @@ export async function listFacebookPagePostsWithMeta(
                   imageUrl: p.full_picture,
                   commentCount: p.comments?.summary?.total_count ?? 0,
                   reactionCount: p.reactions?.summary?.total_count ?? 0,
+                  importedVia: "GRAPH_API",
+                  autoSync: true,
                 }));
             } catch (err) {
               pageErrors.push(
@@ -289,20 +291,30 @@ export async function listFacebookPagePostsWithMeta(
         ).then((lists) => lists.flat())
       : Promise.resolve([]);
 
-  // 2) Đọc song song bài viết trên Trang cá nhân nếu người dùng đã cấp quyền user_posts
+  // 2) Đọc song song bài viết trên Trang cá nhân nếu người dùng đã cấp quyền user_posts (thử me/posts, fallback me/feed)
   const profilePostsPromise: Promise<SocialPost[]> = grantedSet.has("user_posts")
     ? (async () => {
         try {
-          const [data, userName] = await Promise.all([
+          const postFields =
+            "id,message,story,created_time,permalink_url,full_picture,comments.summary(true).limit(0),reactions.summary(true).limit(0)";
+          const [postsData, userName] = await Promise.all([
             graphGet<{ data?: GraphPost[] }>("me/posts", {
-              fields:
-                "id,message,story,created_time,permalink_url,full_picture,comments.summary(true).limit(0),reactions.summary(true).limit(0)",
+              fields: postFields,
               limit: "25",
               access_token: userToken,
-            }),
+            }).catch(() => ({ data: [] as GraphPost[] })),
             getFacebookUserName(userToken),
           ]);
-          return (data.data ?? [])
+          let rawList = postsData.data ?? [];
+          if (rawList.length === 0) {
+            const feedData = await graphGet<{ data?: GraphPost[] }>("me/feed", {
+              fields: postFields,
+              limit: "25",
+              access_token: userToken,
+            }).catch(() => ({ data: [] as GraphPost[] }));
+            rawList = feedData.data ?? [];
+          }
+          return rawList
             .filter((p) => Boolean(p.message?.trim() || p.story?.trim() || p.full_picture))
             .map<SocialPost>((p) => ({
               id: p.id,
@@ -320,6 +332,8 @@ export async function listFacebookPagePostsWithMeta(
               imageUrl: p.full_picture,
               commentCount: p.comments?.summary?.total_count ?? 0,
               reactionCount: p.reactions?.summary?.total_count ?? 0,
+              importedVia: "GRAPH_API",
+              autoSync: true,
             }));
         } catch {
           return [];

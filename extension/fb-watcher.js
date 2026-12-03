@@ -15,6 +15,7 @@
 
   const AUTHOR_BADGE_RE = /^(?:tác giả|author)$/i;
   const EXPAND_TEXT_RE = /^(?:xem thêm|see more)$/i;
+  const MORE_COMMENTS_RE = /^(?:xem thêm bình luận|xem thêm \d+ bình luận|xem tất cả bình luận|view more comments|view \d+ more comments|view previous comments)$/i;
 
   let watchActive = false;
   let watchIntervalId = null;
@@ -89,8 +90,27 @@
       if (txt && txt.length >= 2 && txt.length <= 80 && !NOISE_RE.test(txt)) {
         sourceName = txt;
       }
-      if (/\/profile\.php/i.test(url)) {
+      if (
+        /\/profile\.php/i.test(url) ||
+        /story_fbid=/i.test(url) ||
+        /\/permalink\.php/i.test(url)
+      ) {
         sourceType = "PROFILE";
+      } else {
+        // Phân biệt Trang cá nhân với Fanpage qua nút đặc trưng trên trang hiện tại
+        const pageSignals = Array.from(document.querySelectorAll('a[role="link"], div[role="button"], span'))
+          .slice(0, 120)
+          .map((el) => el.innerText?.trim() || "")
+          .filter(Boolean);
+        const looksPersonal = pageSignals.some((t) =>
+          /^(?:chỉnh sửa trang cá nhân|edit profile|thêm vào tin|add to story|bạn bè|friends|thêm bạn bè|add friend)$/i.test(t)
+        );
+        const looksPage = pageSignals.some((t) =>
+          /^(?:trang\s*·|page\s*·|quảng cáo|promote|meta business suite|bảng điều khiển chuyên nghiệp|professional dashboard)$/i.test(t)
+        );
+        if (looksPersonal && !looksPage) {
+          sourceType = "PROFILE";
+        }
       }
     }
 
@@ -98,16 +118,16 @@
       sourceName = cleanTitle(document.title) || (isGroupUrl ? "Group Facebook" : "Facebook");
     }
 
-    // Tạo postId ổn định theo URL bài viết (để cùng 1 bài Group luôn gom vào đúng 1 đợt đơn)
+    // Tạo postId ổn định theo URL bài viết (để cùng 1 bài luôn gom vào đúng 1 đợt đơn)
     const idMatch =
-      url.match(/\/posts\/(\d+)/i) ||
+      url.match(/\/posts\/([^/?#]+)/i) ||
       url.match(/\/permalink\/(\d+)/i) ||
       url.match(/multi_permalinks=(\d+)/i) ||
       url.match(/fbid=(\d+)/i) ||
       url.match(/story_fbid=(\d+)/i);
 
-    const urlPostId = idMatch ? idMatch[1] : null;
-    const prefix = sourceType === "GROUP" ? "group" : sourceType === "PAGE" ? "page" : "fb";
+    const urlPostId = idMatch ? idMatch[1].slice(0, 32) : null;
+    const prefix = sourceType === "GROUP" ? "group" : sourceType === "PROFILE" ? "profile" : "page";
 
     return {
       sourceType,
@@ -163,11 +183,19 @@
     let clicked = 0;
     const candidates = Array.from(root.querySelectorAll('div[role="button"], span[role="button"]'));
     for (const btn of candidates) {
-      if (clicked >= 4) break;
-      // Không bấm nút bên trong comment để tránh nhảy lung tung; chỉ mở rộng phần nội dung bài bán
-      if (btn.closest('ul li div[role="article"]')) continue;
+      if (clicked >= 5) break;
       const txt = btn.innerText?.trim();
-      if (txt && EXPAND_TEXT_RE.test(txt)) {
+      if (!txt) continue;
+      if (MORE_COMMENTS_RE.test(txt)) {
+        try {
+          btn.click();
+          clicked += 1;
+        } catch {}
+        continue;
+      }
+      // Không bấm nút Xem thêm bên trong comment để tránh nhảy lung tung; chỉ mở rộng phần nội dung bài bán
+      if (btn.closest('ul li div[role="article"]')) continue;
+      if (EXPAND_TEXT_RE.test(txt)) {
         try {
           btn.click();
           clicked += 1;
@@ -397,7 +425,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div style="display:flex;align-items:center;gap:7px;font-weight:800;">
           <span style="width:9px;height:9px;border-radius:9999px;background:#10B981;display:inline-block;box-shadow:0 0 0 4px rgba(16,185,129,0.28);"></span>
-          <span>Tin Ting LIVE · ${meta.sourceType === "GROUP" ? "Group" : "Facebook"}</span>
+          <span>Tin Ting LIVE · ${meta.sourceType === "GROUP" ? "Nhóm" : meta.sourceType === "PROFILE" ? "Cá nhân" : "Fanpage"}</span>
         </div>
         <button id="tinting-pill-stop" style="background:rgba(255,255,255,0.12);border:none;color:#FBCFE8;border-radius:8px;padding:2px 7px;font-size:11px;font-weight:700;cursor:pointer;">Dừng</button>
       </div>
@@ -454,7 +482,10 @@
         ? snap.comments
         : snap.comments.filter((c) => !sentCommentIds.has(c.id));
 
-      if (deltaComments.length === 0) {
+      // Khi người dùng bấm Quét thủ công trên bài mới đăng (0 comment) nhưng có nội dung bài -> vẫn import bài sang Tin Ting để theo dõi!
+      const allowEmptyPostImport = Boolean(options.allowEmptyPost && snap.postContent.length >= 8);
+
+      if (deltaComments.length === 0 && !allowEmptyPostImport) {
         if (watchActive) {
           lastSyncText = `Vừa kiểm tra (${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}) — chưa có bình luận mới`;
           renderFloatingPill();
@@ -617,6 +648,7 @@
       runSyncCycle({
         forceAll: Boolean(message.forceAll),
         useSelection: Boolean(message.useSelection),
+        allowEmptyPost: true,
         endpoint: message.endpoint,
         focusAppTab: Boolean(message.focusAppTab),
       }).then((res) => sendResponse(res));
