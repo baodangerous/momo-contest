@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>Dùng thử:</b> <a href="https://momo-tin-ting.vercel.app">https://momo-tin-ting.vercel.app</a> · không cần tài khoản: bấm <b>“Xem thử với dữ liệu mẫu (Bản Demo)”</b>, hoặc nhập một tên quán bất kỳ rồi <b>“Bắt đầu ngay”</b>
+  <b>Dùng thử:</b> <a href="https://momo-tin-ting.vercel.app">https://momo-tin-ting.vercel.app</a>
 </p>
 
 ---
