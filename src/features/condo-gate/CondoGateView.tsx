@@ -23,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { formatVND, normalizeCustomerKey } from "@/lib/core-engine";
 import { attachSourceImages } from "@/lib/image-crop";
 import { maskPIIBeforeAI, restoreOriginalComments } from "@/lib/privacy";
@@ -1500,30 +1501,15 @@ function FilterSelect({
   icon: React.ReactNode;
   options: Array<{ value: string; label: string }>;
 }) {
-  const active = value !== "ALL";
   return (
-    <label className="relative inline-flex items-center">
-      <span
-        className={`pointer-events-none absolute left-2 ${active ? "text-[#A50064]" : "text-[#9CA3AF]"}`}
-      >
-        {icon}
-      </span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={label}
-        className={`max-w-[180px] truncate rounded-lg border py-1.5 pl-7 pr-2 text-xs font-semibold outline-none cursor-pointer ${
-          active
-            ? "border-[#A50064]/40 bg-pink-50 text-[#A50064]"
-            : "border-slate-200 bg-white text-[#1A0512]"
-        }`}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      value={value}
+      onChange={onChange}
+      ariaLabel={label}
+      icon={icon}
+      options={options}
+      neutralValue="ALL"
+      maxWidthClass="max-w-[200px]"
+    />
   );
 }
