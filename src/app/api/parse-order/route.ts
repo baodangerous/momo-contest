@@ -169,17 +169,28 @@ function extractFreeformDishName(restPart: string): string {
 
 function postContextToMenuItems(ctx?: PostContext): MerchantMenuItem[] {
   if (!ctx) return [];
-  return ctx.menu.map((m) => ({
-    name: m.name,
-    keywords: Array.from(
+  return ctx.menu.map((m) => {
+    const lowerName = m.name.toLowerCase().trim();
+    const words = lowerName.split(/\s+/).filter(Boolean);
+    const shortPrefixes: string[] = [];
+    if (words.length >= 3) shortPrefixes.push(words.slice(0, 3).join(" "));
+    if (words.length >= 2) shortPrefixes.push(words.slice(0, 2).join(" "));
+    const keywords = Array.from(
       new Set([
-        m.name.toLowerCase(),
+        lowerName,
         ...m.aliases.map((a) => a.toLowerCase()),
+        ...shortPrefixes,
       ])
-    ).filter((k) => k.length >= 3),
-    unitPrice: m.unitPrice,
-    defaultUnit: m.defaultUnit || "phần",
-  }));
+    )
+      .filter((k) => k.length >= 4)
+      .sort((a, b) => b.length - a.length);
+    return {
+      name: m.name,
+      keywords,
+      unitPrice: m.unitPrice,
+      defaultUnit: m.defaultUnit || "phần",
+    };
+  });
 }
 
 /**
@@ -230,15 +241,24 @@ function fallbackParseOrders(
     const isSizeL = lower.includes("size l");
     const items: OrderItem[] = [];
     const matchedNames = new Set<string>();
+    const matchedSpans: Array<[number, number]> = [];
+    const overlapsMatched = (start: number, end: number) =>
+      matchedSpans.some(([s, e]) => start < e && end > s);
 
     for (const menuItem of combinedMenu) {
       for (const kw of menuItem.keywords) {
         const idx = lower.indexOf(kw);
-        if (idx !== -1 && !matchedNames.has(menuItem.name.toLowerCase())) {
+        const end = idx + kw.length;
+        if (
+          idx !== -1 &&
+          !overlapsMatched(idx, end) &&
+          !matchedNames.has(menuItem.name.toLowerCase())
+        ) {
           if (menuItem.name === "Sườn bì" && matchedNames.has("sườn bì chả")) {
             break;
           }
           matchedNames.add(menuItem.name.toLowerCase());
+          matchedSpans.push([idx, end]);
           const windowStart = Math.max(0, idx - 22);
           const windowEnd = Math.min(lower.length, idx + kw.length + 14);
           const snippet = lower.slice(windowStart, windowEnd);
