@@ -48,8 +48,7 @@ export function FoodPostCard({
   };
 
   return (
-    <Card padding="none" className="overflow-hidden flex flex-col justify-between">
-      <div>
+    <Card padding="none" className="overflow-hidden flex flex-col md:flex-row">
         {/* Food Photo or Gradient Visual Banner */}
         <div
           role="button"
@@ -57,7 +56,7 @@ export function FoodPostCard({
           title="Xem tất cả đơn của bài viết này"
           onClick={() => onOpenOrders(post)}
           onKeyDown={(e) => e.key === "Enter" && onOpenOrders(post)}
-          className={`relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br ${post.accentGradient}`}
+          className={`relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br md:h-auto md:min-h-64 md:w-72 md:shrink-0 ${post.accentGradient}`}
         >
           {post.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -96,6 +95,7 @@ export function FoodPostCard({
           </span>
         </div>
 
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
         {/* Post Body (Minimal Text, Visual First) */}
         <div className="p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -201,7 +201,6 @@ export function FoodPostCard({
             </div>
           </div>
         </div>
-      </div>
 
       {/* Inline Comment Composer */}
       <form
@@ -229,6 +228,7 @@ export function FoodPostCard({
           Đặt
         </Button>
       </form>
+      </div>
     </Card>
   );
 }

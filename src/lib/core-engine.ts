@@ -136,6 +136,7 @@ export function buildMoMoQRUrl({
     name: accountName,
     amount: String(Math.max(0, Math.round(amount))),
     code: orderCode,
+    color: "black",
   });
   return `/api/qr?${params.toString()}`;
 }

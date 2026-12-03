@@ -41,7 +41,7 @@ export async function GET(req: Request) {
       margin: 2,
       errorCorrectionLevel: "M",
       color: {
-        dark: "#A50064",
+        dark: "#000000",
         light: "#FFFFFF",
       },
     });
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
         ...(isDownload
           ? { "Content-Disposition": `attachment; filename="${fileNameBase}-MoMo.svg"` }
           : {}),
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "no-cache",
       },
     });
   }

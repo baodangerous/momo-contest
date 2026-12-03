@@ -216,3 +216,79 @@ export async function groqChat(
   }
   throw lastError ?? new Error("Không có model Groq nào để gọi");
 }
+
+/**
+ * Hội thoại văn bản dạng streaming (SSE) cho Trợ lý Tin Ting.
+ * Thử lần lượt các model văn bản; khi kết nối thành công trả về AsyncGenerator từng mảnh text.
+ */
+export async function groqChatStream(
+  apiKey: string,
+  messages: ChatTurn[],
+  opts: { maxTokens?: number; signal?: AbortSignal } = {}
+): Promise<{ model: string; stream: AsyncGenerator<string, void, unknown> }> {
+  let lastError: unknown = null;
+  for (const model of modelList(process.env.GROQ_TEXT_MODEL, DEFAULT_TEXT_MODELS)) {
+    const signals: AbortSignal[] = [AbortSignal.timeout(REQUEST_TIMEOUT_MS)];
+    if (opts.signal) signals.push(opts.signal);
+    const signal = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
+
+    const res = await fetch(`${GROQ_BASE}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        stream: true,
+        temperature: 0.3,
+        max_tokens: opts.maxTokens ?? 900,
+        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+        messages,
+      }),
+      signal,
+    });
+
+    if (res.ok && res.body) {
+      const body = res.body;
+      async function* parseSSE(): AsyncGenerator<string, void, unknown> {
+        const reader = body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            let nl = buffer.indexOf("\n");
+            while (nl !== -1) {
+              const line = buffer.slice(0, nl).trim();
+              buffer = buffer.slice(nl + 1);
+              if (line.startsWith("data:")) {
+                const payload = line.slice(5).trim();
+                if (payload === "[DONE]") return;
+                if (payload) {
+                  try {
+                    const json = JSON.parse(payload);
+                    const delta: unknown = json?.choices?.[0]?.delta?.content;
+                    if (typeof delta === "string" && delta.length > 0) {
+                      yield delta;
+                    }
+                  } catch {
+                    // Bỏ qua frame không hợp lệ / keepalive
+                  }
+                }
+              }
+              nl = buffer.indexOf("\n");
+            }
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      }
+      return { model, stream: parseSSE() };
+    }
+
+    const detail = await res.text().catch(() => "");
+    lastError = new GroqError(`Groq ${model} trả lỗi ${res.status}: ${detail.slice(0, 300)}`, res.status);
+    if (res.status === 401) throw lastError;
+  }
+  throw lastError ?? new Error("Không có model Groq nào để gọi");
+}
