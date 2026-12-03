@@ -110,10 +110,13 @@ const TABS: Array<{
 
 const FB_NOTICES: Record<string, string> = {
   not_configured:
-    "Máy chủ chưa cấu hình Meta App (FACEBOOK_APP_ID, FACEBOOK_APP_SECRET), nên chưa đăng nhập Facebook thật được.",
-  denied: "Bạn đã từ chối cấp quyền trên Facebook.",
-  invalid_state: "Phiên kết nối Facebook đã hết hạn, hãy thử lại.",
-  error: "Kết nối Facebook không thành công, hãy thử lại.",
+    "Đăng nhập Facebook tạm chưa bật trên máy chủ. Bạn nhập Tên quán ở trên để vào dùng ngay nhé.",
+  denied:
+    "Bạn vừa hủy kết nối Facebook. Bạn có thể thử lại hoặc nhập Tên quán ở trên để vào dùng ngay.",
+  invalid_state:
+    "Phiên đăng nhập Facebook đã hết hạn. Hãy bấm lại hoặc nhập Tên quán ở trên để vào dùng ngay.",
+  error:
+    "Không thể đăng nhập Facebook lúc này (có thể tài khoản chưa được cấp quyền thử nghiệm). Bạn nhập Tên quán ở trên để vào dùng ngay nhé.",
 };
 
 const socialBatchId = (post: SocialPost) => `social-${post.id}`;
@@ -241,9 +244,9 @@ export default function TinTingAppPage() {
     setKitchenScopeLoaded(tenantStorageScope);
   }, [hydrated, tenantStorageScope]);
 
-  // Quán thật chưa có vị trí: hỏi một lần ngay sau khi vào quán (GPS hoặc bấm trên bản đồ)
+  // Chỉ hỏi đặt vị trí quán 1 lần khi người dùng mở tab Bản đồ mà chưa có vị trí (không bật popup che màn hình lúc vừa đăng nhập)
   useEffect(() => {
-    if (!hydrated || !isLiveMode || flowStep || kitchenLocation) return;
+    if (!hydrated || !isLiveMode || flowStep || kitchenLocation || activeTab !== "MAP") return;
     if (kitchenScopeLoaded !== tenantStorageScope) return;
     const askedKey = storageKey("kitchenLocationAsked", tenantStorageScope);
     try {
@@ -251,7 +254,7 @@ export default function TinTingAppPage() {
       window.sessionStorage.setItem(askedKey, "1");
     } catch {}
     setKitchenModal({ open: true, firstTime: true });
-  }, [hydrated, isLiveMode, flowStep, kitchenLocation, kitchenScopeLoaded, tenantStorageScope]);
+  }, [hydrated, isLiveMode, flowStep, kitchenLocation, kitchenScopeLoaded, tenantStorageScope, activeTab]);
 
   const handleSaveKitchenLocation = useCallback(
     (point: KitchenPoint) => {
@@ -339,7 +342,6 @@ export default function TinTingAppPage() {
       const fbName = params.get("fbName");
       const fbId = params.get("fbId");
       const fbPage = params.get("fbPage");
-      const fbReason = params.get("fbReason");
 
       if (fb) {
         window.history.replaceState(null, "", window.location.pathname);
@@ -373,12 +375,12 @@ export default function TinTingAppPage() {
           };
           saveSession(current);
           setConnectNotice(null);
-          // Tự động vào ngay Bản đồ giao & kích hoạt đồng bộ bài viết real-time (không bắt import tay)
+          // Vào thẳng bảng Đơn hàng (gọn và quen thuộc cho cả Facebook cá nhân lẫn Fanpage)
           step = null;
-          setActiveTab("MAP");
+          setActiveTab("CONDO");
         } else {
           const baseMsg = FB_NOTICES[fb] ?? FB_NOTICES.error;
-          setConnectNotice(fbReason ? `${baseMsg} (${fbReason})` : baseMsg);
+          setConnectNotice(baseMsg);
           step = current ? "CONNECT" : "LOGIN";
         }
       }
@@ -1328,8 +1330,12 @@ export default function TinTingAppPage() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/facebook/logout", { method: "POST" }).catch(() => {});
+    await Promise.all([
+      fetch("/api/auth/facebook/logout", { method: "POST" }).catch(() => {}),
+      fetch("/api/auth/shop", { method: "DELETE" }).catch(() => {}),
+    ]);
     updateSession(null);
+    setOrdersHydratedScope(null);
     setCondoOrders([]);
     setCustomerFlags([]);
     setUnmatchedTransactions([]);
@@ -1337,9 +1343,12 @@ export default function TinTingAppPage() {
     setSyncedGroupPosts([]);
     setBatchSources({});
     setParsedCommentIds({});
+    setKitchenLocation(null);
+    setKitchenModal({ open: false, firstTime: false });
     setConnectNotice(null);
     setLiveSyncWarning(null);
     setAutoSyncToast(null);
+    setActiveTab("CONDO");
     setFlowStep("LOGIN");
   };
 
