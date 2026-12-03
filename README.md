@@ -6,12 +6,12 @@
   <img src="https://img.shields.io/badge/Tin_Ting-AI_Order_&_Payment_Sync-A50064?style=for-the-badge&logoColor=white" alt="Tin Ting" />
   <img src="https://img.shields.io/badge/Team-Frozen_III-3B82F6?style=for-the-badge&logoColor=white" alt="Team Frozen III" />
   <img src="https://img.shields.io/badge/Next.js-15_App_Router-1A0512?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 15" />
-  <img src="https://img.shields.io/badge/Groq-GPT--OSS_·_Qwen_Vision_·_Whisper-F55036?style=for-the-badge&logoColor=white" alt="Groq" />
+  <img src="https://img.shields.io/badge/AI-Gemini_3.5_·_Groq_Failover-F55036?style=for-the-badge&logoColor=white" alt="Gemini 3.5 & Groq" />
   <img src="https://img.shields.io/badge/PII_Masking-Device_Side-059669?style=for-the-badge" alt="Device-Side PII Masking" />
 </p>
 
 <p align="center">
-  <b>Dùng thử:</b> <a href="https://momo-tin-ting.vercel.app">https://momo-tin-ting.vercel.app</a> · không cần tài khoản: bấm <b>“Mở bản Demo”</b>, hoặc nhập một tên quán bất kỳ rồi <b>“Bắt đầu ngay”</b>
+  <b>Dùng thử:</b> <a href="https://momo-tin-ting.vercel.app">https://momo-tin-ting.vercel.app</a> · không cần tài khoản: bấm <b>“Xem thử với dữ liệu mẫu (Bản Demo)”</b>, hoặc nhập một tên quán bất kỳ rồi <b>“Bắt đầu ngay”</b>
 </p>
 
 ---
@@ -97,8 +97,8 @@ flowchart TD
 | Cách vào | Người bán làm gì | Triển khai |
 | --- | --- | --- |
 | **Vào quán** (mặc định) | Nhập tên quán → **Bắt đầu ngay** | Không mật khẩu ([/api/auth/shop](src/app/api/auth/shop/route.ts)): cấp cookie `httpOnly` riêng cho quán, dữ liệu tách biệt với bản Demo và quán khác. Vào thẳng tab **Đơn hàng**, rồi được hỏi **vị trí quán** (GPS, không được thì bấm trên bản đồ) |
-| **Đăng nhập Facebook Fanpage** | Cấp quyền đọc bài & bình luận Trang → chọn bài → tạo đơn | Chỉ hiện khi cấu hình Meta App (`FACEBOOK_APP_ID`, hỗ trợ Facebook Login for Business qua `FACEBOOK_CONFIG_ID`). Màn hình cấp quyền nói rõ đọc gì, không đăng bài hay nhắn tin. Chọn bài: tìm kiếm, lọc theo nơi đăng, AI chọn sẵn bài bán hàng; mỗi bài thành một **đợt đơn**, nhập lại chỉ lên đơn từ bình luận mới. Fanpage LIVE tự đồng bộ bình luận mới mỗi 20 giây và qua Meta Page Webhook |
-| **Mở bản Demo** | Bấm **Mở bản Demo** (hoặc *Xem nhanh bản demo →*) | Quán mẫu “Cơm Tấm Sườn Nướng Cô Lan”: 6 đơn ở 5 điểm giao, khung **Demo** để giả lập tiền về |
+| **Đăng nhập Facebook** | Cấp quyền đọc bài & bình luận Fanpage / Trang cá nhân → chọn bài → tạo đơn | Chỉ hiện khi cấu hình Meta App (`FACEBOOK_APP_ID`, hỗ trợ Facebook Login for Business qua `FACEBOOK_CONFIG_ID`). Màn hình cấp quyền nói rõ đọc gì, không đăng bài hay nhắn tin. Hỗ trợ đọc **Fanpage** (Graph API + tự động đăng ký Meta Page Webhook + đồng bộ mỗi 20 giây) và **Trang cá nhân** (`user_posts`, fallback `me/feed`). Ngoài ra cả tài khoản Tin Ting lẫn Facebook đều có thể import trực tiếp bài **Fanpage / Trang cá nhân / Nhóm Facebook** qua hộp thoại **Import bài viết** hoặc tiện ích Chrome v2.1 |
+| **Xem thử với dữ liệu mẫu** | Bấm **Xem thử với dữ liệu mẫu (Bản Demo)** (hoặc *Xem nhanh bản demo →*) | Quán mẫu “Cơm Tấm Sườn Nướng Cô Lan”: 6 đơn ở 5 điểm giao, khung **Demo** để giả lập tiền về (tách biệt hoàn toàn với phiên LIVE) |
 
 Màn hình đăng nhập có nút **Hướng dẫn nhanh**: 5 bước từ vào quán, đặt vị trí, thêm đơn bằng AI, thu tiền tự khớp tới đi giao và hỏi trợ lý.
 
@@ -109,12 +109,12 @@ Màn hình đăng nhập có nút **Hướng dẫn nhanh**: 5 bước từ vào 
 | --- | --- | --- |
 | Người bán | **Bản đồ** (tab mở đầu tiên) | Bản đồ 3D (nghiêng, bật/tắt **2D / 3D**): **quán** và từng **điểm giao** dựng thành mô hình tòa nhà theo loại (chung cư cao tầng / tháp đôi, dãy KTX, cổng có chốt bảo vệ, dãy nhà trọ, nhà phố); mái và sân nền mang màu tình trạng thu tiền; các tòa nhà xung quanh (OpenStreetMap) cũng vẽ thành từng tầng · lọc **Tất cả / Chưa trả / Đã trả / Cần chọn giúp** · thẻ **Đã thu** · **Tối ưu tuyến** (đi điểm gần nhất trước, xuất phát từ quán) và vẽ **tuyến đường thật** qua OSRM; OSRM lỗi thì vẽ tuyến ước tính · **Shipper** chạy dọc tuyến (giả lập, không lấy GPS) · nút **Về vị trí quán** khi lỡ kéo bản đồ đi xa · nút **Vị trí quán** để đổi vị trí · bấm một điểm giao để xem đơn, số phần, giờ giao sớm nhất, tiền chưa thu, **Chỉ đường** (Google Maps), **Gửi QR**, **Nhận tiền mặt** |
 | Người bán | **Đơn hàng** | Thẻ doanh thu (Đã thu / dự thu, **Chưa trả · Thiếu tiền · Đã khớp**, nút **Nhắc tất cả**) · checklist **Cần nấu** (bấm để gạch món đã xong, ghi chú dưới từng món) · cột **Theo điểm giao** · nút **Nối MoMo / NH** (Ví MoMo / MoMo Business, SePay, Casso, payOS) · **Tiền về chưa rõ đơn** để gán tay · khung **Demo** (Giả lập tiền về, CK sai nội dung, Làm mới demo) · **Danh sách đơn**: ô tìm kiếm (gõ không dấu vẫn ra), lọc theo đợt, trạng thái, món, điểm giao, **giờ giao**, nút **Giao sớm trước** · thẻ đơn: **Giờ giao** (tự đọc từ comment như “trước 11h45”), **Gửi QR** (QR MoMo hoặc VietQR, **Tải QR** về máy), Nhận tiền mặt, Đã giao, Nhắc nợ, Khách bom hàng, comment gốc & thông tin giao hàng · đơn đã trả có **con dấu “ĐÃ KHỚP”** (hoặc “TIỀN MẶT”) |
-| Người bán | **Bài viết** | Đăng bài gom kèm ảnh món; khách bình luận đặt; **Lên đơn từ N comment** cộng vào đợt của bài; công tắc **Tự động lên đơn**; **Đồng bộ Group Facebook** (hướng dẫn cài tiện ích Chrome, tải sẵn [tinting-extension.zip](public/downloads/tinting-extension.zip)); bài Fanpage LIVE |
+| Người bán | **Bài viết** | Chế độ **LIVE** (cả tài khoản Tin Ting lẫn Facebook): bảng bài viết hợp nhất có lọc **Tất cả · Fanpage · Trang cá nhân · Nhóm Facebook**, nút **Import bài viết** (dán link Facebook tự nhận diện loại bài, thực đơn & bình luận qua `/api/social/facebook/preview`), công tắc **Tự động lên đơn** (tổng & riêng từng bài), khung nhập/dán bình luận trực tiếp trên từng thẻ bài để tự động che PII & bóc đơn, đồng bộ bài **Group / Cá nhân / Fanpage** qua tiện ích Chrome v2.1 ([tinting-extension.zip](public/downloads/tinting-extension.zip)). Chế độ **Demo**: đăng bài gom kèm ảnh món, bình luận đặt & tự động lên đơn |
 | Người bán | **Báo cáo** | 6 chỉ số (đã thu, còn phải thu, đơn hôm nay, giá trị TB/đơn, TB doanh thu/ngày, tỉ lệ bom hàng) · doanh thu 14 ngày (bản Demo: 13 ngày trước là dữ liệu mẫu) · thanh toán hôm nay (MoMo/VietQR, tiền mặt, chưa thu) · đơn theo khung giờ · **Gợi ý bán hàng** · món bán chạy · theo điểm giao · khách đặt nhiều nhất · khách cần lưu ý · **Hiệu quả theo kênh bán** (theo nơi đăng và từng bài: đơn/bài, tỉ lệ chốt, doanh thu) |
 | Người mua | **Khách mua** | Khách chỉ thấy đơn của mình, **QR MoMo động**, thẻ giao hàng tự hủy (TTL 2 giờ), nút **Giả lập thanh toán MoMo** (tab Đơn hàng tự đổi sang Đã trả), kịch bản **mô phỏng** cảnh báo lừa cọc + Mini-Escrow (chưa nối cổng giữ tiền thật) |
 
 **Dùng chung mọi tab**
-- **Trợ lý Tin Ting** (nút *Hỏi Tin Ting* góc phải): hỏi đáp bằng tiếng Việt về đơn, tiền thu, **giao dịch tiền về** (khớp đủ / thiếu / chưa rõ đơn), **doanh thu 14 ngày** (cùng số liệu tab Báo cáo; bản Demo ghi rõ ngày nào là dữ liệu mẫu), món cần nấu, điểm giao, khách cần lưu ý, xin gợi ý bán hàng. Trình duyệt tóm tắt thành ngữ cảnh **không có SĐT, số phòng, comment gốc hay ảnh**; tên người chuyển khoản rút gọn (VD `L. T. MINH`, kể cả khi ngân hàng chèn tên vào nội dung), dãy từ 9 chữ số bị che; server che thêm SĐT/phòng trong câu hỏi rồi gọi Groq → Gemini → bộ trả lời dự phòng tính từ số liệu ([assistant-context.ts](src/lib/assistant-context.ts), [/api/assistant](src/app/api/assistant/route.ts)).
+- **Trợ lý Tin Ting** (nút *Hỏi Tin Ting* góc phải): hỏi đáp bằng tiếng Việt về đơn, tiền thu, **giao dịch tiền về** (khớp đủ / thiếu / chưa rõ đơn), **doanh thu 14 ngày** (cùng số liệu tab Báo cáo; bản Demo ghi rõ ngày nào là dữ liệu mẫu), món cần nấu, điểm giao, khách cần lưu ý, xin gợi ý bán hàng. Trình duyệt tóm tắt thành ngữ cảnh **không có SĐT, số phòng, comment gốc hay ảnh**; tên người chuyển khoản rút gọn (VD `L. T. MINH`, kể cả khi ngân hàng chèn tên vào nội dung), dãy từ 9 chữ số bị che; server che thêm SĐT/phòng trong câu hỏi rồi gọi **Gemini (failover đa model) → Groq → bộ trả lời dự phòng** tính từ số liệu, trả kết quả dạng **SSE streaming** ([assistant-context.ts](src/lib/assistant-context.ts), [/api/assistant](src/app/api/assistant/route.ts)).
 - **Vị trí quán**: quán thật được hỏi vị trí ngay sau khi vào (GPS, không được thì bấm lên bản đồ, kéo ghim để chỉnh); lưu theo từng quán trên trình duyệt, đổi lại bằng nút *Vị trí quán* ở tab Bản đồ. Bản đồ, lộ trình và nút *Chỉ đường* tính từ quán; nút **Về vị trí quán** đưa bản đồ về quán khi lỡ kéo đi xa.
 - **Trên điện thoại**: thanh tab ở **dưới đáy** (Bản đồ · Đơn hàng · **+ Thêm đơn** · Bài viết · Báo cáo), nút **+** ở giữa mở thẳng hộp Thêm đơn; *Khách mua* là nút QR trên header; trợ lý thu gọn thành nút ✦.
 
@@ -127,7 +127,7 @@ sequenceDiagram
   autonumber
   participant U as Trình duyệt người bán
   participant API as /api/parse-order
-  participant G as Groq (AI)
+  participant G as Gemini / Groq (AI)
   U->>U: Che SĐT, số phòng → [PHONE_MASKED_n], [UNIT_MASKED_n]
   U->>API: Bản đã che + ảnh/ghi âm (nếu có)
   alt Đã xử lý đúng nội dung này trước đó
@@ -136,10 +136,10 @@ sequenceDiagram
     API-->>API: Bộ đọc nhanh (không gọi AI)
   else Bình thường
     opt Ghi âm
-      API->>G: Whisper chép lời tiếng Việt
+      API->>G: Whisper (Groq) hoặc Gemini nghe ghi âm tiếng Việt
       G-->>API: Bản chép lời → che SĐT/phòng trên server
     end
-    API->>G: Văn bản theo từng đợt 20 bình luận (gpt-oss-120b) hoặc ảnh (qwen3.8-27b)
+    API->>G: Gemini 3.5 Flash (failover đa model) → dự phòng Groq theo từng đợt 20 bình luận
     G-->>API: Danh sách đơn JSON
   end
   API->>API: Đọc bổ sung comment AI bỏ sót · gộp điểm giao viết tắt (S2 → Sảnh S2)
@@ -148,7 +148,7 @@ sequenceDiagram
   U->>U: Khôi phục comment gốc chỉ trên máy người bán
 ```
 
-Khi Groq lỗi hoặc hết lượt, hệ thống tự chuyển sang Gemini (nếu có key) rồi **bộ đọc dự phòng**, nên luôn ra đơn. Thông báo sau mỗi lần lên đơn ghi rõ đã dùng **AI Groq** hay **bộ đọc dự phòng**.
+Ưu tiên gọi **Google Gemini** (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`), khi lỗi hoặc hết lượt tự chuyển sang **Groq** (nếu có key) rồi **bộ đọc dự phòng**, nên luôn ra đơn. Thông báo sau mỗi lần lên đơn ghi rõ đã dùng **AI Gemini**, **AI Groq** hay **bộ đọc dự phòng**.
 
 ---
 
@@ -183,12 +183,12 @@ Tin Ting **không bao giờ tin ảnh chụp bill**: trạng thái “Đã trả
 ## ✦ Các kỹ thuật cốt lõi
 
 1. **Che thông tin cá nhân** ([privacy.ts](src/lib/privacy.ts)): regex chạy trên trình duyệt che SĐT và địa chỉ nhạy cảm (`tầng 12 phòng 1204`, `lầu 4 p.408`, `căn 1502`, `hẻm 45/12`), **giữ điểm giao công khai** (*Sảnh, Rào cổng, Tòa, Lễ tân*). Ảnh và ghi âm không che được trên trình duyệt nên server che lại kết quả AI trước khi lưu. Đơn đã giao tự xóa SĐT, số phòng.
-2. **AI lên đơn** ([groq.ts](src/lib/groq.ts), [merchant-agent.ts](src/lib/merchant-agent.ts)): 4 hồ sơ người bán (cơm hộp, đồ uống, trái cây, ăn vặt) tự nhận diện, hiểu đơn vị tiếng Việt (`nửa ký` → 0.5 kg, `1 chục` → 10 quả). Câu mơ hồ (`như cũ`, `không rõ`) bị hạ độ tin cậy để thẻ đơn bật màu vàng và hiện nút chọn nhanh.
+2. **AI lên đơn** ([gemini.ts](src/lib/gemini.ts), [groq.ts](src/lib/groq.ts), [merchant-agent.ts](src/lib/merchant-agent.ts)): ưu tiên Gemini (`gemini-3.5-flash-lite` kèm failover đa model), dự phòng Groq & bộ đọc nhanh; 4 hồ sơ người bán (cơm hộp, đồ uống, trái cây, ăn vặt) tự nhận diện, hiểu đơn vị tiếng Việt (`nửa ký` → 0.5 kg, `1 chục` → 10 quả). Câu mơ hồ (`như cũ`, `không rõ`) bị hạ độ tin cậy để thẻ đơn bật màu vàng và hiện nút chọn nhanh.
 3. **Đối soát** ([core-engine.ts](src/lib/core-engine.ts)): mã đơn theo điểm giao (`#S2-09`, `#BA4-01`), QR MoMo / VietQR điền sẵn số tiền và mã đơn, đọc mã từ nội dung chuyển khoản lộn xộn, 4 trạng thái `EXACT` / `SHORTFALL` / `OVERPAYMENT` / `UNMATCHED`, webhook **idempotent** theo mã giao dịch.
 4. **Gom bếp & điểm giao** ([core-engine.ts](src/lib/core-engine.ts) `buildPrepList`): gộp món trùng tên, gắn ghi chú đúng món, gộp điểm giao viết tắt khi chỉ khớp duy nhất một tên đầy đủ.
 5. **Phân tích nơi đăng** ([analytics.ts](src/lib/analytics.ts) `computePostAnalytics`): mỗi đợt đơn nhớ bài gốc (nhóm/Trang, giờ đăng, số bình luận) để tính đơn/bài, tỉ lệ chốt (đơn / bình luận) và gợi ý nên đăng ở đâu, khung giờ nào.
 6. **Bản đồ giao** ([DeliveryMapView.tsx](src/features/delivery-map/DeliveryMapView.tsx), [LeafletDeliveryMap.tsx](src/features/delivery-map/LeafletDeliveryMap.tsx), [map-locations.ts](src/features/delivery-map/map-locations.ts), [building-models.ts](src/features/delivery-map/building-models.ts)): gom đơn theo điểm giao, quy tên điểm giao (kể cả viết tắt như `S2`, `BA4`) về tọa độ cố định của khu mẫu; điểm lạ được đặt gần khu vực theo hash của tên. Sắp lộ trình theo thuật toán láng giềng gần nhất (khoảng cách Haversine) rồi gọi OSRM lấy tuyến đường thật, quá 5 giây thì dùng tuyến ước tính. Bản đồ vẽ bằng MapLibre GL (WebGL; file vẫn mang tên `LeafletDeliveryMap.tsx` vì lý do lịch sử). Mỗi tòa nhà ghép từ nhiều khối `fill-extrusion` xếp chồng (sàn từng tầng xen dải kính, khối đế, lõi thang, mái, phòng kỹ thuật), kiểu công trình đoán từ tên điểm giao. Các tòa nhà xung quanh lấy từ dữ liệu OpenStreetMap cũng được vẽ lại thành từng tầng (sàn xen dải kính, viền mái) theo chiều cao thật ([osm-buildings.ts](src/features/delivery-map/osm-buildings.ts)). Bản Demo dùng tọa độ điểm giao **mẫu** quanh khu ĐHQG Thủ Đức. Quán thật ở nơi khác: điểm giao chưa có địa chỉ thật nên được đặt ổn định quanh quán (bán kính ~150–650 m) và bản đồ ghi rõ *vị trí ước lượng*; không lấy từ địa chỉ thật của khách.
-7. **Trợ lý hỏi đáp** ([assistant-context.ts](src/lib/assistant-context.ts), [/api/assistant](src/app/api/assistant/route.ts)): trình duyệt tóm tắt đơn, giao dịch tiền về và doanh thu 14 ngày (dùng đúng hàm tính của tab Báo cáo) thành ngữ cảnh không có SĐT, số phòng, comment gốc; tên người chuyển rút gọn, dãy từ 9 chữ số bị che. System prompt buộc trả lời theo dữ liệu, nói rõ khi là dữ liệu mẫu, không đoán khoản chưa rõ đơn là của ai. Groq → Gemini → bộ trả lời dự phòng.
+7. **Trợ lý hỏi đáp** ([assistant-context.ts](src/lib/assistant-context.ts), [/api/assistant](src/app/api/assistant/route.ts)): trình duyệt tóm tắt đơn, giao dịch tiền về và doanh thu 14 ngày (dùng đúng hàm tính của tab Báo cáo) thành ngữ cảnh không có SĐT, số phòng, comment gốc; tên người chuyển rút gọn, dãy từ 9 chữ số bị che. System prompt buộc trả lời theo dữ liệu, nói rõ khi là dữ liệu mẫu, không đoán khoản chưa rõ đơn là của ai. Gemini → Groq → bộ trả lời dự phòng (SSE streaming).
 8. **Bảo mật ứng dụng** ([next.config.ts](next.config.ts), [webhook](src/app/api/webhook/payment/route.ts)): Content-Security-Policy, `X-Frame-Options: DENY`, `Permissions-Policy` chỉ cho chính trang dùng vị trí và micro, webhook bắt buộc `x-api-key`, Meta Page Webhook kiểm chữ ký `X-Hub-Signature-256`. Nút giả lập tiền về đi qua [/api/demo/simulate-payment](src/app/api/demo/simulate-payment/route.ts) chạy trên server, trình duyệt không giữ key webhook.
 
 ---
@@ -250,7 +250,7 @@ Muốn chạy lại từ đầu: bấm **Làm mới demo** trong khung Demo.
 # 1. Cài đặt
 npm install
 
-# 2. Cấu hình (tùy chọn nhưng nên có GROQ_API_KEY để AI chạy thật)
+# 2. Cấu hình (tùy chọn nhưng nên có GEMINI_API_KEY hoặc GROQ_API_KEY để AI chạy thật)
 cp .env.example .env.local
 
 # 3. Chạy
@@ -274,9 +274,9 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 
 | Biến | Bắt buộc | Dùng để |
 | --- | --- | --- |
-| `GROQ_API_KEY` | Nên có | AI chính: lên đơn từ văn bản, ảnh, ghi âm và trợ lý hỏi đáp (gói miễn phí) |
-| `GROQ_TEXT_MODEL`, `GROQ_VISION_MODEL`, `GROQ_AUDIO_MODEL` | Không | Đổi model (mặc định `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `whisper-large-v3-turbo`) |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Không | AI thay thế khi không có Groq |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Nên có | AI chính: lên đơn từ văn bản, ảnh, ghi âm và trợ lý hỏi đáp (mặc định `gemini-3.5-flash-lite`, tự failover `gemini-3.1-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`) |
+| `GROQ_API_KEY` | Không | AI dự phòng khi không có/lỗi Gemini và chép lời ghi âm Whisper (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `whisper-large-v3-turbo`) |
+| `GROQ_TEXT_MODEL`, `GROQ_VISION_MODEL`, `GROQ_AUDIO_MODEL` | Không | Đổi model Groq dự phòng |
 | `AI_MAX_COMMENTS` | Không | Quá số bình luận này (mặc định 120) thì dùng bộ đọc nhanh thay vì AI, vì gói AI miễn phí giới hạn token mỗi phút; dưới mức này AI đọc theo từng đợt 20 bình luận |
 | `WEBHOOK_SECRET_KEY` | **Bắt buộc khi deploy** | Key xác thực webhook tiền về (`x-api-key`). Không đặt thì dùng key mặc định công khai trong mã nguồn |
 | `DISABLE_DEMO_PAYMENTS` | Không | Đặt `1` để tắt giả lập tiền về và làm mới demo khi chạy thật |
@@ -288,7 +288,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 
 **Lưu trữ khi deploy (giới hạn hiện tại):** bản trên Vercel lưu đơn trong bộ nhớ server. Vercel có thể chạy nhiều server song song, nên mỗi thao tác trên thẻ đơn gửi kèm bản chụp đơn **đã bỏ comment gốc, thông tin giao hàng và ảnh** để server nào cũng xử lý được. Dữ liệu quay về bộ demo khi server khởi động lại. Nối webhook ngân hàng thật cần cơ sở dữ liệu dùng chung (Supabase). Màn hình **Nối MoMo / NH** hiện hướng dẫn cấu hình Ví MoMo / MoMo Business, SePay, Casso, payOS; webhook hiện đọc định dạng **MoMo IPN, SePay và Casso**. Vị trí quán, cấu hình nhận tiền và bản sao đơn của quán thật được lưu thêm trên trình duyệt (`localStorage`) theo từng quán.
 
-**Tiện ích Chrome v2 (tùy chọn, đọc bài trong nhóm Facebook):** tải [tinting-extension.zip](public/downloads/tinting-extension.zip) (trong app: tab **Bài viết** → **Đồng bộ Group Facebook**) hoặc dùng thư mục `extension/` → `chrome://extensions` → bật *Developer mode* → **Load unpacked**. Mặc định gửi về `https://momo-tin-ting.vercel.app` (có sẵn lựa chọn `http://localhost:3000`); tiện ích che SĐT/phòng trước khi gửi và đẩy thẳng vào tab Tin Ting đang mở.
+**Tiện ích Chrome v2.1 (tùy chọn, đọc bài Nhóm Facebook, Trang cá nhân & Fanpage):** tải [tinting-extension.zip](public/downloads/tinting-extension.zip) (trong app: tab **Bài viết** → **Extension FB / Group Facebook**) hoặc dùng thư mục `extension/` → `chrome://extensions` → bật *Developer mode* → **Load unpacked**. Mặc định gửi về `https://momo-tin-ting.vercel.app` (có sẵn lựa chọn `http://localhost:3000`); tiện ích phân biệt rõ Nhóm/Trang cá nhân/Fanpage, hỗ trợ import cả bài mới chưa có bình luận, tự bấm *“Xem thêm bình luận”*, che SĐT/phòng trước khi gửi và đẩy thẳng vào tab Tin Ting đang mở (hỗ trợ theo dõi Real-Time mỗi 15 giây).
 
 ### Cấu trúc mã nguồn
 ```text
@@ -297,35 +297,35 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 │   │   ├── page.tsx                    # Khung 5 tab, thanh tab dưới đáy (điện thoại), luồng vào quán / Fanpage / Demo
 │   │   ├── privacy · terms · data-deletion/   # Trang chính sách (yêu cầu của Meta App)
 │   │   └── api/
-│   │       ├── parse-order/            # Lên đơn: Groq → Gemini → bộ dự phòng, cache, comment_hash
-│   │       ├── assistant/              # Trợ lý hỏi đáp: Groq → Gemini → trả lời dự phòng
+│   │       ├── parse-order/            # Lên đơn: Gemini → Groq → bộ dự phòng, cache, comment_hash
+│   │       ├── assistant/              # Trợ lý hỏi đáp: Gemini → Groq → trả lời dự phòng (SSE streaming)
 │   │       ├── webhook/payment/        # Tiền về: MoMo IPN · SePay · Casso, x-api-key, idempotent, đối soát
 │   │       ├── webhook/facebook/       # Meta Page Webhook: bình luận Fanpage mới → tự lên đơn
 │   │       ├── qr/                     # QR MoMo (SVG) và ảnh VietQR của đơn
-│   │       ├── demo/simulate-payment/  # Giả lập tiền về chạy trên server
+│   │       ├── demo/simulate-payment/  # Giả lập tiền về chạy trên server (chặn HTTP 403 ở chế độ LIVE)
 │   │       ├── orders/                 # Đơn, giao dịch, tiền mặt, đã giao, gán tay, làm mới demo
 │   │       ├── customers/              # Cảnh báo khách bom hàng
-│   │       ├── social/facebook/        # Bài viết & bình luận (mẫu hoặc Graph API)
+│   │       ├── social/facebook/        # Bài viết & bình luận (mẫu hoặc Graph API), preview/ nhận diện link bài
 │   │       ├── auth/shop/              # Vào quán bằng tên quán (cookie riêng từng quán)
 │   │       ├── auth/facebook/          # OAuth Facebook (start, callback, logout, data-deletion)
 │   │       └── datasets/               # Bộ dữ liệu 10 / 30 / 50 / 100 đơn
 │   ├── features/
-│   │   ├── connect/                    # Đăng nhập, Hướng dẫn nhanh, kết nối Fanpage, chọn bài, tiến trình,
-│   │   │                               # hướng dẫn tiện ích nhóm Facebook, menu tài khoản
+│   │   ├── connect/                    # Đăng nhập, Hướng dẫn nhanh, kết nối Facebook, ImportPostModal (3 chế độ),
+│   │   │                               # chọn bài, tiến trình, hướng dẫn tiện ích Chrome, menu tài khoản
 │   │   ├── condo-gate/                 # Đơn hàng: thẻ doanh thu, checklist món, thẻ đơn, nối MoMo/NH,
 │   │   │                               # tiền chưa rõ đơn, nhắc tất cả, thêm đơn, gửi QR
-│   │   ├── community-feed/             # Tab Bài viết
+│   │   ├── community-feed/             # Tab Bài viết (Fanpage · Trang cá nhân · Nhóm Facebook & Auto lên đơn)
 │   │   ├── analytics/                  # Tab Báo cáo
 │   │   ├── customer-pay/               # Tab Khách mua
-│   │   ├── assistant/                  # Khung chat Trợ lý Tin Ting
+│   │   ├── assistant/                  # Khung chat Trợ lý Tin Ting (góc phải dưới, SSE streaming)
 │   │   └── delivery-map/               # Bản đồ 3D: mô hình tòa nhà, tòa nhà OSM, vị trí quán, tuyến OSRM
-│   ├── lib/                            # privacy, groq, merchant-agent, core-engine, analytics, assistant-context,
-│   │                                   # facebook-graph, mock-facebook, server-store, tenant, order-snapshot…
-│   ├── components/ui/                  # Button, QRCard, PaidStamp, TinTingLogo, useEscapeToClose…
+│   ├── lib/                            # privacy, gemini, groq, merchant-agent, core-engine, analytics,
+│   │                                   # assistant-context, facebook-graph, mock-facebook, server-store, tenant…
+│   ├── components/ui/                  # Button, Select, PaymentToastPill, QRCard, PaidStamp, TinTingLogo…
 │   └── types/khop.ts                   # Kiểu dữ liệu đơn, giao dịch, đợt đơn, nguồn bài viết
-├── extension/                          # Tiện ích Chrome v2 (Manifest V3)
-├── public/                             # logo, ảnh món, samples/ghi-am-dat-mon.m4a, downloads/tinting-extension.zip,
-│                                       # maplibre-gl-worker.js (worker của MapLibre, phục vụ cùng domain)
+├── extension/                          # Tiện ích Chrome v2.1 (Manifest V3 — Nhóm, Trang cá nhân, Fanpage)
+├── public/                             # logo, ảnh món, login-bg.jpg, samples/ghi-am-dat-mon.m4a,
+│                                       # downloads/tinting-extension.zip, slides/, maplibre-gl-worker.js
 ├── supabase/schema.sql                 # Bảng dữ liệu nhiều quán + trigger tự xóa thông tin giao hàng + Realtime
 ├── scripts/                            # generate-dataset.mjs, benchmark-khop.mjs
 ├── data/                               # Dữ liệu tổng hợp tiếng Việt
@@ -345,7 +345,7 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 | [React](https://react.dev) 19 | Giao diện | MIT |
 | [Tailwind CSS](https://tailwindcss.com) 4 | Styling | MIT |
 | [TypeScript](https://www.typescriptlang.org) 5 | Ngôn ngữ | Apache-2.0 |
-| [@google/generative-ai](https://github.com/google-gemini/generative-ai-js) | SDK gọi Gemini (dự phòng) | Apache-2.0 |
+| [@google/generative-ai](https://github.com/google-gemini/generative-ai-js) | SDK gọi Google Gemini (AI chính, failover đa model) | Apache-2.0 |
 | [@supabase/supabase-js](https://github.com/supabase/supabase-js) | Client Postgres & Realtime | MIT |
 | [lucide-react](https://lucide.dev) | Bộ icon | ISC |
 | [MapLibre GL JS](https://maplibre.org) | Bản đồ 3D WebGL ở tab Bản đồ giao (marker, tuyến đường, khối tòa nhà) | BSD-3-Clause |
@@ -355,8 +355,8 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 
 | Thành phần | Dùng để |
 | --- | --- |
-| [Groq API](https://console.groq.com) | AI chính: `openai/gpt-oss-120b` (văn bản, trợ lý hỏi đáp), `qwen/qwen3.8-27b` (ảnh), `whisper-large-v3-turbo` (ghi âm) |
-| Google Gemini API | AI thay thế khi không có Groq |
+| Google Gemini API | AI chính: `gemini-3.5-flash-lite` (tự failover `gemini-3.1-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`) cho bóc đơn văn bản/ảnh/ghi âm và trợ lý hỏi đáp |
+| [Groq API](https://console.groq.com) | AI dự phòng & chép lời ghi âm: `openai/gpt-oss-120b` (văn bản, trợ lý), `qwen/qwen3.8-27b` (ảnh), `whisper-large-v3-turbo` (ghi âm) |
 | Facebook Graph API & Meta Webhooks | Đọc bài & bình luận trên Trang, nhận bình luận mới theo thời gian thực (khi cấu hình Meta App) |
 | Supabase (PostgreSQL + Realtime) | Lưu đơn, giao dịch (tùy chọn) |
 | [VietQR](https://vietqr.io) (`img.vietqr.io`) | Ảnh mã QR chuyển khoản ngân hàng chuẩn Napas |
@@ -368,13 +368,13 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 | Google Maps (đường link) | Nút **Chỉ đường** mở chỉ đường từ Bếp tới điểm giao, không gọi API |
 | Font [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) | Font giao diện, thiết kế cho tiếng Việt (SIL Open Font License) |
 | Font [Playfair Display](https://fonts.google.com/specimen/Playfair+Display) (nghiêng) | Chữ nhấn “Tiền về tự khớp.” ở màn đăng nhập (SIL Open Font License) |
-| `public/images/cover-hero.jpg`, `public/images/food-*.jpg` | Ảnh bìa màn hình đăng nhập và ảnh món ăn trên thẻ đơn, bài viết, bản đồ: **tạo bằng AI** (không phải ảnh chụp món thật của quán nào) |
+| `public/images/login-bg.jpg`, `cover-hero.jpg`, `food-*.jpg` | Ảnh nền màn hình đăng nhập/giao diện và ảnh món ăn trên thẻ đơn, bài viết, bản đồ: **tạo bằng AI** (không phải ảnh chụp món thật của quán nào) |
 | `public/images/*.svg`, `docs/*.svg` | Ảnh minh họa món ăn và banner README |
 | `public/samples/ghi-am-dat-mon.m4a` | Ghi âm đặt món mẫu, tạo bằng giọng đọc tổng hợp tiếng Việt của macOS |
 
 **Công cụ AI hỗ trợ phát triển**
 
-- [Claude Code](https://claude.com/claude-code) (Anthropic): hỗ trợ viết mã, rà soát, kiểm thử và cập nhật tài liệu.
+- [Claude Code](https://claude.com/claude-code) (Anthropic) & Google Antigravity (Gemini): hỗ trợ viết mã, rà soát, kiểm thử, tạo slide và cập nhật tài liệu.
 - Công cụ tạo ảnh bằng AI: ảnh bìa và ảnh món ăn trong `public/images/*.jpg`.
 
 ---
