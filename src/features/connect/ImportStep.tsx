@@ -9,6 +9,7 @@ import {
   Heart,
   Loader2,
   MessageCircle,
+  PlusCircle,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import type {
   FacebookPageSummary,
+  PostSourceType,
   SocialConnection,
   SocialPost,
 } from "@/features/connect/types";
@@ -31,7 +33,7 @@ export interface ImportedPostInfo {
 }
 
 interface ImportStepProps {
-  connection: SocialConnection;
+  connection: SocialConnection | null;
   imported: Record<string, ImportedPostInfo>;
   syncedGroupPosts?: SocialPost[];
   onImport: (posts: SocialPost[]) => void;
@@ -39,6 +41,7 @@ interface ImportStepProps {
   onGoToWorkspace?: () => void;
   onOpenGroupGuide?: () => void;
   onOpenPasteOrder?: () => void;
+  onOpenImportModal?: (sourceType?: PostSourceType) => void;
 }
 
 const SOURCE_ICON: Record<SocialPost["sourceType"], React.ReactNode> = {
@@ -65,14 +68,17 @@ export function ImportStep({
   onGoToWorkspace,
   onOpenGroupGuide,
   onOpenPasteOrder,
+  onOpenImportModal,
 }: ImportStepProps) {
-  const [posts, setPosts] = useState<SocialPost[] | null>(null);
+  const isLive = !connection || connection.mode === "LIVE";
+  const hasFacebookOAuth = Boolean(connection && connection.mode === "LIVE");
+  const [posts, setPosts] = useState<SocialPost[] | null>(hasFacebookOAuth || connection ? null : []);
   const [pages, setPages] = useState<FacebookPageSummary[]>([]);
   const [grantedPermissions, setGrantedPermissions] = useState<string[]>([]);
   const [missingPermissions, setMissingPermissions] = useState<string[]>([]);
   const [warning, setWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(connection));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("ALL");
@@ -82,6 +88,11 @@ export function ImportStep({
   const [sellingOnly, setSellingOnly] = useState(false);
 
   const fetchPosts = useCallback(() => {
+    if (!connection) {
+      setPosts([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     const mode = connection.mode === "LIVE" ? "live" : "mock";
@@ -122,7 +133,7 @@ export function ImportStep({
       .finally(() => setLoading(false));
     // imported chỉ dùng cho lựa chọn ban đầu
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connection.mode]);
+  }, [connection?.mode, Boolean(connection)]);
 
   useEffect(() => {
     fetchPosts();
@@ -187,25 +198,41 @@ export function ImportStep({
             Chọn bài đăng để bóc đơn
           </h1>
           <p className="mt-1 text-sm text-[#6B7280]">
-            {connection.mode === "LIVE"
-              ? "Hỗ trợ bài đăng từ Fanpage, Trang cá nhân và Nhóm Facebook."
+            {isLive
+              ? "Hỗ trợ đầy đủ bài đăng từ Fanpage, Trang cá nhân và Nhóm Facebook — tự động bóc bình luận thành đơn."
               : "Dữ liệu mẫu để xem thử luồng lên đơn từ bài viết."}
           </p>
         </div>
 
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={loading}
-          onClick={fetchPosts}
-          icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />}
-        >
-          Làm mới bài viết
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isLive && onOpenImportModal && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() =>
+                onOpenImportModal(sourceTypeFilter === "ALL" ? "PROFILE" : sourceTypeFilter)
+              }
+              icon={<PlusCircle className="h-3.5 w-3.5" />}
+            >
+              Nhập bài Facebook
+            </Button>
+          )}
+          {connection && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={loading}
+              onClick={fetchPosts}
+              icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />}
+            >
+              Làm mới bài viết
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Thanh hiển thị Fanpage đang kết nối (chế độ LIVE) */}
-      {connection.mode === "LIVE" && pages.length > 0 && (
+      {hasFacebookOAuth && pages.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 px-3.5 py-2.5 text-xs">
           <span className="font-bold text-emerald-900">
             Fanpage đã kết nối ({pages.length}):
@@ -228,7 +255,7 @@ export function ImportStep({
       )}
 
       {/* Cảnh báo rõ ràng khi thiếu quyền Fanpage hoặc chưa có Fanpage nào */}
-      {connection.mode === "LIVE" && (warning || missingPermissions.length > 0) && (
+      {hasFacebookOAuth && (warning || missingPermissions.length > 0) && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-amber-950 space-y-2.5">
           <div className="flex items-start gap-2.5">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -299,57 +326,96 @@ export function ImportStep({
         })}
       </div>
 
-      {/* Hướng dẫn nhanh ngay tại chỗ khi chọn tab Trang cá nhân (chưa có user_posts) hoặc Nhóm Facebook */}
-      {connection.mode === "LIVE" &&
+      {/* Hướng dẫn & nhập nhanh theo từng chế độ: Fanpage · Trang cá nhân · Nhóm Facebook */}
+      {isLive && sourceTypeFilter === "PAGE" && countsByType.PAGE === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-950">
+          <div>
+            <div className="font-extrabold">Import bài đăng Fanpage</div>
+            <p className="mt-0.5 text-blue-900/80">
+              {hasFacebookOAuth
+                ? "Chưa thấy bài trên Fanpage bạn quản lý. Bạn có thể cấp lại quyền hoặc dán trực tiếp link & nội dung bài Fanpage."
+                : "Kết nối Facebook để tự kéo bài Fanpage qua Graph API, hoặc nhập trực tiếp link/nội dung bài Fanpage ngay."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenImportModal && (
+              <Button size="sm" onClick={() => onOpenImportModal("PAGE")}>
+                Nhập bài Fanpage
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                window.location.href = "/api/auth/facebook/start?rerequest=1";
+              }}
+            >
+              {hasFacebookOAuth ? "Cấp lại quyền Fanpage" : "Kết nối Facebook"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {isLive &&
         sourceTypeFilter === "PROFILE" &&
         countsByType.PROFILE === 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-950">
             <div>
-              <div className="font-extrabold">Đọc bài đăng trên Trang cá nhân</div>
+              <div className="font-extrabold">Import bài đăng trên Trang cá nhân</div>
               <p className="mt-0.5 text-blue-900/80">
                 {grantedPermissions.includes("user_posts")
-                  ? "Chưa tìm thấy bài viết công khai nào trên dòng thời gian của bạn."
-                  : "Cấp thêm quyền user_posts để đọc bài Trang cá nhân, hoặc dùng Extension / dán bài."}
+                  ? "Chưa thấy bài công khai qua Graph API — bạn vẫn có thể nhập link bài Trang cá nhân hoặc dùng Extension Chrome."
+                  : "Nhập trực tiếp bài Trang cá nhân (kèm bật tự động bóc comment), kéo bằng Extension Chrome, hoặc cấp quyền user_posts."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {!grantedPermissions.includes("user_posts") && (
+              {onOpenImportModal && (
+                <Button size="sm" onClick={() => onOpenImportModal("PROFILE")}>
+                  Nhập bài Trang cá nhân
+                </Button>
+              )}
+              {hasFacebookOAuth && !grantedPermissions.includes("user_posts") && (
                 <Button
                   size="sm"
+                  variant="outline"
                   onClick={() => {
                     window.location.href = "/api/auth/facebook/start?profile=1&rerequest=1";
                   }}
                 >
-                  Cấp quyền Trang cá nhân
+                  Cấp quyền user_posts
                 </Button>
               )}
-              {onOpenPasteOrder && (
-                <Button size="sm" variant="outline" onClick={onOpenPasteOrder}>
-                  Dán bài &amp; comment
+              {onOpenGroupGuide && (
+                <Button size="sm" variant="outline" onClick={onOpenGroupGuide}>
+                  Dùng Extension
                 </Button>
               )}
             </div>
           </div>
         )}
 
-      {connection.mode === "LIVE" && sourceTypeFilter === "GROUP" && (
+      {isLive && sourceTypeFilter === "GROUP" && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-200 bg-purple-50/70 px-4 py-3 text-xs text-purple-950">
           <div>
-            <div className="font-extrabold">Đồng bộ bài đăng trong Nhóm Facebook</div>
+            <div className="font-extrabold">Import &amp; đồng bộ bài đăng Nhóm Facebook</div>
             <p className="mt-0.5 text-purple-900/80">
-              Meta đã khóa Groups API từ v19.0 — hãy dùng Tin Ting Extension (1-click) hoặc dán
-              nguyên bài Nhóm + comment.
+              Meta đã khóa Groups API từ v19.0 — hãy nhập bài Nhóm ngay tại đây hoặc dùng Tin Ting Extension (tự quét comment real-time).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenImportModal && (
+              <Button size="sm" onClick={() => onOpenImportModal("GROUP")}>
+                Nhập bài Nhóm ngay
+              </Button>
+            )}
             {onOpenGroupGuide && (
-              <Button size="sm" onClick={onOpenGroupGuide}>
+              <Button size="sm" variant="outline" onClick={onOpenGroupGuide}>
                 Mở hướng dẫn Extension
               </Button>
             )}
             {onOpenPasteOrder && (
               <Button size="sm" variant="outline" onClick={onOpenPasteOrder}>
-                Dán bài Nhóm ngay
+                Dán bình luận nhanh
               </Button>
             )}
           </div>
@@ -362,8 +428,8 @@ export function ImportStep({
             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#1877F2] text-white">
               <Facebook className="h-3 w-3" />
             </span>
-            {connection.accountName}
-            {connection.mode === "MOCK" ? (
+            {connection?.accountName || "Tài khoản Tin Ting"}
+            {connection?.mode === "MOCK" ? (
               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700">
                 demo
               </span>
@@ -415,7 +481,7 @@ export function ImportStep({
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" /> {error}
             </div>
-            {connection.mode === "LIVE" && (
+            {hasFacebookOAuth && (
               <Button
                 size="sm"
                 variant="outline"
@@ -428,14 +494,24 @@ export function ImportStep({
             )}
           </div>
         )}
-        {!loading && posts && visible.length === 0 && (
-          <div className="space-y-2 py-14 text-center text-sm text-[#6B7280]">
-            <p>Không tìm thấy bài viết nào phù hợp.</p>
-            {connection.mode === "LIVE" && posts.length === 0 && (
+        {!loading && posts !== null && visible.length === 0 && (
+          <div className="space-y-3 py-12 text-center text-sm text-[#6B7280]">
+            <p>Chưa có bài viết nào trong mục này.</p>
+            {isLive && (
               <p className="mx-auto max-w-md text-xs text-[#9CA3AF]">
-                Hãy đăng ít nhất 1 bài bán hàng lên Fanpage mà tài khoản{" "}
-                <b>{connection.accountName}</b> đang quản lý, rồi bấm “Làm mới bài viết”.
+                Bạn có thể bấm <b>“Nhập bài Facebook”</b> để đưa bài từ Fanpage, Trang cá nhân hoặc Nhóm Facebook vào ngay.
               </p>
+            )}
+            {isLive && onOpenImportModal && (
+              <Button
+                size="sm"
+                onClick={() =>
+                  onOpenImportModal(sourceTypeFilter === "ALL" ? "PROFILE" : sourceTypeFilter)
+                }
+                icon={<PlusCircle className="h-3.5 w-3.5" />}
+              >
+                Nhập bài Facebook ngay
+              </Button>
             )}
           </div>
         )}
@@ -446,10 +522,8 @@ export function ImportStep({
             const fresh = newCommentCount(post, info);
             const selling = looksLikeSellingPost(post);
             const checked = selected.has(post.id);
-            const isExtensionGroup = post.sourceDetail === "Đồng bộ qua Tin Ting Extension";
-            // Chỉ khóa bài Group đồng bộ từ Extension (Graph API không đọc được bài Group);
-            // luôn cho phép tích chọn & quét lại bài Fanpage / Trang cá nhân để cập nhật bình luận mới.
-            const disabled = isExtensionGroup;
+            // Cho phép chọn & quét lại TẤT CẢ 3 nguồn bài (Fanpage, Trang cá nhân, Nhóm Facebook)
+            const disabled = false;
             return (
               <li key={post.id}>
                 <label
@@ -533,7 +607,7 @@ export function ImportStep({
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
         <span className="text-sm text-[#4B5563]">
           Đã chọn <b className="text-[#1A0512]">{chosen.length} bài</b> ·{" "}
-          {connection.mode === "LIVE" ? "khoảng " : ""}
+          {isLive ? "khoảng " : ""}
           <b className="text-[#1A0512]">{chosenComments} bình luận</b> cần lên đơn
         </span>
         <Button size="lg" disabled={chosen.length === 0} onClick={() => onImport(chosen)}>

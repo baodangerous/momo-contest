@@ -58,7 +58,11 @@ export interface SocialPost {
   imageUrl?: string;
   commentCount: number;
   reactionCount: number;
-  /** Có sẵn với dữ liệu giả lập; với dữ liệu thật thì tải khi nhập bài */
+  /** Nguồn nhập bài: Graph API thật, Chrome Extension v2, hoặc nhập trực tiếp */
+  importedVia?: "GRAPH_API" | "EXTENSION" | "MANUAL";
+  /** Tự động bóc đơn ngay khi có bình luận mới cho riêng bài này (mặc định true) */
+  autoSync?: boolean;
+  /** Danh sách bình luận đã kéo về hoặc nhập kèm theo bài */
   comments?: SocialComment[];
 }
 
