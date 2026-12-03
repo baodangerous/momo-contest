@@ -97,7 +97,7 @@ flowchart TD
 | Cách vào | Người bán làm gì | Triển khai |
 | --- | --- | --- |
 | **Vào quán** (mặc định) | Nhập tên quán → **Bắt đầu ngay** | Không mật khẩu ([/api/auth/shop](src/app/api/auth/shop/route.ts)): cấp cookie `httpOnly` riêng cho quán, dữ liệu tách biệt với bản Demo và quán khác. Vào thẳng tab **Đơn hàng**, rồi được hỏi **vị trí quán** (GPS, không được thì bấm trên bản đồ) |
-| **Đăng nhập Facebook** | Cấp quyền đọc bài & bình luận Fanpage / Trang cá nhân → chọn bài → tạo đơn | Chỉ hiện khi cấu hình Meta App (`FACEBOOK_APP_ID`, hỗ trợ Facebook Login for Business qua `FACEBOOK_CONFIG_ID`). Màn hình cấp quyền nói rõ đọc gì, không đăng bài hay nhắn tin. Hỗ trợ đọc **Fanpage** (Graph API + tự động đăng ký Meta Page Webhook + đồng bộ mỗi 20 giây) và **Trang cá nhân** (`user_posts`, fallback `me/feed`). Ngoài ra cả tài khoản Tin Ting lẫn Facebook đều có thể import trực tiếp bài **Fanpage / Trang cá nhân / Nhóm Facebook** qua hộp thoại **Import bài viết** hoặc tiện ích Chrome v2.1 |
+| **Đăng nhập Facebook** | Cấp quyền đọc bài & bình luận Fanpage / Trang cá nhân → chọn bài → tạo đơn | Chỉ hiện khi cấu hình Meta App (`FACEBOOK_APP_ID`, hỗ trợ Facebook Login for Business qua `FACEBOOK_CONFIG_ID`). Màn hình cấp quyền nói rõ đọc gì, không đăng bài hay nhắn tin. Hỗ trợ đọc **Fanpage** (Graph API + tự động đăng ký Meta Page Webhook + đồng bộ mỗi 20 giây) và **Trang cá nhân** (`user_posts`, fallback `me/feed`). Ngoài ra cả tài khoản Tin Ting lẫn Facebook đều có thể import trực tiếp bài **Fanpage / Trang cá nhân / Nhóm Facebook** qua hộp thoại **Import bài viết** hoặc tiện ích Chrome v2.2 |
 | **Xem thử với dữ liệu mẫu** | Bấm **Xem thử với dữ liệu mẫu (Bản Demo)** (hoặc *Xem nhanh bản demo →*) | Quán mẫu “Cơm Tấm Sườn Nướng Cô Lan”: 6 đơn ở 5 điểm giao, khung **Demo** để giả lập tiền về (tách biệt hoàn toàn với phiên LIVE) |
 
 Màn hình đăng nhập có nút **Hướng dẫn nhanh**: 5 bước từ vào quán, đặt vị trí, thêm đơn bằng AI, thu tiền tự khớp tới đi giao và hỏi trợ lý.
@@ -109,7 +109,7 @@ Màn hình đăng nhập có nút **Hướng dẫn nhanh**: 5 bước từ vào 
 | --- | --- | --- |
 | Người bán | **Bản đồ** (tab mở đầu tiên) | Bản đồ 3D (nghiêng, bật/tắt **2D / 3D**): **quán** và từng **điểm giao** dựng thành mô hình tòa nhà theo loại (chung cư cao tầng / tháp đôi, dãy KTX, cổng có chốt bảo vệ, dãy nhà trọ, nhà phố); mái và sân nền mang màu tình trạng thu tiền; các tòa nhà xung quanh (OpenStreetMap) cũng vẽ thành từng tầng · lọc **Tất cả / Chưa trả / Đã trả / Cần chọn giúp** · thẻ **Đã thu** · **Tối ưu tuyến** (đi điểm gần nhất trước, xuất phát từ quán) và vẽ **tuyến đường thật** qua OSRM; OSRM lỗi thì vẽ tuyến ước tính · **Shipper** chạy dọc tuyến (giả lập, không lấy GPS) · nút **Về vị trí quán** khi lỡ kéo bản đồ đi xa · nút **Vị trí quán** để đổi vị trí · bấm một điểm giao để xem đơn, số phần, giờ giao sớm nhất, tiền chưa thu, **Chỉ đường** (Google Maps), **Gửi QR**, **Nhận tiền mặt** |
 | Người bán | **Đơn hàng** | Thẻ doanh thu (Đã thu / dự thu, **Chưa trả · Thiếu tiền · Đã khớp**, nút **Nhắc tất cả**) · checklist **Cần nấu** (bấm để gạch món đã xong, ghi chú dưới từng món) · cột **Theo điểm giao** · nút **Nối MoMo / NH** (Ví MoMo / MoMo Business, SePay, Casso, payOS) · **Tiền về chưa rõ đơn** để gán tay · khung **Demo** (Giả lập tiền về, CK sai nội dung, Làm mới demo) · **Danh sách đơn**: ô tìm kiếm (gõ không dấu vẫn ra), lọc theo đợt, trạng thái, món, điểm giao, **giờ giao**, nút **Giao sớm trước** · thẻ đơn: **Giờ giao** (tự đọc từ comment như “trước 11h45”), **Gửi QR** (QR MoMo hoặc VietQR, **Tải QR** về máy), Nhận tiền mặt, Đã giao, Nhắc nợ, Khách bom hàng, comment gốc & thông tin giao hàng · đơn đã trả có **con dấu “ĐÃ KHỚP”** (hoặc “TIỀN MẶT”) |
-| Người bán | **Bài viết** | Chế độ **LIVE** (cả tài khoản Tin Ting lẫn Facebook): bảng bài viết hợp nhất có lọc **Tất cả · Fanpage · Trang cá nhân · Nhóm Facebook**, nút **Import bài viết** (dán link Facebook tự nhận diện loại bài, thực đơn & bình luận qua `/api/social/facebook/preview`), công tắc **Tự động lên đơn** (tổng & riêng từng bài), khung nhập/dán bình luận trực tiếp trên từng thẻ bài để tự động che PII & bóc đơn, đồng bộ bài **Group / Cá nhân / Fanpage** qua tiện ích Chrome v2.1 ([tinting-extension.zip](public/downloads/tinting-extension.zip)). Chế độ **Demo**: đăng bài gom kèm ảnh món, bình luận đặt & tự động lên đơn |
+| Người bán | **Bài viết** | Chế độ **LIVE** (cả tài khoản Tin Ting lẫn Facebook): bảng bài viết hợp nhất có lọc **Tất cả · Fanpage · Trang cá nhân · Nhóm Facebook**, nút **Import bài viết** (dán link Facebook tự nhận diện loại bài, thực đơn & bình luận qua `/api/social/facebook/preview`), công tắc **Tự động lên đơn** (tổng & riêng từng bài), khung nhập/dán bình luận trực tiếp trên từng thẻ bài để tự động che PII & bóc đơn, đồng bộ bài **Group / Cá nhân / Fanpage** qua tiện ích Chrome v2.2 ([tinting-extension.zip](public/downloads/tinting-extension.zip)). Chế độ **Demo**: đăng bài gom kèm ảnh món, bình luận đặt & tự động lên đơn |
 | Người bán | **Báo cáo** | 6 chỉ số (đã thu, còn phải thu, đơn hôm nay, giá trị TB/đơn, TB doanh thu/ngày, tỉ lệ bom hàng) · doanh thu 14 ngày (bản Demo: 13 ngày trước là dữ liệu mẫu) · thanh toán hôm nay (MoMo/VietQR, tiền mặt, chưa thu) · đơn theo khung giờ · **Gợi ý bán hàng** · món bán chạy · theo điểm giao · khách đặt nhiều nhất · khách cần lưu ý · **Hiệu quả theo kênh bán** (theo nơi đăng và từng bài: đơn/bài, tỉ lệ chốt, doanh thu) |
 | Người mua | **Khách mua** | Khách chỉ thấy đơn của mình, **QR MoMo động**, thẻ giao hàng tự hủy (TTL 2 giờ), nút **Giả lập thanh toán MoMo** (tab Đơn hàng tự đổi sang Đã trả), kịch bản **mô phỏng** cảnh báo lừa cọc + Mini-Escrow (chưa nối cổng giữ tiền thật) |
 
@@ -288,14 +288,14 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 
 **Lưu trữ khi deploy (giới hạn hiện tại):** bản trên Vercel lưu đơn trong bộ nhớ server. Vercel có thể chạy nhiều server song song, nên mỗi thao tác trên thẻ đơn gửi kèm bản chụp đơn **đã bỏ comment gốc, thông tin giao hàng và ảnh** để server nào cũng xử lý được. Dữ liệu quay về bộ demo khi server khởi động lại. Nối webhook ngân hàng thật cần cơ sở dữ liệu dùng chung (Supabase). Màn hình **Nối MoMo / NH** hiện hướng dẫn cấu hình Ví MoMo / MoMo Business, SePay, Casso, payOS; webhook hiện đọc định dạng **MoMo IPN, SePay và Casso**. Vị trí quán, cấu hình nhận tiền và bản sao đơn của quán thật được lưu thêm trên trình duyệt (`localStorage`) theo từng quán.
 
-**Tiện ích Chrome v2.1 (tùy chọn, đọc bài Nhóm Facebook, Trang cá nhân & Fanpage):** tải [tinting-extension.zip](public/downloads/tinting-extension.zip) (trong app: tab **Bài viết** → **Extension FB / Group Facebook**) hoặc dùng thư mục `extension/` → `chrome://extensions` → bật *Developer mode* → **Load unpacked**. Mặc định gửi về `https://momo-tin-ting.vercel.app` (có sẵn lựa chọn `http://localhost:3000`); tiện ích phân biệt rõ Nhóm/Trang cá nhân/Fanpage, hỗ trợ import cả bài mới chưa có bình luận, tự bấm *“Xem thêm bình luận”*, che SĐT/phòng trước khi gửi và đẩy thẳng vào tab Tin Ting đang mở (hỗ trợ theo dõi Real-Time mỗi 15 giây).
+**Tiện ích Chrome v2.2 (tùy chọn, đọc bài Nhóm Facebook, Trang cá nhân & Fanpage):** tải [tinting-extension.zip](public/downloads/tinting-extension.zip) (trong app: tab **Bài viết** → **Extension FB / Group Facebook**) hoặc dùng thư mục `extension/` → `chrome://extensions` → bật *Developer mode* → **Load unpacked**. Mặc định gửi về `https://momo-tin-ting.vercel.app` (có sẵn lựa chọn `http://localhost:3000`); tiện ích phân biệt rõ Nhóm/Trang cá nhân/Fanpage, theo dõi sửa bình luận (`editHash`) và phản hồi (`parentCommentId`), hỗ trợ import cả bài mới chưa có bình luận, tự bấm *“Xem thêm bình luận”*, che SĐT/phòng trước khi gửi và đẩy thẳng vào tab Tin Ting đang mở (hỗ trợ theo dõi Real-Time mỗi 15 giây).
 
 ### Cấu trúc mã nguồn
 ```text
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx                    # Khung 5 tab, thanh tab dưới đáy (điện thoại), luồng vào quán / Fanpage / Demo
-│   │   ├── privacy · terms · data-deletion/   # Trang chính sách (yêu cầu của Meta App)
+│   │   ├── privacy · terms · data-deletion · import/   # Chính sách Meta App & PWA Share Target (/import)
 │   │   └── api/
 │   │       ├── parse-order/            # Lên đơn: Gemini → Groq → bộ dự phòng, cache, comment_hash
 │   │       ├── assistant/              # Trợ lý hỏi đáp: Gemini → Groq → trả lời dự phòng (SSE streaming)
@@ -319,15 +319,15 @@ Tên, SĐT, số phòng trong mọi dữ liệu mẫu đều hư cấu. File ghi
 │   │   ├── customer-pay/               # Tab Khách mua
 │   │   ├── assistant/                  # Khung chat Trợ lý Tin Ting (góc phải dưới, SSE streaming)
 │   │   └── delivery-map/               # Bản đồ 3D: mô hình tòa nhà, tòa nhà OSM, vị trí quán, tuyến OSRM
-│   ├── lib/                            # privacy, gemini, groq, merchant-agent, core-engine, analytics,
-│   │                                   # assistant-context, facebook-graph, mock-facebook, server-store, tenant…
+│   ├── lib/                            # privacy, gemini, groq, comment-intelligence, post-context, merchant-agent,
+│   │                                   # core-engine, analytics, assistant-context, facebook-graph, server-store, tenant…
 │   ├── components/ui/                  # Button, Select, PaymentToastPill, QRCard, PaidStamp, TinTingLogo…
 │   └── types/khop.ts                   # Kiểu dữ liệu đơn, giao dịch, đợt đơn, nguồn bài viết
-├── extension/                          # Tiện ích Chrome v2.1 (Manifest V3 — Nhóm, Trang cá nhân, Fanpage)
-├── public/                             # logo, ảnh món, login-bg.jpg, samples/ghi-am-dat-mon.m4a,
-│                                       # downloads/tinting-extension.zip, slides/, maplibre-gl-worker.js
+├── extension/                          # Tiện ích Chrome v2.2 (Manifest V3 — Nhóm, Trang cá nhân, Fanpage)
+├── public/                             # logo, manifest.json (PWA share_target), ảnh món, login-bg.jpg,
+│                                       # samples/ghi-am-dat-mon.m4a, downloads/tinting-extension.zip, slides/
 ├── supabase/schema.sql                 # Bảng dữ liệu nhiều quán + trigger tự xóa thông tin giao hàng + Realtime
-├── scripts/                            # generate-dataset.mjs, benchmark-khop.mjs
+├── scripts/                            # generate-dataset.mjs, benchmark-khop.mjs, eval-comment-intelligence.mjs
 ├── data/                               # Dữ liệu tổng hợp tiếng Việt
 ├── docs/                               # hero-banner.svg, footer-banner.svg
 └── Huong-dan-su-dung-TinTing.pdf       # Hướng dẫn sử dụng 1 trang cho Ban giám khảo
