@@ -8,12 +8,12 @@
  */
 
 const GROQ_BASE = "https://api.groq.com/openai/v1";
-const REQUEST_TIMEOUT_MS = 45_000;
+const REQUEST_TIMEOUT_MS = 20_000;
 
 const DEFAULT_TEXT_MODELS = [
-  "openai/gpt-oss-120b",
   "llama-3.3-70b-versatile",
   "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
 ];
 const DEFAULT_VISION_MODELS = ["qwen/qwen3.8-27b"];
 const DEFAULT_AUDIO_MODEL = "whisper-large-v3-turbo";
@@ -52,29 +52,34 @@ type ChatContent =
 async function chatJSON(apiKey: string, models: string[], content: ChatContent): Promise<unknown> {
   let lastError: unknown = null;
   for (const model of models) {
-    const res = await fetch(`${GROQ_BASE}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-        // gpt-oss là model suy luận: để mức thấp cho nhanh và tốn ít token (gói miễn phí ~8.000 token/phút)
-        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
-        messages: [{ role: "user", content }],
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    try {
+      const res = await fetch(`${GROQ_BASE}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          response_format: { type: "json_object" },
+          // gpt-oss là model suy luận: để mức thấp cho nhanh và tốn ít token (gói miễn phí ~8.000 token/phút)
+          ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+          messages: [{ role: "user", content }],
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      const text: string = data?.choices?.[0]?.message?.content ?? "";
-      return JSON.parse(text);
+      if (res.ok) {
+        const data = await res.json();
+        const text: string = data?.choices?.[0]?.message?.content ?? "";
+        return JSON.parse(text);
+      }
+
+      const detail = await res.text().catch(() => "");
+      lastError = new GroqError(`Groq ${model} trả lỗi ${res.status}: ${detail.slice(0, 300)}`, res.status);
+      if (res.status === 401) throw lastError;
+    } catch (err) {
+      if (err instanceof GroqError && err.status === 401) throw err;
+      lastError = err;
     }
-
-    const detail = await res.text().catch(() => "");
-    lastError = new GroqError(`Groq ${model} trả lỗi ${res.status}: ${detail.slice(0, 300)}`, res.status);
-    if (res.status === 401) throw lastError;
   }
   throw lastError ?? new Error("Không có model Groq nào để gọi");
 }
@@ -191,28 +196,33 @@ export async function groqChat(
 ): Promise<{ text: string; model: string }> {
   let lastError: unknown = null;
   for (const model of modelList(process.env.GROQ_TEXT_MODEL, DEFAULT_TEXT_MODELS)) {
-    const res = await fetch(`${GROQ_BASE}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: opts.maxTokens ?? 900,
-        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
-        messages,
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const text: string = (data?.choices?.[0]?.message?.content ?? "").trim();
-      if (text) return { text, model };
-      lastError = new GroqError(`Groq ${model} trả về rỗng`, 502);
-      continue;
+    try {
+      const res = await fetch(`${GROQ_BASE}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          max_tokens: opts.maxTokens ?? 900,
+          ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+          messages,
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const text: string = (data?.choices?.[0]?.message?.content ?? "").trim();
+        if (text) return { text, model };
+        lastError = new GroqError(`Groq ${model} trả về rỗng`, 502);
+        continue;
+      }
+      const detail = await res.text().catch(() => "");
+      lastError = new GroqError(`Groq ${model} trả lỗi ${res.status}: ${detail.slice(0, 300)}`, res.status);
+      if (res.status === 401) throw lastError;
+    } catch (err) {
+      if (err instanceof GroqError && err.status === 401) throw err;
+      lastError = err;
     }
-    const detail = await res.text().catch(() => "");
-    lastError = new GroqError(`Groq ${model} trả lỗi ${res.status}: ${detail.slice(0, 300)}`, res.status);
-    if (res.status === 401) throw lastError;
   }
   throw lastError ?? new Error("Không có model Groq nào để gọi");
 }

@@ -19,12 +19,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Payload không hợp lệ" }, { status: 400 });
   }
 
-  const { sellerId } = getSellerScope(
+  const { sellerId, isLive } = getSellerScope(
     request,
     typeof (payload as Record<string, unknown>).mode === "string"
       ? String((payload as Record<string, unknown>).mode)
       : undefined
   );
+
+  // Chế độ LIVE (tài khoản thật / Facebook thật) tuyệt đối không cho giả lập thanh toán vào dữ liệu thật
+  if (isLive) {
+    return NextResponse.json(
+      { error: "Chế độ LIVE chỉ ghi nhận thanh toán thật từ Webhook ngân hàng / MoMo hoặc thu tiền mặt." },
+      { status: 403 }
+    );
+  }
 
   // Bản chụp đơn đi riêng, không chuyển sang webhook (ngân hàng thật không gửi trường này)
   const { order: orderSnapshot, ...webhookPayload } = payload as Record<string, unknown>;

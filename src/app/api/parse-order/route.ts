@@ -169,17 +169,28 @@ function extractFreeformDishName(restPart: string): string {
 
 function postContextToMenuItems(ctx?: PostContext): MerchantMenuItem[] {
   if (!ctx) return [];
-  return ctx.menu.map((m) => ({
-    name: m.name,
-    keywords: Array.from(
+  return ctx.menu.map((m) => {
+    const lowerName = m.name.toLowerCase().trim();
+    const words = lowerName.split(/\s+/).filter(Boolean);
+    const shortPrefixes: string[] = [];
+    if (words.length >= 3) shortPrefixes.push(words.slice(0, 3).join(" "));
+    if (words.length >= 2) shortPrefixes.push(words.slice(0, 2).join(" "));
+    const keywords = Array.from(
       new Set([
-        m.name.toLowerCase(),
+        lowerName,
         ...m.aliases.map((a) => a.toLowerCase()),
+        ...shortPrefixes,
       ])
-    ).filter((k) => k.length >= 3),
-    unitPrice: m.unitPrice,
-    defaultUnit: m.defaultUnit || "phần",
-  }));
+    )
+      .filter((k) => k.length >= 4)
+      .sort((a, b) => b.length - a.length);
+    return {
+      name: m.name,
+      keywords,
+      unitPrice: m.unitPrice,
+      defaultUnit: m.defaultUnit || "phần",
+    };
+  });
 }
 
 /**
@@ -230,15 +241,24 @@ function fallbackParseOrders(
     const isSizeL = lower.includes("size l");
     const items: OrderItem[] = [];
     const matchedNames = new Set<string>();
+    const matchedSpans: Array<[number, number]> = [];
+    const overlapsMatched = (start: number, end: number) =>
+      matchedSpans.some(([s, e]) => start < e && end > s);
 
     for (const menuItem of combinedMenu) {
       for (const kw of menuItem.keywords) {
         const idx = lower.indexOf(kw);
-        if (idx !== -1 && !matchedNames.has(menuItem.name.toLowerCase())) {
+        const end = idx + kw.length;
+        if (
+          idx !== -1 &&
+          !overlapsMatched(idx, end) &&
+          !matchedNames.has(menuItem.name.toLowerCase())
+        ) {
           if (menuItem.name === "Sườn bì" && matchedNames.has("sườn bì chả")) {
             break;
           }
           matchedNames.add(menuItem.name.toLowerCase());
+          matchedSpans.push([idx, end]);
           const windowStart = Math.max(0, idx - 22);
           const windowEnd = Math.min(lower.length, idx + kw.length + 14);
           const snippet = lower.slice(windowStart, windowEnd);
@@ -499,6 +519,22 @@ async function resolvePostContext(
   const cachedCtx = POST_CONTEXT_CACHE.get(ctxKey);
   if (cachedCtx) return cachedCtx;
 
+  // Fast-path: nếu bài đăng ngắn gọn, đã trích được >= 2 món có giá rõ ràng và không có quy tắc đồng giá/combo phức tạp
+  // → dùng ngay bảng thực đơn rút trích cục bộ (0ms) để cắt giảm 1 lượt gọi LLM, Stage 2 vẫn đọc toàn bộ postContent gốc.
+  const quickCtx = buildFallbackPostContext(postContent);
+  const pricedCount = quickCtx.menu.filter((m) => m.unitPrice > 0).length;
+  const hasComplexPricing = /đồng\s*giá|dong\s*gia|tùy\s*topping|tuỳ\s*topping|mix\s*\d|combo|giảm\s*\d|tặng/i.test(
+    postContent
+  );
+  if (pricedCount >= 2 && !hasComplexPricing && postContent.length <= 1200) {
+    if (POST_CONTEXT_CACHE.size >= CACHE_SIZE) {
+      const oldest = POST_CONTEXT_CACHE.keys().next().value;
+      if (oldest) POST_CONTEXT_CACHE.delete(oldest);
+    }
+    POST_CONTEXT_CACHE.set(ctxKey, quickCtx);
+    return quickCtx;
+  }
+
   const prompt = buildPostContextPrompt(postContent);
   let extracted: PostContext | null = null;
 
@@ -538,7 +574,7 @@ async function resolvePostContext(
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { sellerId } = getSellerScope(request, body.mode);
+    const { sellerId, isLive } = getSellerScope(request, body.mode);
     const gateType: GateType = "CONDO";
     const profilePreference: MerchantProfileId = body.merchantProfile || "AUTO";
     const rawMaskedText: string = String(body.maskedText ?? "").trim();
@@ -646,36 +682,41 @@ export async function POST(request: NextRequest) {
             )
           : [[]];
 
-      // Ưu tiên Groq
+      // Ưu tiên Groq (chạy song song từng nhóm 2 batch để giảm thời gian chờ khi bài nhiều comment)
       if (groqKey) {
         try {
           const allGroqOrders: Order[] = [];
-          for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-            const chunk = chunks[cIdx];
-            const prompt = buildContextAwareOrderPrompt({
-              postContext,
-              postContent: effectivePostContent,
-              comments: chunk,
-              hasImage: Boolean(imageBase64 && cIdx === 0),
-              fallbackProfileHint: activeProfile.name,
-            });
-            const rawArr = await groqParseOrders(
-              groqKey,
-              prompt,
-              imageBase64 && imageMimeType && cIdx === 0
-                ? { base64: imageBase64, mimeType: imageMimeType }
-                : undefined
+          const PARALLEL_BATCH = 2;
+          for (let start = 0; start < chunks.length; start += PARALLEL_BATCH) {
+            const slice = chunks.slice(start, start + PARALLEL_BATCH);
+            const batchResults = await Promise.all(
+              slice.map(async (chunk, offset) => {
+                const cIdx = start + offset;
+                const prompt = buildContextAwareOrderPrompt({
+                  postContext,
+                  postContent: effectivePostContent,
+                  comments: chunk,
+                  hasImage: Boolean(imageBase64 && cIdx === 0),
+                  fallbackProfileHint: activeProfile.name,
+                });
+                const rawArr = await groqParseOrders(
+                  groqKey,
+                  prompt,
+                  imageBase64 && imageMimeType && cIdx === 0
+                    ? { base64: imageBase64, mimeType: imageMimeType }
+                    : undefined
+                );
+                return mapAiOrders(
+                  rawArr,
+                  activeProfile,
+                  gateType,
+                  sellerId,
+                  `gq${cIdx}`,
+                  false
+                );
+              })
             );
-            allGroqOrders.push(
-              ...mapAiOrders(
-                rawArr,
-                activeProfile,
-                gateType,
-                sellerId,
-                `gq${cIdx}`,
-                false
-              )
-            );
+            for (const orders of batchResults) allGroqOrders.push(...orders);
           }
           parsedOrders = allGroqOrders;
           aiSucceeded = true;
@@ -803,15 +844,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (!aiSucceeded && isLive && normalizedComments.length === 0 && (imageBase64 || audioBase64)) {
+      return NextResponse.json(
+        {
+          error:
+            "AI tạm bận nên chưa đọc được ảnh hoặc ghi âm lúc này. Vui lòng thử lại sau vài giây hoặc dán nội dung bình luận.",
+        },
+        { status: 503 }
+      );
+    }
+
     const draftOrders = aiSucceeded
       ? (parsedOrders ?? [])
       : fallbackParseOrders(
           gateType,
           normalizedComments.length > 0
             ? normalizedComments
-            : imageBase64
+            : !isLive && imageBase64
               ? visionDemoComments
-              : audioBase64
+              : !isLive && audioBase64
                 ? audioDemoComments
                 : [],
           activeProfile,

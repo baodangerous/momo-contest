@@ -285,7 +285,7 @@ export function LoginStep({
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = "/api/auth/facebook/start?basic=1";
+                  window.location.href = "/api/auth/facebook/start";
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-full border border-[#EADBE3] bg-white px-4 py-3.5 text-xs font-bold text-[#1F0A16] shadow-2xs transition hover:border-blue-200 hover:bg-blue-50/50 xl:text-sm cursor-pointer"
               >

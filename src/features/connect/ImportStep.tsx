@@ -448,7 +448,9 @@ export function ImportStep({
             const selling = looksLikeSellingPost(post);
             const checked = selected.has(post.id);
             const isExtensionGroup = post.sourceDetail === "Đồng bộ qua Tin Ting Extension";
-            const disabled = isExtensionGroup || (Boolean(info) && fresh === 0);
+            // Chỉ khóa bài Group đồng bộ từ Extension (Graph API không đọc được bài Group);
+            // luôn cho phép tích chọn & quét lại bài Fanpage / Trang cá nhân để cập nhật bình luận mới.
+            const disabled = isExtensionGroup;
             return (
               <li key={post.id}>
                 <label
