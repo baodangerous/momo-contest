@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Select } from "@/components/ui/Select";
 import { SAMPLE_CONDO_COMMENTS } from "@/lib/demo-data";
 import { MERCHANT_PROFILES } from "@/lib/merchant-agent";
 import type { ExtractedFileData } from "@/lib/multidata-parser";
@@ -378,17 +379,12 @@ export function OrderInputCard({
         </Button>
         <label className="inline-flex items-center gap-1.5 text-[11px] text-[#6B7280]">
           Loại hàng
-          <select
+          <Select
             value={profile}
-            onChange={(e) => setProfile(e.target.value as MerchantProfileId)}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-[#1A0512] outline-none focus:border-[#A50064] cursor-pointer"
-          >
-            {PROFILE_OPTIONS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setProfile(v as MerchantProfileId)}
+            ariaLabel="Loại hàng"
+            options={PROFILE_OPTIONS.map((p) => ({ value: p.id, label: p.label }))}
+          />
         </label>
         <Button
           variant="primary"

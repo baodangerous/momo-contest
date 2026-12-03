@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import type {
   FacebookPageSummary,
   SocialConnection,
@@ -382,19 +383,17 @@ export function ImportStep({
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[#A50064]"
             />
           </label>
-          <select
+          <Select
             value={source}
-            onChange={(e) => setSource(e.target.value)}
-            aria-label="Lọc theo nơi đăng"
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#1A0512] outline-none focus:border-[#A50064]"
-          >
-            <option value="ALL">Tất cả nơi đăng</option>
-            {sources.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            onChange={setSource}
+            ariaLabel="Lọc theo nơi đăng"
+            size="md"
+            neutralValue="ALL"
+            options={[
+              { value: "ALL", label: "Tất cả nơi đăng" },
+              ...sources.map((s) => ({ value: s, label: s })),
+            ]}
+          />
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-xs font-bold text-[#4B5563]">
             <input
               type="checkbox"

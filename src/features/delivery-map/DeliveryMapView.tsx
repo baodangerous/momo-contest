@@ -377,19 +377,19 @@ export function DeliveryMapView({
 
           {/* Cụm phải: Tiến độ thu tiền gọn 1 dòng + 3 nút hành động */}
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <div className="bg-revenue-pink-soft flex items-center gap-2.5 rounded-full border border-[#F1E4EB] px-3.5 py-1.5 whitespace-nowrap">
-              <span className="text-[11px] font-semibold text-[#5B4352]">Đã thu</span>
-              <span className="text-xs font-extrabold text-[#1F0A16]">
+            <div className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#2A0619] to-[#5A1240] px-3.5 py-1.5 whitespace-nowrap shadow-[0_8px_20px_-10px_rgba(42,6,25,0.7)]">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-pink-100/75">Đã thu</span>
+              <span className="text-xs font-extrabold text-white tabular-nums">
                 {formatVND(stats.collected)}
-                <span className="font-medium text-[#5B4352]"> / {formatVND(stats.expected)}</span>
+                <span className="font-medium text-pink-100/60"> / {formatVND(stats.expected)}</span>
               </span>
-              <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-white/90 ring-1 ring-pink-100 2xl:block">
+              <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-white/15 2xl:block">
                 <span
-                  className="block h-full rounded-full bg-[#A50064] transition-all duration-500"
+                  className="block h-full rounded-full bg-[#5CC98A] transition-all duration-500"
                   style={{ width: `${pctCollected}%` }}
                 />
               </span>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-extrabold text-[#A50064]">
+              <span className="rounded-full bg-white/12 px-2 py-0.5 text-[10.5px] font-extrabold text-white tabular-nums">
                 {pctCollected}%
               </span>
             </div>

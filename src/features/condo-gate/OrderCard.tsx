@@ -25,7 +25,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { PaidStamp } from "@/components/ui/PaidStamp";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDeliveryTime, formatVND } from "@/lib/core-engine";
 import { maskForDisplay, maskPIIBeforeAI } from "@/lib/privacy";
@@ -126,20 +125,9 @@ export function OrderCard({
     setBoomNote("");
   };
 
-  const hasLowConf = order.items.some((it) => it.confidence < 0.8);
-  const accent = isBoomed
-    ? "border-l-slate-400"
-    : isShortfall
-      ? "border-l-[#EF4444]"
-      : isPaid
-        ? "border-l-[#10B981]"
-        : hasLowConf
-          ? "border-l-[#F59E0B]"
-          : "border-l-[#F43F5E]";
-
   return (
     <div
-      className={`flex flex-col rounded-2xl border border-slate-200/85 border-l-4 ${accent} p-4 shadow-[0_1px_3px_rgba(26,5,18,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-pink-200/90 hover:shadow-[0_10px_24px_-12px_rgba(165,0,100,0.18)] ${
+      className={`flex flex-col rounded-2xl border-[1.5px] border-[#E2CFD9] p-4 shadow-[0_2px_6px_-2px_rgba(26,5,18,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9A3C2] hover:shadow-[0_10px_24px_-12px_rgba(165,0,100,0.18)] ${
         isBoomed ? "bg-slate-50" : isShortfall ? "bg-red-50/70 animate-pulse-danger" : "bg-white"
       }`}
     >
@@ -295,28 +283,25 @@ export function OrderCard({
           Khách bom hàng{order.boomedAt && ` lúc ${formatTime(order.boomedAt)}`} · đã lưu cảnh báo
         </div>
       ) : isPaid && order.paymentMethod === "CASH" ? (
-        <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 px-3 py-2">
-          <PaidStamp kind="CASH" size={56} />
-          <div className="min-w-0 text-[11.5px] leading-snug text-amber-900">
-            <div className="flex items-center gap-1 font-semibold">
-              <Banknote className="h-3.5 w-3.5 shrink-0" />
-              Đã thu tiền mặt {formatVND(order.cashAmount ?? order.totalAmount)}
-            </div>
+        <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+          <Banknote className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+          <span className="min-w-0 truncate">
+            <b className="font-semibold">Đã thu tiền mặt</b>
             {order.cashCollectedAt && (
-              <div className="text-amber-800/80">Lúc {formatTime(order.cashCollectedAt)}</div>
+              <span className="text-amber-800/70"> · lúc {formatTime(order.cashCollectedAt)}</span>
             )}
-          </div>
+          </span>
         </div>
       ) : (
         isPaid && (
-          <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2">
-            <PaidStamp kind="BANK" size={56} />
-            <div className="min-w-0 text-[11.5px] leading-snug text-emerald-900">
-              <div className="font-semibold">Tiền về tự khớp đúng đơn {order.orderCode}</div>
-              <div className="truncate text-emerald-800/80">
-                {order.lastSenderName ? `Từ ${order.lastSenderName} · ` : ""}đã đủ {formatVND(order.paidAmount)}
-              </div>
-            </div>
+          <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-900">
+            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" strokeWidth={3} />
+            <span className="min-w-0 truncate">
+              <b className="font-semibold">Đã nhận đủ tiền</b>
+              {order.lastSenderName && (
+                <span className="text-emerald-800/70"> · từ {order.lastSenderName}</span>
+              )}
+            </span>
           </div>
         )
       )}

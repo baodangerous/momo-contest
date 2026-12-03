@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { formatVND } from "@/lib/core-engine";
 import type { Order, PaymentTransaction } from "@/types/khop";
 
@@ -68,22 +69,22 @@ export function UnmatchedQueueCard({
 
               {unpaidOrders.length > 0 ? (
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <select
+                  <Select
                     value={picked}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setSelectedOrderByTx((prev) => ({
                         ...prev,
-                        [tx.id]: e.target.value,
+                        [tx.id]: v,
                       }))
                     }
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-[#1A0512] outline-none"
-                  >
-                    {unpaidOrders.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.customerAlias} · {o.orderCode} ({formatVND(o.totalAmount)})
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Chọn đơn để gán giao dịch"
+                    maxWidthClass="max-w-[260px]"
+                    options={unpaidOrders.map((o) => ({
+                      value: o.id,
+                      label: `${o.customerAlias} · ${o.orderCode}`,
+                      hint: formatVND(o.totalAmount),
+                    }))}
+                  />
                   <Button
                     variant="primary"
                     size="sm"
