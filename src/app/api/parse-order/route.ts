@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { geminiGenerateJSON, getGeminiApiKey } from "@/lib/gemini";
 import {
   buildZoneAliases,
   canonicalZone,
@@ -538,27 +538,21 @@ async function resolvePostContext(
   const prompt = buildPostContextPrompt(postContent);
   let extracted: PostContext | null = null;
 
-  if (groqKey) {
+  if (geminiKey && !geminiKey.includes("your_gemini")) {
+    try {
+      const { data: raw } = await geminiGenerateJSON(geminiKey, [prompt]);
+      extracted = normalizePostContext(raw, postContent);
+    } catch (err) {
+      console.warn("Stage 1 Gemini post-context failed:", err);
+    }
+  }
+
+  if (!extracted && groqKey) {
     try {
       const raw = await groqParseJSON(groqKey, prompt);
       extracted = normalizePostContext(raw, postContent);
     } catch (err) {
       console.warn("Stage 1 Groq post-context failed:", err);
-    }
-  }
-
-  if (!extracted && geminiKey && !geminiKey.includes("your_gemini")) {
-    try {
-      const genAI = new GoogleGenerativeAI(geminiKey);
-      const model = genAI.getGenerativeModel({
-        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-        generationConfig: { responseMimeType: "application/json" },
-      });
-      const res = await model.generateContent([prompt]);
-      const raw = JSON.parse(res.response.text());
-      extracted = normalizePostContext(raw, postContent);
-    } catch (err) {
-      console.warn("Stage 1 Gemini post-context failed:", err);
     }
   }
 
@@ -595,11 +589,12 @@ export async function POST(request: NextRequest) {
     }
 
     const groqKey = getGroqApiKey();
-    const geminiKey = process.env.GEMINI_API_KEY;
-    const hasGeminiKey = Boolean(geminiKey && !geminiKey.includes("your_gemini"));
+    const geminiKey = getGeminiApiKey();
+    const hasGeminiKey = Boolean(geminiKey);
 
-    // Nếu có ghi âm -> chuyển thành chữ trước, che PII rồi gộp vào luồng chuẩn hóa
+    // Nếu có ghi âm -> chuyển thành chữ trước bằng Groq Whisper (nếu có key hợp lệ), che PII rồi gộp vào luồng chuẩn hóa
     let textInput = rawMaskedText;
+    let groqTranscribed = false;
     if (audioBase64 && audioMimeType && groqKey) {
       try {
         const transcript = await groqTranscribe(
@@ -610,6 +605,7 @@ export async function POST(request: NextRequest) {
         );
         const maskedTranscript = maskPIIBeforeAI(transcript).maskedText;
         textInput = [textInput, maskedTranscript].filter(Boolean).join("\n");
+        groqTranscribed = true;
       } catch (err) {
         console.warn("Groq Whisper transcription failed:", err);
       }
@@ -667,7 +663,7 @@ export async function POST(request: NextRequest) {
       postContext = await resolvePostContext(
         effectivePostContent,
         !skipAi ? groqKey : null,
-        !skipAi ? geminiKey : undefined
+        !skipAi ? (geminiKey ?? undefined) : undefined
       );
     }
 
@@ -682,8 +678,62 @@ export async function POST(request: NextRequest) {
             )
           : [[]];
 
-      // Ưu tiên Groq (chạy song song từng nhóm 2 batch để giảm thời gian chờ khi bài nhiều comment)
-      if (groqKey) {
+      // Ưu tiên Gemini (hỗ trợ đa phương thức văn bản + ảnh + ghi âm, tự chuyển model khi cao tải)
+      if (hasGeminiKey && geminiKey) {
+        try {
+          const allGeminiOrders: Order[] = [];
+          const PARALLEL_BATCH = 2;
+          for (let start = 0; start < chunks.length; start += PARALLEL_BATCH) {
+            const slice = chunks.slice(start, start + PARALLEL_BATCH);
+            const batchResults = await Promise.all(
+              slice.map(async (chunk, offset) => {
+                const cIdx = start + offset;
+                const prompt = buildContextAwareOrderPrompt({
+                  postContext,
+                  postContent: effectivePostContent,
+                  comments: chunk,
+                  hasImage: Boolean(imageBase64 && cIdx === 0),
+                  fallbackProfileHint: activeProfile.name,
+                });
+                const parts: Array<
+                  string | { inlineData: { data: string; mimeType: string } }
+                > = [prompt];
+                if (imageBase64 && imageMimeType && cIdx === 0) {
+                  parts.push({ inlineData: { data: imageBase64, mimeType: imageMimeType } });
+                }
+                if (audioBase64 && audioMimeType && cIdx === 0 && !groqTranscribed) {
+                  parts.push({ inlineData: { data: audioBase64, mimeType: audioMimeType } });
+                }
+                const { data: rawJson } = await geminiGenerateJSON(geminiKey, parts);
+                const rawArr = Array.isArray(rawJson)
+                  ? rawJson
+                  : rawJson && typeof rawJson === "object" && Array.isArray((rawJson as { orders?: unknown[] }).orders)
+                    ? (rawJson as { orders: unknown[] }).orders
+                    : [];
+                return mapAiOrders(
+                  rawArr,
+                  activeProfile,
+                  gateType,
+                  sellerId,
+                  `gm${cIdx}`,
+                  true
+                );
+              })
+            );
+            for (const orders of batchResults) allGeminiOrders.push(...orders);
+          }
+          parsedOrders = allGeminiOrders;
+          aiSucceeded = true;
+          engineUsed = "gemini";
+          aiError = undefined;
+        } catch (aiErr) {
+          aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
+          console.warn("Stage 2 Gemini failed:", aiErr);
+        }
+      }
+
+      // Dự phòng sang Groq nếu Gemini lỗi hoặc không có key
+      if (!aiSucceeded && groqKey) {
         try {
           const allGroqOrders: Order[] = [];
           const PARALLEL_BATCH = 2;
@@ -721,61 +771,10 @@ export async function POST(request: NextRequest) {
           parsedOrders = allGroqOrders;
           aiSucceeded = true;
           engineUsed = "groq";
-        } catch (aiErr) {
-          aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
-          console.warn("Stage 2 Groq failed:", aiErr);
-        }
-      }
-
-      // Dự phòng sang Gemini nếu Groq lỗi hoặc không có key
-      if (!aiSucceeded && hasGeminiKey) {
-        try {
-          const genAI = new GoogleGenerativeAI(geminiKey!);
-          const model = genAI.getGenerativeModel({
-            model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-            generationConfig: { responseMimeType: "application/json" },
-          });
-          const allGeminiOrders: Order[] = [];
-          for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-            const chunk = chunks[cIdx];
-            const prompt = buildContextAwareOrderPrompt({
-              postContext,
-              postContent: effectivePostContent,
-              comments: chunk,
-              hasImage: Boolean(imageBase64 && cIdx === 0),
-              fallbackProfileHint: activeProfile.name,
-            });
-            const parts: Array<
-              string | { inlineData: { data: string; mimeType: string } }
-            > = [prompt];
-            if (imageBase64 && imageMimeType && cIdx === 0) {
-              parts.push({ inlineData: { data: imageBase64, mimeType: imageMimeType } });
-            }
-            if (audioBase64 && audioMimeType && cIdx === 0 && !groqKey) {
-              parts.push({ inlineData: { data: audioBase64, mimeType: audioMimeType } });
-            }
-            const result = await model.generateContent(parts);
-            const rawArr = JSON.parse(result.response.text());
-            if (Array.isArray(rawArr)) {
-              allGeminiOrders.push(
-                ...mapAiOrders(
-                  rawArr,
-                  activeProfile,
-                  gateType,
-                  sellerId,
-                  `gm${cIdx}`,
-                  true
-                )
-              );
-            }
-          }
-          parsedOrders = allGeminiOrders;
-          aiSucceeded = true;
-          engineUsed = "gemini";
           aiError = undefined;
         } catch (aiErr) {
           aiError = aiErr instanceof Error ? aiErr.message : String(aiErr);
-          console.warn("Stage 2 Gemini failed:", aiErr);
+          console.warn("Stage 2 Groq failed:", aiErr);
         }
       }
     }

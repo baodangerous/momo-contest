@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tin Ting — MoMo Tech Contest 2026 · Team Frozen III</title>
+
+  <!-- Distinctive Typography matching Tin Ting App: Be Vietnam Pro + Playfair Display + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ===========================================
+       CSS CUSTOM PROPERTIES (MOMO × TIN TING THEME)
+       =========================================== */
+    :root {
+      /* Brand Palette — MoMo Magenta × Tin Ting AI */
+      --stage-bg: #14020c;
+      --momo-deep: #240315;
+      --momo-berry: #4d042d;
+      --momo-primary: #a50064;
+      --momo-vivid: #d81174;
+      --momo-pink: #f43f8e;
+      --momo-blush: #fdf2f8;
+      --momo-blush-2: #fce7f3;
+      --tin-blue: #3b82f6;
+      --tin-sky: #6fa0ff;
+      --gold: #ffd36e;
+      --emerald: #10b981;
+      --emerald-dark: #047857;
+      --amber: #f59e0b;
+      --ink: #1a0512;
+      --ink-muted: #5b4853;
+      --ink-subtle: #8b7683;
+      --surface-light: #fffafd;
+      --border-light: rgba(165, 0, 100, 0.14);
+      --border-dark: rgba(255, 255, 255, 0.14);
+
+      /* Typography — authored at 1920×1080 fixed stage */
+      --font-display: 'Be Vietnam Pro', sans-serif;
+      --font-serif: 'Playfair Display', serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Motion */
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration-normal: 0.65s;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       (Full contents of viewport-base.css)
+       =========================================== */
+
+    /* 1. Lock the browser viewport */
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+      font-family: var(--font-display);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 2. Full-window deck viewport */
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+    }
+
+    /* 3. Fixed 16:9 design canvas.
+       JavaScript sets transform: translate(...) scale(...). */
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg, #fff);
+      box-shadow: 0 32px 120px rgba(0, 0, 0, 0.65);
+    }
+
+    /* 4. Slides stack inside the fixed stage.
+       Content must be laid out at 1920×1080, not reflowed per device. */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      background: var(--slide-bg, #fff);
+      transition: opacity 0.45s var(--ease-out-expo), visibility 0.45s;
+    }
+
+    .slide.active,
+    .slide.visible {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 1;
+    }
+
+    /* 5. Keep media inside authored slide bounds */
+    img,
+    video,
+    canvas,
+    svg {
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* 6. Presentation chrome stays outside the slide design system */
+    .deck-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 1000;
+    }
+
+    /* 7. Print one fixed-size slide per page */
+    @media print {
+      html,
+      body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+        box-shadow: none;
+      }
+
+      .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+
+      .deck-controls,
+      .edit-hotzone,
+      .edit-toggle,
+      .edit-toast {
+        display: none !important;
+      }
+    }
+
+    /* 8. Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+      }
+    }
+
+    /* ===========================================
+       ENTRANCE ANIMATIONS
+       =========================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity var(--duration-normal) var(--ease-out-expo),
+                  transform var(--duration-normal) var(--ease-out-expo);
+    }
+
+    .slide.visible .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .d1 { transition-delay: 0.06s; }
+    .d2 { transition-delay: 0.14s; }
+    .d3 { transition-delay: 0.22s; }
+    .d4 { transition-delay: 0.30s; }
+    .d5 { transition-delay: 0.38s; }
+    .d6 { transition-delay: 0.46s; }
+
+    /* ===========================================
+       THEME SURFACES & ATMOSPHERE
+       =========================================== */
+    .slide-dark {
+      background:
+        radial-gradient(ellipse 68% 68% at 88% 12%, rgba(216, 17, 116, 0.42) 0%, transparent 60%),
+        radial-gradient(ellipse 52% 55% at 10% 92%, rgba(59, 130, 246, 0.22) 0%, transparent 58%),
+        linear-gradient(135deg, #210313 0%, #3d0424 52%, #590534 100%);
+      color: #ffffff;
+    }
+
+    .slide-dark::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+    }
+
+    .slide-light {
+      background:
+        radial-gradient(ellipse 52% 48% at 96% 4%, rgba(216, 17, 116, 0.08) 0%, transparent 62%),
+        radial-gradient(ellipse 46% 44% at 4% 96%, rgba(59, 130, 246, 0.06) 0%, transparent 60%),
+        var(--surface-light);
+      color: var(--ink);
+    }
+
+    /* ===========================================
+       SHARED SLIDE SHELL & HEADER/FOOTER
+       =========================================== */
+    .slide-inner {
+      position: relative;
+      z-index: 2;
+      width: 1920px;
+      height: 1080px;
+      padding: 64px 88px 68px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 34px;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #4a0e36 0%, #a50064 58%, #e1147b 100%);
+      box-shadow: 0 8px 20px rgba(165, 0, 100, 0.28);
+    }
+
+    .brand-wordmark {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-dark .brand-wordmark { color: #ffffff; }
+    .slide-dark .brand-wordmark span { color: var(--tin-sky); }
+    .slide-light .brand-wordmark { color: var(--momo-primary); }
+    .slide-light .brand-wordmark span { color: var(--tin-blue); }
+
+    .section-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .slide-dark .section-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--gold);
+    }
+
+    .slide-light .section-pill {
+      background: var(--momo-blush);
+      border: 1px solid rgba(165, 0, 100, 0.18);
+      color: var(--momo-primary);
+    }
+
+    .slide-footer {
+      margin-top: auto;
+      padding-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .slide-dark .slide-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .slide-light .slide-footer {
+      border-top: 1px solid rgba(165, 0, 100, 0.12);
+      color: var(--ink-subtle);
+    }
+
+    .page-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    /* ===========================================
+       TYPOGRAPHY HELPERS (1920×1080 SCALE)
+       =========================================== */
+    .h1-hero {
+      font-size: 92px;
+      font-weight: 900;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+    }
+
+    .serif-accent {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .slide-light .serif-accent {
+      color: var(--momo-primary);
+    }
+
+    .h2-title {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+
+    .lead {
+      font-size: 24px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    .slide-dark .lead { color: rgba(255, 240, 248, 0.82); }
+    .slide-light .lead { color: var(--ink-muted); }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ===========================================
+       COMPONENT SYSTEM (CARDS, GRIDS, BADGES)
+       =========================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 26px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+    }
+
+    .card-light {
+      background: #ffffff;
+      border: 1.5px solid var(--border-light);
+      border-radius: 26px;
+      padding: 30px;
+      box-shadow: 0 10px 30px -14px rgba(77, 4, 45, 0.12);
+    }
+
+    .card-glass {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 26px;
+      padding: 30px;
+      backdrop-filter: blur(12px);
+    }
+
+    .card-accent {
+      background: linear-gradient(135deg, #a50064 0%, #d81174 100%);
+      color: #ffffff;
+      border-radius: 26px;
+      padding: 30px;
+      box-shadow: 0 18px 42px -12px rgba(165, 0, 100, 0.45);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .chip-momo {
+      background: rgba(165, 0, 100, 0.1);
+      color: var(--momo-primary);
+    }
+
+    .chip-green {
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+    }
+
+    .chip-dark-green {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+    }
+
+    .chip-dark-gold {
+      background: rgba(255, 211, 110, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(255, 211, 110, 0.35);
+    }
+
+    .chip-dark-blue {
+      background: rgba(111, 160, 255, 0.18);
+      color: #bfdbfe;
+      border: 1px solid rgba(111, 160, 255, 0.35);
+    }
+
+    .chip-amber {
+      background: rgba(245, 158, 11, 0.15);
+      color: #b45309;
+    }
+
+    .kpi-num {
+      font-size: 62px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    /* ===========================================
+       SLIDE-SPECIFIC VISUAL COMPONENTS
+       =========================================== */
+    .hero-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 64px;
+      align-items: center;
+    }
+
+    .hero-visual-stack {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .mockup-card {
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--ink);
+      border-radius: 26px;
+      padding: 26px 28px;
+      box-shadow: 0 28px 64px rgba(15, 2, 10, 0.45);
+    }
+
+    .paid-stamp {
+      display: inline-block;
+      border: 3px solid var(--emerald);
+      color: var(--emerald-dark);
+      background: rgba(16, 185, 129, 0.1);
+      padding: 6px 16px;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      transform: rotate(-5deg);
+    }
+
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .pipe-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--momo-vivid);
+    }
+
+    .step-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--momo-primary), var(--momo-vivid));
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 20px;
+    }
+
+    .clean-table th {
+      text-align: left;
+      padding: 16px 20px;
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--momo-primary);
+      background: var(--momo-blush);
+      border-bottom: 2px solid rgba(165, 0, 100, 0.18);
+    }
+
+    .clean-table td {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(165, 0, 100, 0.1);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    .clean-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* ===========================================
+       PRESENTATION CONTROLS (OUTSIDE STAGE)
+       =========================================== */
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(20, 2, 12, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      opacity: 0.92;
+      transition: opacity 0.25s ease;
+    }
+
+    .deck-controls:hover { opacity: 1; }
+
+    .ctrl-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--momo-vivid);
+      border-color: var(--momo-vivid);
+      transform: scale(1.06);
+    }
+
+    .progress-track {
+      width: 180px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 8%;
+      background: linear-gradient(90deg, var(--gold), var(--momo-pink));
+      border-radius: 999px;
+      transition: width 0.35s var(--ease-out-expo);
+    }
+
+    /* ===========================================
+       INLINE EDIT MODE (JS HOVER HOTZONE)
+       =========================================== */
+    .edit-hotzone {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 84px;
+      height: 84px;
+      z-index: 10000;
+      cursor: pointer;
+    }
+
+    .edit-toggle {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(26, 5, 18, 0.88);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, background 0.2s ease;
+      z-index: 10001;
+      backdrop-filter: blur(10px);
+    }
+
+    .edit-toggle.show,
+    .edit-toggle.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .edit-toggle.active {
+      background: var(--momo-primary);
+      border-color: var(--gold);
+    }
+
+    body.editing [data-editable] {
+      outline: 2px dashed rgba(255, 211, 110, 0.75);
+      outline-offset: 4px;
+      border-radius: 6px;
+      cursor: text;
+    }
+
+    .edit-toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10002;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: #065f46;
+      color: #ecfdf5;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .edit-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Inline Edit Controls (Press E or hover top-left; Ctrl+S to export HTML) -->
+  <div class="edit-hotzone" id="editHotzone" title="Chỉnh sửa chữ trực tiếp (phím E)"></div>
+  <button class="edit-toggle" id="editToggle" type="button">✎ Chỉnh sửa (E)</button>
+  <div class="edit-toast" id="editToast">Đã lưu thay đổi</div>
+
+  <!-- Fixed 16:9 Scaled Stage Viewport -->
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+      <!-- ============================================================
+           SLIDE 1: COVER / KEYNOTE HERO (DARK MOMO BERRY)
+           ============================================================ -->
+      <section class="slide slide-dark active visible">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="28" height="29" aria-label="Logo Tin Ting">
+                  <defs>
+                    <mask id="cutWallet1" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="124">
+                      <rect x="0" y="0" width="120" height="124" fill="#fff"/>
+                      <rect x="76" y="46" width="48" height="28" rx="14" fill="#000"/>
+                      <rect x="22" y="47" width="38" height="9" rx="4.5" fill="#000"/>
+                      <rect x="22" y="63" width="24" height="9" rx="4.5" fill="#000"/>
+                      <path d="M100 6 C101.5 15 106 19 114 20 C106 21 101.5 25 100 34 C98.5 25 94 21 86 20 C94 19 98.5 15 100 6 Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+                    </mask>
+                  </defs>
+                  <path mask="url(#cutWallet1)" fill="#FFFFFF" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/>
+                  <circle cx="93" cy="60" r="8" fill="#6FA0FF"/>
+                  <path fill="#6FA0FF" d="M100 6 C101.5 15 106 19 114 20 C106 21 101.5 25 100 34 C98.5 25 94 21 86 20 C94 19 98.5 15 100 6 Z"/>
+                </svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">MoMo Tech Contest 2026 · Team Frozen III</div>
+          </div>
+
+          <div class="hero-split">
+            <div>
+              <div class="reveal d2" style="display:flex; gap:12px; margin-bottom:28px; flex-wrap:wrap;">
+                <span class="tag-chip chip-dark-gold">✦ Trợ lý AI Bán hàng &amp; Thanh toán</span>
+                <span class="tag-chip chip-dark-green">✓ Device-Side PII Privacy</span>
+                <span class="tag-chip chip-dark-blue">◈ MoMo QR · Map 3D</span>
+              </div>
+              <h1 class="h1-hero reveal d2">
+                Comment thành đơn.<br />
+                <span class="serif-accent" style="font-size:102px;">Tiền về tự khớp.</span>
+              </h1>
+              <p class="lead reveal d3" style="margin-top:30px; max-width:860px; font-size:26px;">
+                Trợ lý AI toàn diện cho người bán đồ ăn tại chung cư, KTX và khu trọ: tự bóc bình luận đa định dạng thành đơn hàng, tạo <strong>QR MoMo động</strong>, đối soát tiền về tự động và tối ưu lộ trình giao 3D.
+              </p>
+
+              <div class="reveal d4" style="display:flex; gap:36px; margin-top:44px; padding-top:28px; border-top:1px solid rgba(255,255,255,0.16);">
+                <div>
+                  <div style="font-size:15px; color:rgba(255,255,255,0.6); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Đội thi</div>
+                  <div style="font-size:22px; font-weight:800; margin-top:6px;">Frozen III</div>
+                </div>
+                <div>
+                  <div style="font-size:15px; color:rgba(255,255,255,0.6); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Thành viên</div>
+                  <div style="font-size:22px; font-weight:700; margin-top:6px;">Nguyễn Lê Bảo Đăng · Lê Diễm Quỳnh Như</div>
+                </div>
+                <div>
+                  <div style="font-size:15px; color:rgba(255,255,255,0.6); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Trải nghiệm Live</div>
+                  <div class="mono" style="font-size:20px; font-weight:700; color:var(--gold); margin-top:6px;">momo-tin-ting.vercel.app</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Authentic Tin Ting Order + MoMo Reconciliation Preview -->
+            <div class="hero-visual-stack reveal d4">
+              <div class="mockup-card" style="border-left: 8px solid var(--momo-vivid);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                  <span style="font-size:15px; font-weight:800; color:var(--momo-primary); letter-spacing:0.04em;">FACEBOOK COMMENT → AI PARSER</span>
+                  <span class="tag-chip chip-green" style="font-size:14px; padding:5px 12px;">Che 100% SĐT/Phòng</span>
+                </div>
+                <div style="background:#fdf2f8; border-radius:16px; padding:16px 18px; font-size:20px; line-height:1.45; color:#4d042d; font-weight:600;">
+                  “Lan Nguyen: cho em 2 sbc ko hành + 1 trà tắc giao Sảnh S1 trước 12h, <span class="mono" style="background:#10b981; color:#fff; padding:2px 8px; border-radius:6px; font-size:15px;">[PHONE_MASKED_1]</span>”
+                </div>
+              </div>
+
+              <div class="mockup-card" style="border-left: 8px solid var(--emerald);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <span class="mono" style="background:rgba(165,0,100,0.1); color:var(--momo-primary); padding:4px 10px; border-radius:8px; font-weight:800; font-size:17px;">#S1-01</span>
+                      <span style="font-size:24px; font-weight:800;">Lan Nguyen</span>
+                    </div>
+                    <div style="font-size:18px; color:var(--ink-muted); margin-top:8px;">
+                      2× Cơm tấm sườn bì chả (Không hành) · 1× Trà tắc · <strong>Sảnh S1 · 12:00</strong>
+                    </div>
+                  </div>
+                  <div class="paid-stamp">ĐÃ KHỚP</div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; padding-top:16px; border-top:1px solid #f3e8ef;">
+                  <span style="font-size:17px; color:var(--emerald-dark); font-weight:700;">✓ MoMo IPN · TINTING S1-01</span>
+                  <span class="mono" style="font-size:28px; font-weight:900; color:var(--momo-primary);">105.000đ</span>
+                </div>
+              </div>
+
+              <div class="card-glass" style="padding:20px 26px; display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:19px; font-weight:700; color:#fff;">Lộ trình giao 3D (OSRM Live)</span>
+                <span class="mono" style="font-size:20px; font-weight:800; color:var(--gold);">5 điểm · 2.4 km · ~11 phút</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>TIN TING × MOMO TECH CONTEST 2026</span>
+            <span class="page-num">01 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 2: BỐI CẢNH & 5 ĐIỂM NGHẼN THỰC TẾ (LIGHT)
+           ============================================================ -->
+      <section class="slide slide-light">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">01 · Bài toán thực tế</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:34px;">
+            <h2 class="h2-title">Thương mại siêu nhỏ trong nhóm cư dân đang vận hành <span class="serif-accent">hoàn toàn thủ công</span></h2>
+            <p class="lead">Hàng trăm nghìn bếp gia đình bán đồ ăn mỗi ngày trong nhóm Facebook / Zalo chung cư, KTX, khu trọ đối mặt 5 điểm nghẽn chí mạng:</p>
+          </div>
+
+          <div class="grid-5 reveal d3" style="flex:1; align-items:stretch;">
+            <div class="card-light" style="display:flex; flex-direction:column;">
+              <div class="step-badge">01</div>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:12px;">Comment hỗn loạn</h3>
+              <p style="font-size:19px; line-height:1.55; color:var(--ink-muted); flex:1;">
+                Khách viết tắt (<span class="mono" style="color:var(--momo-primary);">sbc, ko hành, như cũ</span>), chụp màn hình Zalo hoặc gửi ghi âm rải rác nhiều nhóm.
+              </p>
+              <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-light); font-size:16px; font-weight:700; color:var(--momo-primary);">→ Chép tay dễ sót &amp; nhầm món</div>
+            </div>
+
+            <div class="card-light" style="display:flex; flex-direction:column;">
+              <div class="step-badge">02</div>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:12px;">Điểm giao phức tạp</h3>
+              <p style="font-size:19px; line-height:1.55; color:var(--ink-muted); flex:1;">
+                Chung cư giao <em>Sảnh S2 / Tháp B</em>, KTX giao <em>Rào Khu B / BA4</em>, khách lại gõ ngắn <em>S2, BA4</em> không đồng nhất.
+              </p>
+              <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-light); font-size:16px; font-weight:700; color:var(--momo-primary);">→ Shipper chạy lòng vòng</div>
+            </div>
+
+            <div class="card-light" style="display:flex; flex-direction:column;">
+              <div class="step-badge">03</div>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:12px;">Ác mộng đối soát</h3>
+              <p style="font-size:19px; line-height:1.55; color:var(--ink-muted); flex:1;">
+                Nickname (<em>Mèo Ú</em>) khác tên ngân hàng, nhiều đơn đồng giá 45k, khách chuyển thiếu hoặc quên nội dung CK.
+              </p>
+              <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-light); font-size:16px; font-weight:700; color:var(--momo-primary);">→ Dò từng ảnh bill mất cả giờ</div>
+            </div>
+
+            <div class="card-light" style="display:flex; flex-direction:column;">
+              <div class="step-badge">04</div>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:12px;">Rủi ro lừa đảo</h3>
+              <p style="font-size:19px; line-height:1.55; color:var(--ink-muted); flex:1;">
+                Khách gửi ảnh bill chỉnh sửa giả, đặt rồi bom hàng nhiều lần, hoặc kẻ gian giả danh chủ quán nhắn đòi chuyển cọc.
+              </p>
+              <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-light); font-size:16px; font-weight:700; color:var(--momo-primary);">→ Thất thoát trực tiếp tiền vốn</div>
+            </div>
+
+            <div class="card-light" style="display:flex; flex-direction:column; border-color:rgba(16,185,129,0.35); background:linear-gradient(180deg,#ffffff 0%,#ecfdf5 100%);">
+              <div class="step-badge" style="background:linear-gradient(135deg,#059669,#10b981);">05</div>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:12px;">Lộ dữ liệu cá nhân</h3>
+              <p style="font-size:19px; line-height:1.55; color:var(--ink-muted); flex:1;">
+                Cư dân bình luận công khai SĐT và số căn hộ trong nhóm hàng chục nghìn người, rủi ro theo <strong>NĐ 13/2023/NĐ-CP</strong>.
+              </p>
+              <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(16,185,129,0.2); font-size:16px; font-weight:700; color:var(--emerald-dark);">→ Cần ẩn danh ngay từ gốc</div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>BÀI TOÁN THỰC TẾ · THƯƠNG MẠI CỘNG ĐỒNG VIỆT NAM</span>
+            <span class="page-num">02 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 3: GIẢI PHÁP TIN TING — HỢP TÁC CON NGƯỜI & AI (DARK)
+           ============================================================ -->
+      <section class="slide slide-dark">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">02 · Giải pháp Human × AI</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:36px;">
+            <h2 class="h2-title">Xây dựng cách làm việc hiệu quả giữa <span class="serif-accent">Con người &amp; AI</span></h2>
+            <p class="lead">AI đảm nhận 90% tác vụ lặp lại và hỗn loạn; Chủ quán giữ toàn quyền kiểm soát quyết định quan trọng với 1 chạm.</p>
+          </div>
+
+          <div class="grid-4 reveal d3" style="flex:1; align-items:stretch;">
+            <div class="card-glass" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <span class="tag-chip chip-dark-gold" style="margin-bottom:20px;">1 · AI Đọc Đa Phương Thức</span>
+                <h3 style="font-size:28px; font-weight:800; margin-bottom:14px;">Từ mọi đầu vào → Đơn chuẩn</h3>
+                <p style="font-size:20px; line-height:1.55; color:rgba(255,255,255,0.8);">
+                  Đọc trực tiếp bài Facebook, comment dán tay, ảnh chụp nhóm Zalo, file ghi âm và CSV/JSON. Hiểu tiếng lóng &amp; đơn vị Việt Nam (<em>nửa ký, 1 chục, sbc</em>).
+                </p>
+              </div>
+              <div class="mono" style="margin-top:24px; padding:12px 16px; border-radius:14px; background:rgba(0,0,0,0.28); font-size:16px; color:var(--gold);">
+                Gemini 3.5 Flash · Groq Failover
+              </div>
+            </div>
+
+            <div class="card-glass" style="display:flex; flex-direction:column; justify-content:space-between; border-color:rgba(245,158,11,0.4);">
+              <div>
+                <span class="tag-chip chip-dark-gold" style="margin-bottom:20px; color:#fcd34d;">2 · Human-in-the-Loop</span>
+                <h3 style="font-size:28px; font-weight:800; margin-bottom:14px;">AI biết khi nào “chưa chắc”</h3>
+                <p style="font-size:20px; line-height:1.55; color:rgba(255,255,255,0.8);">
+                  Đơn mơ hồ (<em>“1 phần như cũ”</em>, chưa rõ giá) tự hạ điểm tin cậy, bật thẻ vàng <strong>Cần chọn giúp</strong> để chủ quán duyệt 1 chạm — tuyệt đối không tự bịa đơn.
+                </p>
+              </div>
+              <div class="mono" style="margin-top:24px; padding:12px 16px; border-radius:14px; background:rgba(245,158,11,0.16); font-size:16px; color:#fde68a;">
+                Confidence &lt; 0.80 → Thẻ vàng duyệt nhanh
+              </div>
+            </div>
+
+            <div class="card-glass" style="display:flex; flex-direction:column; justify-content:space-between; border-color:rgba(216,17,116,0.55); background:rgba(165,0,100,0.24);">
+              <div>
+                <span class="tag-chip chip-dark-gold" style="margin-bottom:20px;">3 · MoMo QR Tự Khớp</span>
+                <h3 style="font-size:28px; font-weight:800; margin-bottom:14px;">Tiền về đóng dấu ĐÃ KHỚP</h3>
+                <p style="font-size:20px; line-height:1.55; color:rgba(255,255,255,0.86);">
+                  Sinh mã QR MoMo động riêng từng đơn kèm nội dung <span class="mono">TINTING #S1-01</span>. Webhook xác thực tự khớp đủ / thiếu / dư tiền, xóa sổ vấn nạn bill giả.
+                </p>
+              </div>
+              <div class="mono" style="margin-top:24px; padding:12px 16px; border-radius:14px; background:rgba(0,0,0,0.28); font-size:16px; color:#6ee7b7;">
+                MoMo IPN · SePay · Casso
+              </div>
+            </div>
+
+            <div class="card-glass" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <span class="tag-chip chip-dark-blue" style="margin-bottom:20px;">4 · Bếp, Bản đồ 3D &amp; Trợ lý</span>
+                <h3 style="font-size:28px; font-weight:800; margin-bottom:14px;">Từ bếp tới tay khách nhanh nhất</h3>
+                <p style="font-size:20px; line-height:1.55; color:rgba(255,255,255,0.8);">
+                  Gom checklist cần nấu, dựng bản đồ giao 3D tối ưu tuyến đường thật qua OSRM, tự xóa SĐT sau khi giao, kèm <strong>Trợ lý AI</strong> hỏi đáp doanh thu tức thì.
+                </p>
+              </div>
+              <div class="mono" style="margin-top:24px; padding:12px 16px; border-radius:14px; background:rgba(0,0,0,0.28); font-size:16px; color:#bfdbfe;">
+                MapLibre 3D · OSRM · AI Chat
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>TIÊU CHÍ ĐỀ THI · HỢP TÁC CON NGƯỜI &amp; AI</span>
+            <span class="page-num">03 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 4: SÁNG TẠO — AI 2 TẦNG & DEVICE-SIDE PII MASKING (LIGHT)
+           ============================================================ -->
+      <section class="slide slide-light">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 1 · Sáng tạo · AI &amp; Bảo mật</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:32px;">
+            <h2 class="h2-title">Kiến trúc <span class="serif-accent">AI 2 Tầng</span> &amp; Che PII ngay trên trình duyệt</h2>
+            <p class="lead">Dữ liệu nhạy cảm (SĐT, số phòng, hẻm) chưa từng rời máy người bán dưới dạng thô; AI đọc đúng thực đơn từng quán theo ngữ cảnh bài đăng.</p>
+          </div>
+
+          <div class="pipeline-row reveal d3" style="margin-bottom:30px;">
+            <div class="card-light" style="border-top:6px solid var(--emerald);">
+              <span class="tag-chip chip-green" style="margin-bottom:14px;">BƯỚC 1 · TRÊN THIẾT BỊ</span>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:10px;">Device-Side Masking</h3>
+              <p style="font-size:18px; color:var(--ink-muted); line-height:1.5;">
+                Che SĐT &amp; số phòng thành <span class="mono">[PHONE_MASKED_1]</span>, giữ lại điểm giao công khai (<em>Sảnh S2, Rào Khu B</em>).
+              </p>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="card-light" style="border-top:6px solid var(--momo-primary);">
+              <span class="tag-chip chip-momo" style="margin-bottom:14px;">BƯỚC 2 · STAGE 1</span>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:10px;">Hiểu Ngữ cảnh Bài đăng</h3>
+              <p style="font-size:18px; color:var(--ink-muted); line-height:1.5;">
+                Trích xuất bảng món, giá, biến thể, quy tắc đồng giá (<em>Fast-path 0ms</em> với bài rõ giá hoặc LLM với bài phức tạp).
+              </p>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="card-light" style="border-top:6px solid var(--momo-vivid);">
+              <span class="tag-chip chip-momo" style="margin-bottom:14px;">BƯỚC 3 · STAGE 2</span>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:10px;">Bóc tách Song song</h3>
+              <p style="font-size:18px; color:var(--ink-muted); line-height:1.5;">
+                Gemini 3.5 Flash đa phương thức (Text · Ảnh · Ghi âm) lọc bình luận hỏi giá/khen ngợi, xử lý song song batch 20 comment.
+              </p>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="card-light" style="border-top:6px solid var(--tin-blue);">
+              <span class="tag-chip" style="background:#eff6ff; color:#1d4ed8; margin-bottom:14px;">BƯỚC 4 · CHỐNG TRÙNG</span>
+              <h3 style="font-size:24px; font-weight:800; margin-bottom:10px;">SHA-256 &amp; Tự hủy PII</h3>
+              <p style="font-size:18px; color:var(--ink-muted); line-height:1.5;">
+                Băm <span class="mono">comment_hash</span> chống tạo đơn lặp, khôi phục SĐT chỉ tại máy chủ quán và <strong>tự xóa sau khi giao</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-2 reveal d4" style="flex:1;">
+            <div class="card-light" style="background:#fdf2f8; border-color:rgba(165,0,100,0.22); display:flex; align-items:center; justify-content:space-between; gap:24px;">
+              <div>
+                <div style="font-size:16px; font-weight:800; color:var(--momo-primary); text-transform:uppercase; letter-spacing:0.06em;">Chuỗi Failover 3 Tầng (Zero Downtime)</div>
+                <div style="font-size:24px; font-weight:800; margin-top:8px;">Gemini 3.5 / 3.1 Flash → Groq LPU → Bộ đọc dự phòng cục bộ</div>
+                <p style="font-size:18px; color:var(--ink-muted); margin-top:6px;">Tự động chuyển model khi cao tải; kể cả mất API vẫn lên đơn đúng giá bài đăng trong 83ms.</p>
+              </div>
+            </div>
+            <div class="card-light" style="background:#ecfdf5; border-color:rgba(16,185,129,0.28); display:flex; align-items:center; justify-content:space-between; gap:24px;">
+              <div>
+                <div style="font-size:16px; font-weight:800; color:var(--emerald-dark); text-transform:uppercase; letter-spacing:0.06em;">Kết quả Benchmark Bảo mật (NĐ 13/2023)</div>
+                <div style="font-size:24px; font-weight:800; margin-top:8px;">182/182 SĐT · 193/193 Phòng/Tầng/Hẻm được che 100%</div>
+                <p style="font-size:18px; color:var(--ink-muted); margin-top:6px;">Kiểm thử tự động trên 300 bình luận tiếng Việt nhiễu tổng hợp (synthetic corpus).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>SÁNG TẠO · AI 2 TẦNG &amp; BẢO VỆ DỮ LIỆU CÁ NHÂN</span>
+            <span class="page-num">04 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 5: SÁNG TẠO — ĐA KÊNH FACEBOOK & CHROME EXTENSION V2 (DARK)
+           ============================================================ -->
+      <section class="slide slide-dark">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 1 · Sáng tạo · Đa kênh thực chiến</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:34px;">
+            <h2 class="h2-title">Gom đơn từ <span class="serif-accent">mọi kênh Facebook</span> — vượt giới hạn Groups API</h2>
+            <p class="lead">Meta đã đóng Facebook Groups API từ v19.0 (2024). Tin Ting kết hợp Graph API chính thức với Chrome Extension v2 để phủ trọn 100% điểm bán thực tế.</p>
+          </div>
+
+          <div class="grid-3 reveal d3" style="flex:1; align-items:stretch;">
+            <div class="card-glass" style="display:flex; flex-direction:column;">
+              <span class="tag-chip chip-dark-blue" style="align-self:flex-start; margin-bottom:20px;">KÊNH 1 · FANPAGE CHÍNH THỨC</span>
+              <h3 style="font-size:30px; font-weight:800; margin-bottom:14px;">Facebook Graph API &amp; Webhook</h3>
+              <ul style="list-style:none; display:flex; flex-direction:column; gap:14px; font-size:20px; line-height:1.45; color:rgba(255,255,255,0.84); flex:1;">
+                <li>• Đăng nhập Facebook Login for Business, tự lấy danh sách Fanpage &amp; bài bán hàng.</li>
+                <li>• Nhận bình luận mới <strong>real-time</strong> qua Meta Feed Webhook (xác thực <span class="mono" style="font-size:16px; color:var(--gold);">X-Hub-Signature-256</span>) + đồng bộ định kỳ 20 giây.</li>
+                <li>• Tự động bỏ qua bình luận trả lời của chính Fanpage chủ quán.</li>
+              </ul>
+              <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-dark); font-size:17px; color:#6ee7b7; font-weight:700;">✓ Đã bật Live App · Độc lập theo từng chủ quán</div>
+            </div>
+
+            <div class="card-accent" style="display:flex; flex-direction:column;">
+              <span class="tag-chip" style="align-self:flex-start; background:rgba(255,255,255,0.2); color:#fff; margin-bottom:20px;">KÊNH 2 · ĐỘT PHÁ CHO NHÓM CƯ DÂN</span>
+              <h3 style="font-size:30px; font-weight:800; margin-bottom:14px;">Tin Ting Chrome Extension v2</h3>
+              <ul style="list-style:none; display:flex; flex-direction:column; gap:14px; font-size:20px; line-height:1.45; color:rgba(255,255,255,0.94); flex:1;">
+                <li>• Đọc trực tiếp bài &amp; bình luận trong <strong>mọi Nhóm chung cư, KTX, Trang cá nhân</strong> mà không cần Meta Groups API.</li>
+                <li>• Tự theo dõi comment mới mỗi 15 giây, che SĐT/phòng ngay tại Extension.</li>
+                <li>• Đẩy thẳng sang tab Tin Ting qua <strong>Web App Bridge</strong> (<span class="mono" style="font-size:16px;">TINTING_EXTENSION_SYNC</span>).</li>
+              </ul>
+              <div style="margin-top:20px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.25); font-size:17px; color:var(--gold); font-weight:800;">✓ Tải sẵn gói .zip 18KB ngay trong ứng dụng</div>
+            </div>
+
+            <div class="card-glass" style="display:flex; flex-direction:column;">
+              <span class="tag-chip chip-dark-gold" style="align-self:flex-start; margin-bottom:20px;">KÊNH 3 · KHÔNG RÀO CẢN</span>
+              <h3 style="font-size:30px; font-weight:800; margin-bottom:14px;">Dán tay · Ảnh · Ghi âm · Zalo</h3>
+              <ul style="list-style:none; display:flex; flex-direction:column; gap:14px; font-size:20px; line-height:1.45; color:rgba(255,255,255,0.84); flex:1;">
+                <li>• Ai cũng vào quán trong <strong>3 giây</strong> chỉ cần nhập Tên quán — không cần mật khẩu hay duyệt Meta.</li>
+                <li>• Tự động tách dòng thực đơn khỏi danh sách bình luận khi dán chung.</li>
+                <li>• Tải ảnh chụp nhóm Zalo, ghi âm đặt món hoặc file CSV/JSON xuất từ POS.</li>
+              </ul>
+              <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-dark); font-size:17px; color:#bfdbfe; font-weight:700;">✓ 100% người dùng trải nghiệm LIVE ngay</div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>ĐA KÊNH FACEBOOK · FANPAGE · TRANG CÁ NHÂN · NHÓM CHUNG CƯ</span>
+            <span class="page-num">05 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 6: SÁNG TẠO — MOMO QR ĐỘNG & ĐỐI SOÁT CHỐNG BILL GIẢ (LIGHT)
+           ============================================================ -->
+      <section class="slide slide-light">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 1 · Sáng tạo · MoMo QR &amp; Chống lừa đảo</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:30px;">
+            <h2 class="h2-title">Ưu tiên <span class="serif-accent">Ví MoMo</span> &amp; Đối soát không bao giờ tin ảnh bill</h2>
+            <p class="lead">Trạng thái <strong>Đã trả</strong> chỉ kích hoạt từ Webhook đã xác thực (<span class="mono">x-api-key</span>) hoặc chủ quán xác nhận thu tiền mặt — loại bỏ hoàn toàn rủi ro ảnh bill giả.</p>
+          </div>
+
+          <div class="grid-2 reveal d3" style="flex:1; align-items:stretch;">
+            <!-- Left: MoMo Dynamic QR Engine -->
+            <div class="card-light" style="display:flex; flex-direction:column; justify-content:space-between; border-color:rgba(165,0,100,0.28);">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                  <span class="tag-chip chip-momo">MOMO QR ENGINE (/api/qr)</span>
+                  <span style="font-size:17px; font-weight:800; color:var(--momo-primary);">Tốc độ ~328ms</span>
+                </div>
+                <h3 style="font-size:30px; font-weight:800; margin-bottom:14px;">Mã QR MoMo động riêng từng đơn</h3>
+                <p style="font-size:20px; line-height:1.5; color:var(--ink-muted); margin-bottom:22px;">
+                  Render trực tiếp SVG chuẩn MoMo trên server (kèm VietQR Napas cho ngân hàng), điền sẵn chính xác số tiền và mã đơn theo điểm giao:
+                </p>
+                <div class="mono" style="background:#240315; color:#ffd36e; padding:18px 22px; border-radius:16px; font-size:17px; line-height:1.6; overflow-wrap:anywhere;">
+                  2|99|0909123456|BEP CO LAN||0|0|105000|<span style="color:#6ee7b7; font-weight:800;">TINTING S1-01</span>|transfer_myqr
+                </div>
+              </div>
+              <div style="display:flex; gap:14px; margin-top:22px;">
+                <div style="flex:1; background:var(--momo-blush); padding:16px 18px; border-radius:16px;">
+                  <div style="font-size:16px; font-weight:800; color:var(--momo-primary);">1 chạm Tải &amp; Gửi QR</div>
+                  <div style="font-size:16px; color:var(--ink-muted); margin-top:4px;">Hoặc bấm "Nhắc tất cả" khách chưa trả</div>
+                </div>
+                <div style="flex:1; background:#ecfdf5; padding:16px 18px; border-radius:16px;">
+                  <div style="font-size:16px; font-weight:800; color:var(--emerald-dark);">Webhook Idempotent</div>
+                  <div style="font-size:16px; color:var(--ink-muted); margin-top:4px;">Chặn retry trùng mã giao dịch</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 4 Reconciliation States -->
+            <div style="display:grid; grid-template-rows:repeat(4, 1fr); gap:16px;">
+              <div class="card-light" style="padding:22px 26px; display:flex; align-items:center; justify-content:space-between; border-left:8px solid var(--emerald);">
+                <div>
+                  <div style="font-size:22px; font-weight:800; color:var(--emerald-dark);">1 · EXACT — Khớp đủ tiền</div>
+                  <div style="font-size:18px; color:var(--ink-muted); margin-top:4px;">Tự đóng dấu <strong>ĐÃ KHỚP</strong>, cập nhật doanh thu &amp; đổi màu xanh trên Bản đồ 3D.</div>
+                </div>
+                <span class="paid-stamp" style="transform:none;">ĐÃ KHỚP</span>
+              </div>
+
+              <div class="card-light" style="padding:22px 26px; display:flex; align-items:center; justify-content:space-between; border-left:8px solid #ef4444;">
+                <div>
+                  <div style="font-size:22px; font-weight:800; color:#b91c1c;">2 · SHORTFALL — Chuyển thiếu tiền</div>
+                  <div style="font-size:18px; color:var(--ink-muted); margin-top:4px;">Cảnh báo đỏ ngay trên thẻ đơn, ghi rõ số tiền còn thiếu &amp; tạo QR đúng phần thiếu.</div>
+                </div>
+                <span class="mono" style="background:#fee2e2; color:#b91c1c; padding:8px 14px; border-radius:10px; font-weight:800; font-size:16px;">-15.000đ</span>
+              </div>
+
+              <div class="card-light" style="padding:22px 26px; display:flex; align-items:center; justify-content:space-between; border-left:8px solid var(--tin-blue);">
+                <div>
+                  <div style="font-size:22px; font-weight:800; color:#1d4ed8;">3 · OVERPAYMENT — Chuyển dư</div>
+                  <div style="font-size:18px; color:var(--ink-muted); margin-top:4px;">Ghi nhận khoản dư minh bạch để chủ quán hoàn lại tiền thừa cho khách khi giao.</div>
+                </div>
+                <span class="mono" style="background:#dbeafe; color:#1d4ed8; padding:8px 14px; border-radius:10px; font-weight:800; font-size:16px;">+10.000đ</span>
+              </div>
+
+              <div class="card-light" style="padding:22px 26px; display:flex; align-items:center; justify-content:space-between; border-left:8px solid var(--amber);">
+                <div>
+                  <div style="font-size:22px; font-weight:800; color:#b45309;">4 · UNMATCHED — Tiền về chưa rõ đơn</div>
+                  <div style="font-size:18px; color:var(--ink-muted); margin-top:4px;">Khách quên ghi mã đơn → vào hàng chờ để chủ quán gán tay 1 chạm, không thất lạc.</div>
+                </div>
+                <span class="tag-chip chip-amber" style="font-size:15px;">Gán tay 1 chạm</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>ĐỐI SOÁT TỰ ĐỘNG · MOMO BUSINESS IPN · SEPAY · CASSO</span>
+            <span class="page-num">06 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 7: HOÀN THIỆN — 5 MÀN HÌNH VẬN HÀNH TRỌN GÓI (DARK)
+           ============================================================ -->
+      <section class="slide slide-dark">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 2 · Chất lượng &amp; Hoàn thiện</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:34px;">
+            <h2 class="h2-title">Sản phẩm hoàn thiện <span class="serif-accent">end-to-end</span> — trải nghiệm ngay trên web &amp; mobile</h2>
+            <p class="lead">Tối ưu trọn vòng đời một phiên bán hàng: từ nhận comment, nấu bếp, thu tiền MoMo, đi giao 3D đến phân tích báo cáo và hỏi đáp AI.</p>
+          </div>
+
+          <div class="grid-3 reveal d3" style="margin-bottom:24px;">
+            <div class="card-glass">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <span class="mono" style="color:var(--gold); font-weight:800; font-size:18px;">TAB 01</span>
+                <span class="tag-chip chip-dark-green" style="font-size:14px; padding:5px 12px;">Bếp &amp; Đơn hàng</span>
+              </div>
+              <h3 style="font-size:26px; font-weight:800; margin-bottom:10px;">Checklist nấu &amp; Thẻ đơn thông minh</h3>
+              <p style="font-size:19px; line-height:1.5; color:rgba(255,255,255,0.8);">
+                Gom tổng món cần nấu kèm ghi chú riêng, lọc <em>Giao sớm trước</em> theo giờ đọc từ comment, cảnh báo khách từng bom hàng, gửi QR &amp; thu tiền mặt.
+              </p>
+            </div>
+
+            <div class="card-glass">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <span class="mono" style="color:var(--gold); font-weight:800; font-size:18px;">TAB 02</span>
+                <span class="tag-chip chip-dark-blue" style="font-size:14px; padding:5px 12px;">MapLibre 3D + OSRM</span>
+              </div>
+              <h3 style="font-size:26px; font-weight:800; margin-bottom:10px;">Bản đồ giao hàng 3D tối ưu tuyến</h3>
+              <p style="font-size:19px; line-height:1.5; color:rgba(255,255,255,0.8);">
+                Dựng mô hình tòa nhà 3D theo loại điểm giao, mái đổi màu theo trạng thái thu tiền, chọn vị trí quán GPS và tối ưu lộ trình gần nhất từ bếp.
+              </p>
+            </div>
+
+            <div class="card-glass">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <span class="mono" style="color:var(--gold); font-weight:800; font-size:18px;">TAB 03</span>
+                <span class="tag-chip chip-dark-gold" style="font-size:14px; padding:5px 12px;">Bài viết &amp; Group</span>
+              </div>
+              <h3 style="font-size:26px; font-weight:800; margin-bottom:10px;">Import 3 nguồn Facebook hợp nhất</h3>
+              <p style="font-size:19px; line-height:1.5; color:rgba(255,255,255,0.8);">
+                Tab lọc riêng Fanpage · Trang cá nhân · Nhóm Facebook, đồng bộ real-time comment mới và tự chống trùng khi quét lại bài.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-2 reveal d4" style="flex:1;">
+            <div class="card-glass" style="display:flex; gap:24px; align-items:center;">
+              <div style="flex:1;">
+                <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+                  <span class="mono" style="color:var(--gold); font-weight:800; font-size:18px;">TAB 04 · 05</span>
+                  <span class="tag-chip chip-dark-green" style="font-size:14px; padding:5px 12px;">Báo cáo &amp; Khách mua</span>
+                </div>
+                <h3 style="font-size:26px; font-weight:800; margin-bottom:10px;">Phân tích hiệu quả kênh bán &amp; Thẻ giao tự hủy</h3>
+                <p style="font-size:19px; line-height:1.5; color:rgba(255,255,255,0.8);">
+                  Chỉ ra bài đăng / nhóm nào ra nhiều đơn nhất, giờ cao điểm, tỷ lệ chốt; phía người mua chỉ xem đúng đơn mình với thẻ địa chỉ tự hủy sau 2 giờ.
+                </p>
+              </div>
+            </div>
+
+            <div class="card-accent" style="display:flex; gap:24px; align-items:center;">
+              <div style="flex:1;">
+                <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+                  <span class="mono" style="color:var(--gold); font-weight:800; font-size:18px;">GLOBAL</span>
+                  <span class="tag-chip" style="background:rgba(255,255,255,0.2); color:#fff; font-size:14px; padding:5px 12px;">✦ Trợ lý Tin Ting</span>
+                </div>
+                <h3 style="font-size:26px; font-weight:800; margin-bottom:10px;">Hỏi đáp tiếng Việt theo số liệu thật của quán</h3>
+                <p style="font-size:19px; line-height:1.5; color:rgba(255,255,255,0.92);">
+                  “Còn ai chưa trả tiền?”, “Nên giao điểm nào trước?”, “Hôm nay cần nấu mấy phần?” — trả lời tức thì từ ngữ cảnh đã ẩn danh PII.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>HOÀN THIỆN SẢN PHẨM · MOBILE-FIRST BOTTOM BAR · ERROR BOUNDARY · WEBGL FALLBACK</span>
+            <span class="page-num">07 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 8: CHẤT LƯỢNG — KẾT QUẢ KIỂM THỬ & ĐO LƯỜNG LIVE (LIGHT)
+           ============================================================ -->
+      <section class="slide slide-light">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 2 · Đo lường &amp; Độ tin cậy</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:32px;">
+            <h2 class="h2-title">Kiểm chứng thực tế trên <span class="serif-accent">Production Live</span></h2>
+            <p class="lead">Tất cả 22 API endpoints, lớp bảo mật và luồng người dùng mới đã được kiểm thử trực tiếp trên <span class="mono" style="color:var(--momo-primary);">momo-tin-ting.vercel.app</span>.</p>
+          </div>
+
+          <div class="grid-4 reveal d3" style="margin-bottom:28px;">
+            <div class="card-light" style="text-align:center;">
+              <div class="kpi-num" style="color:var(--emerald-dark);">100%</div>
+              <div style="font-size:20px; font-weight:800; margin-top:12px;">Che PII chính xác</div>
+              <div style="font-size:17px; color:var(--ink-muted); margin-top:6px;">182/182 SĐT · 193/193 phòng/hẻm (300 comment nhiễu)</div>
+            </div>
+
+            <div class="card-light" style="text-align:center;">
+              <div class="kpi-num" style="color:var(--momo-primary);">19/19</div>
+              <div style="font-size:20px; font-weight:800; margin-top:12px;">Đơn AI bóc đúng</div>
+              <div style="font-size:17px; color:var(--ink-muted); margin-top:6px;">Bỏ qua đúng 7/7 comment hỏi đáp / khen ngợi</div>
+            </div>
+
+            <div class="card-light" style="text-align:center;">
+              <div class="kpi-num" style="color:var(--tin-blue);">83ms</div>
+              <div style="font-size:20px; font-weight:800; margin-top:12px;">Xử lý 100 đơn</div>
+              <div style="font-size:17px; color:var(--ink-muted); margin-top:6px;">~1.200 đơn/giây ở bộ đọc nhanh; QR MoMo ~328ms</div>
+            </div>
+
+            <div class="card-light" style="text-align:center;">
+              <div class="kpi-num" style="color:var(--momo-vivid);">0</div>
+              <div style="font-size:20px; font-weight:800; margin-top:12px;">Lỗi Console / 5xx</div>
+              <div style="font-size:17px; color:var(--ink-muted); margin-top:6px;">Kiểm thử E2E trình duyệt + 23/23 routes build sạch</div>
+            </div>
+          </div>
+
+          <div class="card-light reveal d4" style="padding:26px 32px; flex:1; display:flex; flex-direction:column; justify-content:center;">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th style="width:28%;">Hạng mục kiểm định</th>
+                  <th style="width:46%;">Cơ chế bảo vệ triển khai</th>
+                  <th style="width:26%;">Kết quả xác nhận</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Tách biệt LIVE vs DEMO</strong></td>
+                  <td>Cookie <span class="mono">httpOnly</span> riêng từng quán (<span class="mono">fb:&lt;uid&gt;</span> / <span class="mono">shop:&lt;uid&gt;</span>); khóa cứng <span class="mono">/api/demo/simulate-payment</span> &amp; ẩn mọi nút mẫu ở LIVE.</td>
+                  <td><span class="tag-chip chip-green" style="font-size:15px;">HTTP 403 chặn LIVE</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Bảo mật Webhook &amp; App</strong></td>
+                  <td>Bắt buộc <span class="mono">x-api-key</span> (Payment), <span class="mono">X-Hub-Signature-256</span> (Meta), CSP + <span class="mono">X-Frame-Options: DENY</span>, đăng xuất xóa sạch cả 2 cookie.</td>
+                  <td><span class="tag-chip chip-green" style="font-size:15px;">401 / 403 chuẩn xác</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Chống Crash đa thiết bị</strong></td>
+                  <td>App Error Boundary tiếng Việt, bọc <span class="mono">try/catch</span> WebGL MapLibre fallback &amp; chế độ duyệt ẩn danh Safari/iOS.</td>
+                  <td><span class="tag-chip chip-green" style="font-size:15px;">Ổn định mọi trình duyệt</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="slide-footer">
+            <span>KIỂM ĐỊNH THỰC TẾ · ZERO CRASH · PRODUCTION READY</span>
+            <span class="page-num">08 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 9: TIỀM NĂNG TÁC ĐỘNG — MỞ RỘNG & HỆ SINH THÁI MOMO (DARK)
+           ============================================================ -->
+      <section class="slide slide-dark">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 3 · Tiềm năng tác động</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:34px;">
+            <h2 class="h2-title">Số hóa hàng trăm nghìn hộ kinh doanh nhỏ vào <span class="serif-accent">hệ sinh thái MoMo</span></h2>
+            <p class="lead">Tập trung vào phân khúc bị bỏ quên bởi phần mềm POS truyền thống (giá cao, thao tác phức tạp) nhưng có tần suất giao dịch MoMo hằng ngày cực lớn.</p>
+          </div>
+
+          <div class="grid-3 reveal d3" style="margin-bottom:28px;">
+            <div class="card-glass" style="border-top:5px solid var(--gold);">
+              <div class="mono" style="color:var(--gold); font-size:17px; font-weight:800; margin-bottom:10px;">GIAI ĐOẠN 1 · HIỆN TẠI</div>
+              <h3 style="font-size:28px; font-weight:800; margin-bottom:12px;">Chung cư · KTX · Khu trọ</h3>
+              <p style="font-size:19px; line-height:1.55; color:rgba(255,255,255,0.82);">
+                Người bán cơm hộp, trà sữa, trái cây, ăn vặt trong nhóm cư dân — đơn lặp lại mỗi bữa trưa/tối, gom giao theo sảnh và rào cổng.
+              </p>
+            </div>
+
+            <div class="card-glass" style="border-top:5px solid var(--momo-pink);">
+              <div class="mono" style="color:#f9a8d4; font-size:17px; font-weight:800; margin-bottom:10px;">GIAI ĐOẠN 2 · TỰ ĐỘNG HÓA</div>
+              <h3 style="font-size:28px; font-weight:800; margin-bottom:12px;">Kết nối không copy-paste</h3>
+              <p style="font-size:19px; line-height:1.55; color:rgba(255,255,255,0.82);">
+                Hoàn tất Meta App Review cho Fanpage công khai, mở rộng Chrome Extension, <strong>Chia sẻ sang Tin Ting</strong> trên di động và tích hợp Zalo OA.
+              </p>
+            </div>
+
+            <div class="card-glass" style="border-top:5px solid #6ee7b7;">
+              <div class="mono" style="color:#6ee7b7; font-size:17px; font-weight:800; margin-bottom:10px;">GIAI ĐOẠN 3 · NHÂN RỘNG</div>
+              <h3 style="font-size:28px; font-weight:800; margin-bottom:12px;">Chợ online &amp; Livestream</h3>
+              <p style="font-size:19px; line-height:1.55; color:rgba(255,255,255,0.82);">
+                Mở rộng sang tiệm bánh nhà làm, đặc sản vùng miền, livestream bán hàng kèm danh bạ <strong>khách quen</strong> (“như cũ” tự điền món).
+              </p>
+            </div>
+          </div>
+
+          <div class="card-accent reveal d4" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px; padding:32px 38px;">
+            <div>
+              <div style="font-size:16px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:0.06em;">Tác động cho MoMo</div>
+              <div style="font-size:23px; font-weight:800; margin-top:8px;">Tăng tần suất quét MoMo QR mỗi ngày</div>
+              <div style="font-size:18px; opacity:0.9; margin-top:6px;">Biến mỗi comment đặt đồ ăn thành 1 giao dịch ví MoMo tự khớp qua MoMo Business IPN.</div>
+            </div>
+            <div style="border-left:1px solid rgba(255,255,255,0.22); padding-left:32px;">
+              <div style="font-size:16px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:0.06em;">Tác động cho Người bán</div>
+              <div style="font-size:23px; font-weight:800; margin-top:8px;">Tiết kiệm 1–2 giờ/ngày, giảm 0% sót đơn</div>
+              <div style="font-size:18px; opacity:0.9; margin-top:6px;">Không còn chép tay, không dò bill thủ công, có dữ liệu biết món nào bán chạy &amp; kênh nào hiệu quả.</div>
+            </div>
+            <div style="border-left:1px solid rgba(255,255,255,0.22); padding-left:32px;">
+              <div style="font-size:16px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:0.06em;">Tác động cho Cư dân</div>
+              <div style="font-size:23px; font-weight:800; margin-top:8px;">Mua hàng an toàn, không lộ thông tin</div>
+              <div style="font-size:18px; opacity:0.9; margin-top:6px;">Bảo vệ SĐT &amp; số căn hộ theo NĐ 13/2023, minh bạch xác nhận tiền vào tức thì.</div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>TIỀM NĂNG TÁC ĐỘNG · HỆ SINH THÁI THANH TOÁN VI MÔ MOMO</span>
+            <span class="page-num">09 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 10: MÔ HÌNH KINH DOANH & CHỈ SỐ ĐO LƯỜNG (LIGHT)
+           ============================================================ -->
+      <section class="slide slide-light">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tiêu chí 3 · Mô hình vận hành &amp; KPI</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:32px;">
+            <h2 class="h2-title">Mô hình <span class="serif-accent">Freemium dễ tiếp cận</span> &amp; Thước đo tăng trưởng</h2>
+            <p class="lead">Phá bỏ rào cản chi phí cho hộ bán nhỏ lẻ, thu phí hợp lý khi quán tăng trưởng mạnh và đồng hành cùng MoMo Business.</p>
+          </div>
+
+          <div class="grid-2 reveal d3" style="flex:1; align-items:stretch;">
+            <!-- Left: Pricing -->
+            <div style="display:flex; flex-direction:column; gap:22px;">
+              <div class="card-light" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="tag-chip chip-green">GÓI STARTER · PHỔ CẬP</span>
+                    <span class="mono" style="font-size:38px; font-weight:900; color:var(--emerald-dark);">0đ<span style="font-size:18px; font-weight:600; color:var(--ink-muted);">/tháng</span></span>
+                  </div>
+                  <p style="font-size:20px; color:var(--ink-muted); margin-top:14px; line-height:1.55;">
+                    Tối đa <strong>50 đơn/tháng</strong> — đầy đủ tính năng AI lên đơn, danh sách cần nấu, tạo QR MoMo / VietQR động, nhắc nợ và bảo vệ PII.
+                  </p>
+                </div>
+                <div style="font-size:17px; font-weight:700; color:var(--emerald-dark); margin-top:12px;">✓ Giúp mọi chủ bếp dùng thử ngay trong 3 giây</div>
+              </div>
+
+              <div class="card-accent" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="tag-chip" style="background:rgba(255,255,255,0.2); color:var(--gold);">GÓI PRO · BÁN CHUYÊN NGHIỆP</span>
+                    <span class="mono" style="font-size:38px; font-weight:900; color:#fff;">49.000đ<span style="font-size:18px; font-weight:600; opacity:0.85;">/tháng</span></span>
+                  </div>
+                  <p style="font-size:20px; color:rgba(255,255,255,0.92); margin-top:14px; line-height:1.55;">
+                    <strong>Không giới hạn đơn</strong> (hoặc ~500đ/đơn khớp vượt hạn mức) — tự khớp MoMo IPN / SePay / Casso, hàng chờ chưa khớp, Trợ lý AI, lịch sử khách quen &amp; báo cáo đa kênh.
+                  </p>
+                </div>
+                <div style="font-size:17px; font-weight:700; color:var(--gold); margin-top:12px;">★ Chi phí chỉ bằng 1 hộp cơm tấm mỗi tháng</div>
+              </div>
+            </div>
+
+            <!-- Right: Metrics -->
+            <div class="card-light" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <span class="tag-chip chip-momo" style="margin-bottom:18px;">HỆ CHỈ SỐ ĐO LƯỜNG (NORTH STAR &amp; KPI)</span>
+                <div style="display:flex; flex-direction:column; gap:20px; margin-top:8px;">
+                  <div style="padding:18px 22px; border-radius:18px; background:var(--momo-blush); border-left:6px solid var(--momo-primary);">
+                    <div style="font-size:15px; font-weight:800; color:var(--momo-primary); text-transform:uppercase;">North Star Metric</div>
+                    <div style="font-size:23px; font-weight:800; margin-top:4px;">Số đơn tự khớp tiền thành công / tuần</div>
+                    <div style="font-size:17px; color:var(--ink-muted); margin-top:4px;">Phản ánh giá trị thật cho cả người bán, người mua và ví MoMo.</div>
+                  </div>
+
+                  <div style="padding:18px 22px; border-radius:18px; background:#f8fafc; border-left:6px solid var(--tin-blue);">
+                    <div style="font-size:15px; font-weight:800; color:#1d4ed8; text-transform:uppercase;">Tốc độ vận hành</div>
+                    <div style="font-size:23px; font-weight:800; margin-top:4px;">&lt; 15 giây từ chọn bài → gửi xong QR MoMo</div>
+                    <div style="font-size:17px; color:var(--ink-muted); margin-top:4px;">Cho 1 bài bán hàng 10 bình luận kèm che PII và chống trùng.</div>
+                  </div>
+
+                  <div style="padding:18px 22px; border-radius:18px; background:#ecfdf5; border-left:6px solid var(--emerald);">
+                    <div style="font-size:15px; font-weight:800; color:var(--emerald-dark); text-transform:uppercase;">Chất lượng AI &amp; Tự động hóa</div>
+                    <div style="font-size:23px; font-weight:800; margin-top:4px;">Tỉ lệ đọc đúng không cần sửa &amp; % khớp thẳng</div>
+                    <div style="font-size:17px; color:var(--ink-muted); margin-top:4px;">Đo riêng trên tiếng Việt viết tắt/thiếu dấu; tối đa hóa khớp thẳng qua QR điền sẵn mã đơn.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>MÔ HÌNH KINH DOANH &amp; THƯỚC ĐO SẢN PHẨM</span>
+            <span class="page-num">10 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 11: MINH BẠCH KỸ THUẬT & KHAI BÁO TÀI SẢN (ĐIỀU 12 & 28)
+           ============================================================ -->
+      <section class="slide slide-light">
+        <div class="slide-inner">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Tuân thủ Thể lệ · Điều 12 &amp; Điều 28</div>
+          </div>
+
+          <div class="reveal d2" style="margin-bottom:28px;">
+            <h2 class="h2-title">Kiến trúc mở &amp; <span class="serif-accent">Khai báo minh bạch</span> tài nguyên, dữ liệu và AI</h2>
+            <p class="lead">Sản phẩm được xây mới hoàn toàn cho MoMo Tech Contest 2026; mọi thư viện, nguồn dữ liệu và công cụ AI đều được khai báo đầy đủ trong README.</p>
+          </div>
+
+          <div class="grid-2 reveal d3" style="flex:1; align-items:stretch;">
+            <div class="card-light" style="display:flex; flex-direction:column; gap:18px;">
+              <h3 style="font-size:25px; font-weight:800; color:var(--momo-primary);">1 · Thư viện mã nguồn mở &amp; Hạ tầng</h3>
+              <table class="clean-table" style="font-size:18px;">
+                <tbody>
+                  <tr>
+                    <td style="width:36%;"><strong>Next.js 15 · React 19</strong></td>
+                    <td>App Router, API Routes, Tailwind CSS 4, TypeScript (MIT / Apache-2.0)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>AI Đa phương thức</strong></td>
+                    <td>Google Gemini 3.5 / 3.1 Flash Lite (ưu tiên) + Groq failover (Text · Vision · Audio)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Bản đồ 3D &amp; Tuyến</strong></td>
+                    <td>MapLibre GL JS (BSD-3) · OpenFreeMap (ODbL) · OSRM Public Router</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Thanh toán &amp; Kênh bán</strong></td>
+                    <td>node-qrcode (MoMo QR SVG), VietQR Napas, Meta Graph API v21.0, Extension MV3</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card-light" style="display:flex; flex-direction:column; justify-content:space-between; gap:18px;">
+              <div>
+                <h3 style="font-size:25px; font-weight:800; color:var(--emerald-dark); margin-bottom:16px;">2 · Dữ liệu, Bảo mật &amp; Công cụ AI</h3>
+                <ul style="list-style:none; display:flex; flex-direction:column; gap:16px; font-size:19px; line-height:1.5; color:var(--ink-muted);">
+                  <li><strong style="color:var(--ink);">• Nguồn dữ liệu Demo:</strong> 100% dữ liệu tổng hợp (synthetic) và nhân vật hư cấu, không chứa thông tin cá nhân thật.</li>
+                  <li><strong style="color:var(--ink);">• Quyền riêng tư người dùng thật:</strong> Che SĐT/số phòng ngay trên thiết bị, tách tenant bằng cookie <span class="mono">httpOnly</span>, có đủ trang <span class="mono">/privacy</span>, <span class="mono">/terms</span> và callback xóa dữ liệu <span class="mono">/data-deletion</span>.</li>
+                  <li><strong style="color:var(--ink);">• Công cụ AI hỗ trợ phát triển:</strong> Khai báo rõ trong README — sử dụng trợ lý lập trình AI (Antigravity / Claude Code) để rà soát mã nguồn &amp; tạo hình minh họa món ăn/cover.</li>
+                </ul>
+              </div>
+              <div style="background:#fdf2f8; border-radius:16px; padding:16px 20px; font-size:17px; font-weight:700; color:var(--momo-primary);">
+                ✓ Sẵn sàng truy cập, kiểm thử &amp; duy trì hoạt động liên tục tới hết ngày Techday 11/12/2026
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>MINH BẠCH SỞ HỮU TRÍ TUỆ &amp; QUY ĐỊNH CÔNG NGHỆ</span>
+            <span class="page-num">11 / 12</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SLIDE 12: LIVE DEMO & CLOSING (DARK MOMO KEYNOTE)
+           ============================================================ -->
+      <section class="slide slide-dark">
+        <div class="slide-inner" style="justify-content:space-between;">
+          <div class="slide-topbar reveal d1">
+            <div class="brand-lockup">
+              <div class="brand-badge">
+                <svg viewBox="0 0 120 124" width="26" height="27"><path fill="#fff" d="M32 20 H88 A26 26 0 0 1 114 46 V74 A26 26 0 0 1 88 100 H52 L26 122 L32 100 A26 26 0 0 1 6 74 V46 A26 26 0 0 1 32 20 Z"/><circle cx="93" cy="60" r="8" fill="#6FA0FF"/></svg>
+              </div>
+              <div class="brand-wordmark">Tin <span>Ting</span></div>
+            </div>
+            <div class="section-pill">Cảm ơn Ban Giám khảo · MoMo Tech Contest 2026</div>
+          </div>
+
+          <div style="flex:1; display:grid; grid-template-columns:1.15fr 0.85fr; gap:64px; align-items:center;">
+            <div>
+              <span class="tag-chip chip-dark-gold reveal d1" style="margin-bottom:24px;">✦ SẴN SÀNG TRẢI NGHIỆM TRỰC TIẾP</span>
+              <h1 class="h1-hero reveal d2" style="font-size:84px;">
+                Biến mọi bình luận thành đơn hàng <span class="serif-accent">chỉ trong 1 chạm.</span>
+              </h1>
+              <p class="lead reveal d3" style="margin-top:26px; font-size:25px;">
+                Kính mời Ban Giám khảo trải nghiệm ngay bản chạy thật — không cần đăng ký mật khẩu (bấm <strong>Mở bản Demo</strong> hoặc nhập <strong>Tên quán</strong> bất kỳ để vào chế độ LIVE).
+              </p>
+
+              <div class="reveal d4" style="display:flex; gap:18px; margin-top:38px; flex-wrap:wrap;">
+                <a href="https://momo-tin-ting.vercel.app" target="_blank" rel="noopener" style="text-decoration:none; background:linear-gradient(135deg,#ffd36e,#fbbf24); color:#240315; padding:18px 34px; border-radius:18px; font-size:22px; font-weight:900; box-shadow:0 16px 38px rgba(255,211,110,0.3);">
+                  ↗ https://momo-tin-ting.vercel.app
+                </a>
+              </div>
+            </div>
+
+            <div class="card-glass reveal d4" style="padding:38px; display:flex; flex-direction:column; gap:24px;">
+              <div>
+                <div style="font-size:16px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:0.08em;">Đội phát triển</div>
+                <div style="font-size:40px; font-weight:900; margin-top:6px;">Team Frozen III</div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:16px; padding:22px 0; border-top:1px solid rgba(255,255,255,0.16); border-bottom:1px solid rgba(255,255,255,0.16);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <div style="font-size:23px; font-weight:800;">Nguyễn Lê Bảo Đăng</div>
+                    <div style="font-size:17px; color:rgba(255,255,255,0.7);">Trưởng nhóm</div>
+                  </div>
+                  <span class="tag-chip chip-dark-blue" style="font-size:14px;">Lead · Backend &amp; AI</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <div style="font-size:23px; font-weight:800;">Lê Diễm Quỳnh Như</div>
+                    <div style="font-size:17px; color:rgba(255,255,255,0.7);">Thành viên</div>
+                  </div>
+                  <span class="tag-chip chip-dark-green" style="font-size:14px;">Product · 3D Map &amp; UX</span>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:10px; font-size:18px; color:rgba(255,255,255,0.85);">
+                <div><strong>Email dự án:</strong> <span class="mono" style="color:var(--gold);">tinting.momo2026@gmail.com</span></div>
+                <div><strong>Mã nguồn:</strong> <span class="mono" style="color:#bfdbfe;">github.com/baodangerous/momo-contest</span></div>
+                <div><strong>Extension Chrome v2:</strong> Tải trực tiếp ngay trong ứng dụng</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span>TIN TING · COMMENT THÀNH ĐƠN · TIỀN VỀ TỰ KHỚP</span>
+            <span class="page-num">12 / 12</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Minimal Presentation Controls (Outside 1920×1080 Stage) -->
+  <nav class="deck-controls" aria-label="Điều khiển slide">
+    <button class="ctrl-btn" id="prevBtn" type="button" aria-label="Slide trước">←</button>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <span class="mono" id="slideCounter" style="min-width:60px; text-align:center;">01 / 12</span>
+    <button class="ctrl-btn" id="nextBtn" type="button" aria-label="Slide tiếp theo">→</button>
+  </nav>
+
+  <script>
+    /* ===========================================
+       SLIDE PRESENTATION CONTROLLER
+       Fixed 1920×1080 Uniform Stage Scaling + Nav
+       =========================================== */
+    class SlidePresentation {
+      constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.progressFill = document.getElementById('progressFill');
+        this.counter = document.getElementById('slideCounter');
+        this.currentSlide = 0;
+        this.wheelLocked = false;
+        this.touchStartX = 0;
+        this.touchStartY = 0;
+
+        this.setupStageScale();
+        this.setupControls();
+        this.setupKeyboardNav();
+        this.setupWheelNav();
+        this.setupTouchNav();
+
+        const hashIndex = parseInt(window.location.hash.replace('#', ''), 10);
+        const start = Number.isFinite(hashIndex) && hashIndex >= 1 && hashIndex <= this.slides.length
+          ? hashIndex - 1
+          : 0;
+        this.showSlide(start);
+      }
+
+      setupStageScale() {
+        const scale = () => {
+          const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+          const x = (window.innerWidth - 1920 * factor) / 2;
+          const y = (window.innerHeight - 1080 * factor) / 2;
+          this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+      }
+
+      setupControls() {
+        document.getElementById('prevBtn').addEventListener('click', () => this.prev());
+        document.getElementById('nextBtn').addEventListener('click', () => this.next());
+      }
+
+      setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+          if (document.activeElement && document.activeElement.getAttribute('contenteditable') === 'true') {
+            return;
+          }
+          if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
+            e.preventDefault();
+            this.next();
+          } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
+            e.preventDefault();
+            this.prev();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            this.showSlide(0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            this.showSlide(this.slides.length - 1);
+          }
+        });
+      }
+
+      setupWheelNav() {
+        window.addEventListener('wheel', (e) => {
+          if (this.wheelLocked || Math.abs(e.deltaY) < 25) return;
+          this.wheelLocked = true;
+          if (e.deltaY > 0) this.next();
+          else this.prev();
+          setTimeout(() => { this.wheelLocked = false; }, 520);
+        }, { passive: true });
+      }
+
+      setupTouchNav() {
+        window.addEventListener('touchstart', (e) => {
+          this.touchStartX = e.touches[0].clientX;
+          this.touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - this.touchStartX;
+          const dy = e.changedTouches[0].clientY - this.touchStartY;
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 45) {
+            if (dx < 0) this.next();
+            else this.prev();
+          }
+        }, { passive: true });
+      }
+
+      next() { this.showSlide(this.currentSlide + 1); }
+      prev() { this.showSlide(this.currentSlide - 1); }
+
+      showSlide(index) {
+        this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((slide, i) => {
+          const isCurrent = i === this.currentSlide;
+          slide.classList.toggle('active', isCurrent);
+          slide.classList.toggle('visible', isCurrent);
+        });
+        const pct = ((this.currentSlide + 1) / this.slides.length) * 100;
+        this.progressFill.style.width = `${pct}%`;
+        this.counter.textContent = `${String(this.currentSlide + 1).padStart(2, '0')} / ${String(this.slides.length).padStart(2, '0')}`;
+        try {
+          history.replaceState(null, '', `#${this.currentSlide + 1}`);
+        } catch {}
+      }
+    }
+
+    /* ===========================================
+       INLINE TEXT EDITOR (JS HOVER HOTZONE + E)
+       =========================================== */
+    class InlineSlideEditor {
+      constructor() {
+        this.storageKey = 'tinting.slides.edits.v1';
+        this.isActive = false;
+        this.editToggle = document.getElementById('editToggle');
+        this.hotzone = document.getElementById('editHotzone');
+        this.toast = document.getElementById('editToast');
+        this.hideTimeout = null;
+        this.editableNodes = Array.from(
+          document.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide td')
+        );
+        this.editableNodes.forEach((el, idx) => {
+          el.setAttribute('data-editable', `e-${idx}`);
+        });
+        this.restoreEdits();
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        this.editToggle.addEventListener('click', () => this.toggle());
+        this.hotzone.addEventListener('click', () => this.toggle());
+
+        this.hotzone.addEventListener('mouseenter', () => {
+          clearTimeout(this.hideTimeout);
+          this.editToggle.classList.add('show');
+        });
+        this.hotzone.addEventListener('mouseleave', () => {
+          this.hideTimeout = setTimeout(() => {
+            if (!this.isActive) this.editToggle.classList.remove('show');
+          }, 400);
+        });
+        this.editToggle.addEventListener('mouseenter', () => clearTimeout(this.hideTimeout));
+        this.editToggle.addEventListener('mouseleave', () => {
+          this.hideTimeout = setTimeout(() => {
+            if (!this.isActive) this.editToggle.classList.remove('show');
+          }, 400);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          const editingTarget = e.target && e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true';
+          if ((e.key === 'e' || e.key === 'E') && !editingTarget && !e.metaKey && !e.ctrlKey) {
+            e.preventDefault();
+            this.toggle();
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            this.saveEdits(true);
+          }
+        });
+
+        this.editableNodes.forEach((el) => {
+          el.addEventListener('input', () => this.saveEdits(false));
+        });
+      }
+
+      toggle() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        this.editToggle.classList.toggle('active', this.isActive);
+        this.editToggle.classList.toggle('show', this.isActive);
+        this.editToggle.textContent = this.isActive ? '✓ Xong chỉnh sửa (E)' : '✎ Chỉnh sửa (E)';
+        this.editableNodes.forEach((el) => {
+          el.setAttribute('contenteditable', this.isActive ? 'true' : 'false');
+        });
+        this.notify(this.isActive ? 'Đã bật chế độ sửa chữ trực tiếp (Ctrl+S để tải file)' : 'Đã tắt chế độ sửa');
+      }
+
+      saveEdits(exportFile) {
+        const map = {};
+        this.editableNodes.forEach((el) => {
+          map[el.getAttribute('data-editable')] = el.innerHTML;
+        });
+        try { localStorage.setItem(this.storageKey, JSON.stringify(map)); } catch {}
+        if (exportFile) {
+          const clone = document.documentElement.cloneNode(true);
+          clone.querySelectorAll('[contenteditable]').forEach((n) => n.removeAttribute('contenteditable'));
+          clone.querySelector('body').classList.remove('editing');
+          const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'TinTing-MoMo-Tech-Contest-2026-Slides.html';
+          a.click();
+          URL.revokeObjectURL(a.href);
+          this.notify('Đã lưu & tải file HTML mới');
+        }
+      }
+
+      restoreEdits() {
+        try {
+          const raw = localStorage.getItem(this.storageKey);
+          if (!raw) return;
+          const map = JSON.parse(raw);
+          this.editableNodes.forEach((el) => {
+            const key = el.getAttribute('data-editable');
+            if (map[key]) el.innerHTML = map[key];
+          });
+        } catch {}
+      }
+
+      notify(msg) {
+        this.toast.textContent = msg;
+        this.toast.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toast.classList.remove('show'), 2200);
+      }
+    }
+
+    new SlidePresentation();
+    new InlineSlideEditor();
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { geminiChat, geminiChatStream, getGeminiApiKey } from "@/lib/gemini";
 import { formatVND } from "@/lib/core-engine";
 import { getGroqApiKey, groqChat, groqChatStream, type ChatTurn } from "@/lib/groq";
 import { maskPIIBeforeAI } from "@/lib/privacy";
@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
   const system = `${SYSTEM_PROMPT}\n\n=== DỮ LIỆU QUÁN ===\n${context || "(chưa có dữ liệu)"}`;
   const wantsStream = body.stream === true;
   const groqKey = getGroqApiKey();
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  const geminiKey = getGeminiApiKey();
 
   if (wantsStream) {
     const encoder = new TextEncoder();
@@ -162,8 +162,35 @@ export async function POST(request: NextRequest) {
         let emitted = false;
         let aiError: string | null = null;
 
-        // 1. Ưu tiên Groq streaming thật
-        if (groqKey && !signal.aborted) {
+        // 1. Ưu tiên Gemini streaming thật (tự chuyển model nếu cao tải)
+        if (geminiKey && !signal.aborted) {
+          try {
+            const { model, stream: geminiStream } = await geminiChatStream(geminiKey, system, [
+              ...history.map((t) => ({
+                role: (t.role === "assistant" ? "model" : "user") as "user" | "model",
+                parts: [{ text: t.content }],
+              })),
+              { role: "user", parts: [{ text: question }] },
+            ]);
+            let metaSent = false;
+            for await (const chunk of geminiStream) {
+              if (signal.aborted) break;
+              if (!metaSent) {
+                send({ type: "meta", engine: "gemini", model });
+                metaSent = true;
+              }
+              emitted = true;
+              send({ type: "delta", text: chunk });
+            }
+          } catch (e) {
+            if (!signal.aborted) {
+              aiError = e instanceof Error ? e.message : String(e);
+            }
+          }
+        }
+
+        // 2. Nếu Gemini chưa phát ra chữ nào -> thử Groq streaming thật
+        if (!emitted && groqKey && !signal.aborted) {
           try {
             const { model, stream: groqStream } = await groqChatStream(
               groqKey,
@@ -179,41 +206,6 @@ export async function POST(request: NextRequest) {
               if (signal.aborted) break;
               if (!metaSent) {
                 send({ type: "meta", engine: "groq", model });
-                metaSent = true;
-              }
-              emitted = true;
-              send({ type: "delta", text: chunk });
-            }
-          } catch (e) {
-            if (!signal.aborted) {
-              aiError = e instanceof Error ? e.message : String(e);
-            }
-          }
-        }
-
-        // 2. Nếu Groq chưa phát ra chữ nào -> thử Gemini streaming thật
-        if (!emitted && !signal.aborted && geminiKey && !geminiKey.includes("your_gemini")) {
-          try {
-            const model = new GoogleGenerativeAI(geminiKey).getGenerativeModel({
-              model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-              systemInstruction: system,
-            });
-            const result = await model.generateContentStream({
-              contents: [
-                ...history.map((t) => ({
-                  role: t.role === "assistant" ? "model" : "user",
-                  parts: [{ text: t.content }],
-                })),
-                { role: "user", parts: [{ text: question }] },
-              ],
-            });
-            let metaSent = false;
-            for await (const part of result.stream) {
-              if (signal.aborted) break;
-              const chunk = part.text();
-              if (!chunk) continue;
-              if (!metaSent) {
-                send({ type: "meta", engine: "gemini" });
                 metaSent = true;
               }
               emitted = true;
@@ -259,6 +251,21 @@ export async function POST(request: NextRequest) {
 
   let aiError: string | null = null;
 
+  if (geminiKey) {
+    try {
+      const { text, model } = await geminiChat(geminiKey, system, [
+        ...history.map((t) => ({
+          role: (t.role === "assistant" ? "model" : "user") as "user" | "model",
+          parts: [{ text: t.content }],
+        })),
+        { role: "user", parts: [{ text: question }] },
+      ]);
+      return NextResponse.json({ answer: text, engine: "gemini", model });
+    } catch (e) {
+      aiError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
   if (groqKey) {
     try {
       const { text, model } = await groqChat(groqKey, [
@@ -271,29 +278,6 @@ export async function POST(request: NextRequest) {
       aiError = e instanceof Error ? e.message : String(e);
     }
   }
-
-  if (geminiKey && !geminiKey.includes("your_gemini")) {
-    try {
-      const model = new GoogleGenerativeAI(geminiKey).getGenerativeModel({
-        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-        systemInstruction: system,
-      });
-      const result = await model.generateContent({
-        contents: [
-          ...history.map((t) => ({
-            role: t.role === "assistant" ? "model" : "user",
-            parts: [{ text: t.content }],
-          })),
-          { role: "user", parts: [{ text: question }] },
-        ],
-      });
-      const text = result.response.text().trim();
-      if (text) return NextResponse.json({ answer: text, engine: "gemini" });
-    } catch (e) {
-      aiError = e instanceof Error ? e.message : String(e);
-    }
-  }
-
   if (aiError) console.warn("[assistant] AI lỗi, dùng bộ trả lời dự phòng:", aiError.slice(0, 300));
   return NextResponse.json({ answer: fallbackAnswer(rawQuestion, facts), engine: "fallback" });
 }
