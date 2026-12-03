@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { geminiChat, getGeminiApiKey } from "@/lib/gemini";
 import { formatVND } from "@/lib/core-engine";
 import { getGroqApiKey, groqChat, type ChatTurn } from "@/lib/groq";
 import { maskPIIBeforeAI } from "@/lib/privacy";
@@ -143,6 +143,22 @@ export async function POST(request: NextRequest) {
   const system = `${SYSTEM_PROMPT}\n\n=== DỮ LIỆU QUÁN ===\n${context || "(chưa có dữ liệu)"}`;
   let aiError: string | null = null;
 
+  const geminiKey = getGeminiApiKey();
+  if (geminiKey) {
+    try {
+      const { text, model } = await geminiChat(geminiKey, system, [
+        ...history.map((t) => ({
+          role: (t.role === "assistant" ? "model" : "user") as "user" | "model",
+          parts: [{ text: t.content }],
+        })),
+        { role: "user", parts: [{ text: question }] },
+      ]);
+      return NextResponse.json({ answer: text, engine: "gemini", model });
+    } catch (e) {
+      aiError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
   const groqKey = getGroqApiKey();
   if (groqKey) {
     try {
@@ -152,29 +168,6 @@ export async function POST(request: NextRequest) {
         { role: "user", content: question },
       ]);
       return NextResponse.json({ answer: text, engine: "groq", model });
-    } catch (e) {
-      aiError = e instanceof Error ? e.message : String(e);
-    }
-  }
-
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
-  if (geminiKey && !geminiKey.includes("your_gemini")) {
-    try {
-      const model = new GoogleGenerativeAI(geminiKey).getGenerativeModel({
-        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-        systemInstruction: system,
-      });
-      const result = await model.generateContent({
-        contents: [
-          ...history.map((t) => ({
-            role: t.role === "assistant" ? "model" : "user",
-            parts: [{ text: t.content }],
-          })),
-          { role: "user", parts: [{ text: question }] },
-        ],
-      });
-      const text = result.response.text().trim();
-      if (text) return NextResponse.json({ answer: text, engine: "gemini" });
     } catch (e) {
       aiError = e instanceof Error ? e.message : String(e);
     }
