@@ -66,6 +66,67 @@ export interface EphemeralDeliveryInfo {
   isPurged: boolean;
 }
 
+export interface EvidenceSpan {
+  text: string;
+  kind: "DISH" | "LOCATION" | "NOTE";
+}
+
+export interface ConfidenceBreakdown {
+  llm: number;
+  menu: number;
+  math: number;
+  loc: number;
+  penalty: number;
+}
+
+export type CommentIntent =
+  | "ORDER_NEW"
+  | "ORDER_AMEND"
+  | "ORDER_CANCEL"
+  | "ORDER_REPEAT"
+  | "PAYMENT_CLAIM"
+  | "INQUIRY"
+  | "NOISE";
+
+export interface TriageAction {
+  id: string;
+  postId: string;
+  postTitle?: string;
+  kind: "AMEND" | "CANCEL" | "REPEAT" | "PAYMENT_CLAIM" | "SOLD_OUT";
+  author: string;
+  rawText: string;
+  targetOrderId?: string;
+  targetOrderCode?: string;
+  suggestedSummary: string;
+  proposedPatch?: {
+    setQty?: number;
+    addQty?: number;
+    addItemName?: string;
+    addItemPrice?: number;
+    cancelOrder?: boolean;
+    repeatItems?: OrderItem[];
+    repeatLocation?: string;
+    soldOutItem?: string;
+  };
+  createdAt: string;
+  status: "PENDING" | "APPLIED" | "DISMISSED";
+}
+
+export interface InquiryItem {
+  id: string;
+  postId: string;
+  author: string;
+  rawText: string;
+  suggestedReply: string;
+  createdAt: string;
+}
+
+export interface ShopAliasEntry {
+  raw: string;
+  canonical: string;
+  updatedAt: string;
+}
+
 export interface Order {
   id: string;
   sellerId: string;
@@ -79,6 +140,9 @@ export interface Order {
   paidAmount: number;
   status: OrderStatus;
   confidenceMin: number;
+  confidenceBreakdown?: ConfidenceBreakdown;
+  evidenceSpans?: EvidenceSpan[];
+  ambiguityReasons?: string[];
   escrowEnabled?: boolean;
   lastSenderName?: string;
   rawComment?: string; // Comment gốc của người mua (server chỉ giữ bản đã che PII)

@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Tin Ting — Comment thành đơn · Tiền về tự khớp",
   description:
     "Tự động gom đơn từ Facebook Group, Fanpage, Zalo; tạo QR thu tiền và tự đánh dấu khi tiền về.",
+  manifest: "/manifest.json",
   referrer: "strict-origin-when-cross-origin",
   openGraph: {
     type: "website",

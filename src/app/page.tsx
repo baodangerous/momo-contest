@@ -24,14 +24,17 @@ import {
   maskPIIBeforeAI,
   restoreOriginalComments,
 } from "@/lib/privacy";
-import { extractDeliveryTime } from "@/lib/core-engine";
+import { extractDeliveryTime, generateOrderCode } from "@/lib/core-engine";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import type {
   CustomerFlag,
+  InquiryItem,
   Order,
   OrderBatch,
   OrderBatchSource,
   PaymentTransaction,
+  ShopAliasEntry,
+  TriageAction,
 } from "@/types/khop";
 import type { FoodPost } from "@/features/community-feed/types";
 import { AnalyticsView } from "@/features/analytics/AnalyticsView";
@@ -46,7 +49,7 @@ import type { KitchenPoint } from "@/features/delivery-map/map-locations";
 import { AccountMenu } from "@/features/connect/AccountMenu";
 import { ConnectStep } from "@/features/connect/ConnectStep";
 import { GroupSyncGuideModal } from "@/features/connect/GroupSyncGuideModal";
-import { ImportPostModal } from "@/features/connect/ImportPostModal";
+import { ImportPostModal, type ImportedScreenshot } from "@/features/connect/ImportPostModal";
 import { ImportStep, type ImportedPostInfo } from "@/features/connect/ImportStep";
 import { LoginStep } from "@/features/connect/LoginStep";
 import { OnboardingLayout, type FlowStep } from "@/features/connect/OnboardingLayout";
@@ -173,10 +176,19 @@ export default function TinTingAppPage() {
   const [syncedGroupPosts, setSyncedGroupPosts] = useState<SocialPost[]>([]);
   const [extensionVersion, setExtensionVersion] = useState<string | null>(null);
   const [groupGuideOpen, setGroupGuideOpen] = useState(false);
-  const [importModal, setImportModal] = useState<{ open: boolean; sourceType: PostSourceType }>({
+  const [importModal, setImportModal] = useState<{
+    open: boolean;
+    sourceType: PostSourceType;
+    initialUrl?: string;
+    initialText?: string;
+  }>({
     open: false,
     sourceType: "PROFILE",
   });
+  const [triageActions, setTriageActions] = useState<TriageAction[]>([]);
+  const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
+  const [shopAliases, setShopAliases] = useState<ShopAliasEntry[]>([]);
+  const shopAliasesRef = useRef<ShopAliasEntry[]>([]);
   const webhookSubscribedRef = useRef<string | null>(null);
   // Vị trí quán của người bán (quán thật): lưu theo từng tài khoản trên trình duyệt
   const [kitchenLocation, setKitchenLocation] = useState<KitchenPoint | null>(null);
@@ -238,6 +250,10 @@ export default function TinTingAppPage() {
   useEffect(() => {
     parsedCommentIdsRef.current = parsedCommentIds;
   }, [parsedCommentIds]);
+
+  useEffect(() => {
+    shopAliasesRef.current = shopAliases;
+  }, [shopAliases]);
 
   useEffect(() => {
     apiModeRef.current = apiMode;
@@ -341,6 +357,13 @@ export default function TinTingAppPage() {
         storageKey("groupPosts", tenantStorageScope)
       );
       setSyncedGroupPosts(savedGroupPosts ? JSON.parse(savedGroupPosts) : []);
+
+      const savedAliases = window.localStorage.getItem(
+        storageKey("shopAliases", tenantStorageScope)
+      );
+      setShopAliases(savedAliases ? JSON.parse(savedAliases) : []);
+      setTriageActions([]);
+      setInquiries([]);
 
       const savedBank = window.localStorage.getItem(
         storageKey("bankConfig", tenantStorageScope)
@@ -686,6 +709,41 @@ export default function TinTingAppPage() {
         updated.orderCode
       );
     }
+    // Active Learning: nếu chủ quán sửa tên món -> tự học từ viết tắt vào ShopAliasDictionary của quán!
+    if (existing) {
+      const learned: ShopAliasEntry[] = [];
+      for (const nextIt of updated.items) {
+        const prevIt = existing.items.find((i) => i.id === nextIt.id);
+        if (!prevIt) continue;
+        const oldClean = prevIt.name.replace(/\s*\(\?\)\s*/g, "").trim();
+        const newClean = nextIt.name.replace(/\s*\(\?\)\s*/g, "").trim();
+        if (
+          oldClean.length >= 2 &&
+          newClean.length >= 2 &&
+          oldClean.toLowerCase() !== newClean.toLowerCase()
+        ) {
+          learned.push({
+            raw: oldClean,
+            canonical: newClean,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      }
+      if (learned.length > 0) {
+        setShopAliases((prev) => {
+          const map = new Map(prev.map((a) => [a.raw.toLowerCase(), a]));
+          for (const entry of learned) map.set(entry.raw.toLowerCase(), entry);
+          const next = Array.from(map.values()).slice(-80);
+          try {
+            window.localStorage.setItem(
+              storageKey("shopAliases", tenantScopeRef.current),
+              JSON.stringify(next)
+            );
+          } catch {}
+          return next;
+        });
+      }
+    }
     const mergeLocal = (local: Order): Order =>
       updated.status === "DELIVERED"
         ? { ...updated, delivery: undefined, sourceImage: undefined }
@@ -973,8 +1031,20 @@ export default function TinTingAppPage() {
           mode: currentMode,
           merchantProfile: "AUTO",
           maskedText,
-          // Gửi kèm toàn bộ nội dung bài đăng bán hàng để AI biết CHÍNH XÁC tên món và đơn giá của quán!
+          commentsMeta: fresh.map((c) => ({
+            id: c.id,
+            author: c.author,
+            text: maskPIIBeforeAI(c.text).maskedText,
+            createdAt: c.createdAt,
+            parentCommentId: c.parentCommentId,
+            isPostAuthor: c.isPostAuthor,
+            editHash: c.editHash,
+          })),
+          // Gửi kèm toàn bộ nội dung bài đăng bán hàng + thực đơn đã xác nhận + từ điển học theo quán
           postContent: post.message,
+          confirmedMenu: post.detectedMenu,
+          shopAliases: shopAliasesRef.current,
+          existingOrders: condoOrdersRef.current.slice(0, 80),
           batch,
           postId: batchId,
         }),
@@ -982,6 +1052,34 @@ export default function TinTingAppPage() {
       const data = await res.json();
       if (!res.ok || !data.ok || !Array.isArray(data.orders)) {
         throw new Error(data.error ?? "AI chưa lên được đơn");
+      }
+      if (Array.isArray(data.triageActions) && data.triageActions.length > 0) {
+        const incomingTriage = data.triageActions as TriageAction[];
+        setTriageActions((prev) => {
+          const byId = new Map(prev.map((t) => [t.id, t]));
+          for (const t of incomingTriage) {
+            if (!byId.has(t.id)) byId.set(t.id, t);
+          }
+          return Array.from(byId.values()).slice(-30);
+        });
+      }
+      if (Array.isArray(data.inquiries) && data.inquiries.length > 0) {
+        const incomingInq = data.inquiries as InquiryItem[];
+        setInquiries((prev) => {
+          const byId = new Map(prev.map((iq) => [iq.id, iq]));
+          for (const iq of incomingInq) byId.set(iq.id, iq);
+          return Array.from(byId.values()).slice(-50);
+        });
+      }
+      if (
+        (!post.detectedMenu || post.detectedMenu.length === 0) &&
+        Array.isArray(data.postContext?.menu) &&
+        data.postContext.menu.length > 0
+      ) {
+        const extractedChips = (data.postContext.menu as Array<{ name: string; unitPrice: number; defaultUnit?: string }>)
+          .slice(0, 8)
+          .map((m) => ({ name: m.name, unitPrice: m.unitPrice, defaultUnit: m.defaultUnit }));
+        upsertSyncedPost({ ...post, detectedMenu: extractedChips });
       }
       const orders: Order[] = restoreOriginalComments(data.orders, tokenMap);
       const duplicates = Number(data.skippedDuplicates ?? 0);
@@ -1071,9 +1169,9 @@ export default function TinTingAppPage() {
     [runPostImport]
   );
 
-  // Import bài viết mới (Fanpage / Trang cá nhân / Nhóm Facebook) trực tiếp từ modal
+  // Import bài viết mới (Fanpage / Trang cá nhân / Nhóm Facebook / Multi-Screenshot / Soạn 30s) từ modal
   const handleManualPostImported = useCallback(
-    async (post: SocialPost, autoParseNow: boolean) => {
+    async (post: SocialPost, autoParseNow: boolean, screenshots?: ImportedScreenshot[]) => {
       upsertSyncedPost(post);
       rememberBatchSource({
         batchId: socialBatchId(post),
@@ -1096,6 +1194,56 @@ export default function TinTingAppPage() {
       if (flowStep === "IMPORT" || flowStep === "CONNECT") {
         setFlowStep(null);
         setActiveTab("COMMUNITY");
+      }
+
+      if (screenshots && screenshots.length > 0) {
+        const batchId = socialBatchId(post);
+        const batch: OrderBatch = {
+          id: batchId,
+          label: `${shortSourceName(post)} · ${postExcerpt(post.message, 28)}`,
+          kind: "POST",
+        };
+        setAutoSyncToast(
+          `Đang ghép ${screenshots.length} ảnh chụp màn hình & khử trùng bình luận mép ảnh…`
+        );
+        void fetch("/api/parse-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gateType: "CONDO",
+            mode: apiModeRef.current,
+            merchantProfile: "AUTO",
+            postContent: post.message,
+            confirmedMenu: post.detectedMenu,
+            shopAliases: shopAliasesRef.current,
+            existingOrders: condoOrdersRef.current.slice(0, 80),
+            images: screenshots.map((s) => ({ base64: s.base64, mimeType: s.mimeType })),
+            menuImages: post.message.length < 40 ? screenshots.slice(0, 1).map((s) => ({ base64: s.base64, mimeType: s.mimeType })) : undefined,
+            batch,
+            postId: batchId,
+          }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.ok && Array.isArray(data.orders) && data.orders.length > 0) {
+              const withImg = (data.orders as Order[]).map((o) => ({
+                ...o,
+                sourceImage: screenshots[0]?.previewUrl,
+              }));
+              handleOrdersParsed(withImg, batch);
+              setAutoSyncToast(
+                `Ting! Đã đọc ${screenshots.length} ảnh chụp & tự động lên +${withImg.length} đơn mới!`
+              );
+            } else {
+              setAutoSyncToast(
+                data.error || `Đã lưu bài "${post.sourceName}" (chưa thấy đơn rõ trong ảnh chụp).`
+              );
+            }
+          })
+          .catch(() => {
+            setAutoSyncToast(`Đã lưu bài "${post.sourceName}", vui lòng thử đọc lại ảnh sau vài giây.`);
+          });
+        return;
       }
 
       if (autoParseNow && post.comments && post.comments.length > 0) {
@@ -1127,14 +1275,192 @@ export default function TinTingAppPage() {
               `Đã import bài "${post.sourceName}", nhưng chưa bóc được bình luận: ${err instanceof Error ? err.message : "thử lại sau"}`
             );
           });
+      } else if (post.importedVia === "COMPOSER") {
+        setAutoSyncToast(
+          `Đã copy bài bán "${post.sourceName}" & lưu thực đơn chuẩn 100% — dán lên Group FB / Zalo ngay!`
+        );
       } else {
         setAutoSyncToast(
           `Đã import bài ${modeLabel} "${post.sourceName}" — đang bật tự động lên đơn khi có bình luận mới!`
         );
       }
     },
+    // handleOrdersParsed chỉ dùng setState
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [upsertSyncedPost, rememberBatchSource, runPostImport, flowStep]
   );
+
+  // Áp dụng thẻ 🟡 Cần xác nhận 1 chạm (Sửa đơn · Hủy đơn · Đặt "như cũ" · Hết món)
+  const handleApplyTriageAction = useCallback(async (action: TriageAction) => {
+    if (action.kind === "SOLD_OUT" && action.proposedPatch?.soldOutItem) {
+      const hint = action.proposedPatch.soldOutItem.toLowerCase();
+      setSyncedGroupPosts((prev) =>
+        prev.map((p) => {
+          if (p.id !== action.postId && `social-${p.id}` !== action.postId) return p;
+          const nextMenu = (p.detectedMenu ?? []).map((m) =>
+            m.name.toLowerCase().includes(hint) ? { ...m, soldOut: true } : m
+          );
+          return { ...p, detectedMenu: nextMenu };
+        })
+      );
+      setTriageActions((prev) =>
+        prev.map((t) => (t.id === action.id ? { ...t, status: "APPLIED" } : t))
+      );
+      setAutoSyncToast(`Đã đánh dấu hết món "${action.proposedPatch.soldOutItem}".`);
+      return;
+    }
+
+    if (action.kind === "REPEAT" && action.proposedPatch?.repeatItems?.length) {
+      const loc = action.proposedPatch.repeatLocation || "Điểm giao chung";
+      const items = action.proposedPatch.repeatItems.map((it, i) => ({
+        ...it,
+        id: `rep-${Date.now()}-${i}`,
+        confidence: 1,
+      }));
+      const total = Math.round(items.reduce((s, it) => s + it.qty * it.unitPrice, 0));
+      const batchId = action.postId.startsWith("social-") ? action.postId : `social-${action.postId}`;
+      const newOrder: Order = {
+        id: `ord-repeat-${Date.now()}`,
+        sellerId: tenantScopeRef.current,
+        gateType: "CONDO",
+        orderCode: generateOrderCode("CONDO", loc, condoOrdersRef.current.length + 1),
+        customerAlias: action.author,
+        buildingOrTable: loc,
+        items,
+        totalAmount: total,
+        paidAmount: 0,
+        status: "PENDING",
+        confidenceMin: 1,
+        rawComment: `${action.author}: ${action.rawText}`,
+        batchId,
+        batchLabel: action.postTitle || "Đơn lặp lại",
+        batchKind: "POST",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      handleOrdersParsed([newOrder], { id: batchId, label: action.postTitle || "Đơn lặp lại", kind: "POST" });
+      void fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: newOrder }),
+      }).catch(() => {});
+      setTriageActions((prev) =>
+        prev.map((t) => (t.id === action.id ? { ...t, status: "APPLIED" } : t))
+      );
+      setAutoSyncToast(`Ting! Đã chốt đơn lặp lại cho ${action.author} (${newOrder.orderCode}).`);
+      return;
+    }
+
+    const target = condoOrdersRef.current.find(
+      (o) => o.id === action.targetOrderId || (action.targetOrderCode && o.orderCode === action.targetOrderCode)
+    );
+    if (!target) {
+      setTriageActions((prev) =>
+        prev.map((t) => (t.id === action.id ? { ...t, status: "DISMISSED" } : t))
+      );
+      return;
+    }
+
+    if (action.kind === "CANCEL") {
+      const updated: Order = {
+        ...target,
+        status: "BOOMED",
+        boomedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      handleOrderUpdated(updated);
+      void fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: updated }),
+      }).catch(() => {});
+      setAutoSyncToast(`Đã xác nhận hủy đơn ${target.orderCode} của ${target.customerAlias}.`);
+    } else if (action.kind === "AMEND") {
+      let nextItems = target.items.map((it) => ({ ...it }));
+      if (action.proposedPatch?.setQty && action.proposedPatch.setQty > 0 && nextItems.length > 0) {
+        nextItems[0] = {
+          ...nextItems[0],
+          qty: action.proposedPatch.setQty,
+          confidence: 1,
+          note: [nextItems[0].note, "Khách đổi SL"].filter(Boolean).join(" · "),
+        };
+      } else if (action.proposedPatch?.addQty && action.proposedPatch.addItemName) {
+        nextItems = [
+          ...nextItems,
+          {
+            id: `amend-${Date.now()}`,
+            name: action.proposedPatch.addItemName,
+            qty: action.proposedPatch.addQty,
+            unit: "phần",
+            unitPrice: action.proposedPatch.addItemPrice ?? 10000,
+            confidence: 1,
+            note: "Thêm từ reply",
+          },
+        ];
+      }
+      const nextTotal = Math.round(nextItems.reduce((s, it) => s + it.qty * it.unitPrice, 0));
+      const updated: Order = {
+        ...target,
+        items: nextItems,
+        totalAmount: nextTotal,
+        confidenceMin: Math.min(...nextItems.map((i) => i.confidence)),
+        updatedAt: new Date().toISOString(),
+      };
+      handleOrderUpdated(updated);
+      void fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: updated }),
+      }).catch(() => {});
+      setAutoSyncToast(`Đã cập nhật đơn ${target.orderCode} cho ${target.customerAlias}!`);
+    }
+
+    setTriageActions((prev) =>
+      prev.map((t) => (t.id === action.id ? { ...t, status: "APPLIED" } : t))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleDismissTriageAction = useCallback((actionId: string) => {
+    setTriageActions((prev) =>
+      prev.map((t) => (t.id === actionId ? { ...t, status: "DISMISSED" } : t))
+    );
+  }, []);
+
+  // Zero False-Negative Trap: cho phép chủ quán chuyển 1 bình luận trong ngăn Hỏi đáp thành đơn bằng 1 chạm
+  const handleForceInquiryToOrder = useCallback(async (post: SocialPost, inquiry: InquiryItem) => {
+    const batchId = socialBatchId(post);
+    const batch: OrderBatch = {
+      id: batchId,
+      label: `${shortSourceName(post)} · ${postExcerpt(post.message, 28)}`,
+      kind: "POST",
+    };
+    const { maskedText, tokenMap } = maskPIIBeforeAI(
+      `${inquiry.author}: Đặt 1 phần (${inquiry.rawText})`
+    );
+    const res = await fetch("/api/parse-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        gateType: "CONDO",
+        mode: apiModeRef.current,
+        merchantProfile: "AUTO",
+        maskedText,
+        postContent: post.message,
+        confirmedMenu: post.detectedMenu,
+        shopAliases: shopAliasesRef.current,
+        batch,
+        postId: batchId,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok && Array.isArray(data.orders) && data.orders.length > 0) {
+      handleOrdersParsed(restoreOriginalComments(data.orders, tokenMap), batch);
+      setInquiries((prev) => prev.filter((iq) => iq.id !== inquiry.id));
+      setAutoSyncToast(`Đã chuyển bình luận của ${inquiry.author} thành đơn mới!`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Thêm / dán bình luận mới trực tiếp trên thẻ bài (Fanpage / Trang cá nhân / Nhóm) -> tự động bóc đơn nếu Auto đang bật
   const handleAddLivePostComments = useCallback(
@@ -1391,6 +1717,36 @@ export default function TinTingAppPage() {
     fetch("/api/auth/facebook/logout", { method: "POST" }).catch(() => {});
   }, [updateSession]);
 
+  // Nhận dữ liệu chia sẻ 1 chạm từ Mobile PWA Share Target (/import -> /?shared=1)
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const raw = window.sessionStorage.getItem("tinting_pending_share_v1");
+      if (!raw) return;
+      window.sessionStorage.removeItem("tinting_pending_share_v1");
+      const parsed = JSON.parse(raw) as { url?: string; text?: string; title?: string };
+      const sharedUrl =
+        parsed.url ||
+        (parsed.text?.match(/https?:\/\/(?:www\.|m\.)?(?:facebook\.com|fb\.watch|fb\.com)\S+/i)?.[0] ?? "");
+      const sharedText = parsed.text || parsed.title || "";
+      const detectedType: PostSourceType = /\/groups\//i.test(sharedUrl)
+        ? "GROUP"
+        : /\/profile\.php|story_fbid=/i.test(sharedUrl)
+          ? "PROFILE"
+          : "PAGE";
+      setActiveTab("COMMUNITY");
+      setImportModal({
+        open: true,
+        sourceType: detectedType,
+        initialUrl: sharedUrl || undefined,
+        initialText: sharedText && sharedText !== sharedUrl ? sharedText : undefined,
+      });
+      if (window.location.search.includes("shared=1")) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    } catch {}
+  }, [hydrated]);
+
   // Tự động ẩn toast thông báo đồng bộ real-time sau 6 giây
   useEffect(() => {
     if (!autoSyncToast) return;
@@ -1539,7 +1895,18 @@ export default function TinTingAppPage() {
             mode: apiModeRef.current,
             merchantProfile: "AUTO",
             maskedText,
+            commentsMeta: fresh.map((c) => ({
+              id: c.id,
+              author: c.author,
+              text: maskPIIBeforeAI(c.text).maskedText,
+              createdAt: c.createdAt,
+              parentCommentId: c.parentCommentId,
+              isPostAuthor: c.isPostAuthor,
+              editHash: c.editHash,
+            })),
             postContent: postContent || undefined,
+            shopAliases: shopAliasesRef.current,
+            existingOrders: condoOrdersRef.current.slice(0, 80),
             batch,
             postId: batchId,
           }),
@@ -1547,6 +1914,22 @@ export default function TinTingAppPage() {
         const data = await res.json();
         if (!res.ok || !data.ok || !Array.isArray(data.orders)) {
           throw new Error(data.error || "AI chưa phân tích được đơn từ bài Group.");
+        }
+        if (Array.isArray(data.triageActions) && data.triageActions.length > 0) {
+          const incomingTriage = data.triageActions as TriageAction[];
+          setTriageActions((prev) => {
+            const byId = new Map(prev.map((t) => [t.id, t]));
+            for (const t of incomingTriage) if (!byId.has(t.id)) byId.set(t.id, t);
+            return Array.from(byId.values()).slice(-30);
+          });
+        }
+        if (Array.isArray(data.inquiries) && data.inquiries.length > 0) {
+          const incomingInq = data.inquiries as InquiryItem[];
+          setInquiries((prev) => {
+            const byId = new Map(prev.map((iq) => [iq.id, iq]));
+            for (const iq of incomingInq) byId.set(iq.id, iq);
+            return Array.from(byId.values()).slice(-50);
+          });
         }
 
         const orders: Order[] = restoreOriginalComments(data.orders as Order[], tokenMap);
@@ -1708,8 +2091,10 @@ export default function TinTingAppPage() {
         open={importModal.open}
         defaultSourceType={importModal.sourceType}
         defaultShopName={session?.momoUser.shopName || ""}
+        initialUrl={importModal.initialUrl}
+        initialText={importModal.initialText}
         extensionVersion={extensionVersion}
-        onClose={() => setImportModal((prev) => ({ ...prev, open: false }))}
+        onClose={() => setImportModal((prev) => ({ ...prev, open: false, initialUrl: undefined, initialText: undefined }))}
         onOpenGroupGuide={() => setGroupGuideOpen(true)}
         onSubmitPost={handleManualPostImported}
       />
@@ -2098,6 +2483,11 @@ export default function TinTingAppPage() {
             onSyncLivePost={handleSyncLivePost}
             onAddLivePostComments={handleAddLivePostComments}
             onTogglePostAutoSync={handleTogglePostAutoSync}
+            triageActions={triageActions}
+            onApplyTriageAction={handleApplyTriageAction}
+            onDismissTriageAction={handleDismissTriageAction}
+            inquiries={inquiries}
+            onForceInquiryToOrder={handleForceInquiryToOrder}
             onOpenLivePostOrders={(post) => {
               setActiveBatchId(socialBatchId(post));
               setActiveTab("CONDO");

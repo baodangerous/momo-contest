@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "data:generate": "node scripts/generate-dataset.mjs --count=300",
-    "data:benchmark": "node scripts/benchmark-khop.mjs"
+    "data:benchmark": "node scripts/benchmark-khop.mjs",
+    "test:nlp": "node scripts/eval-comment-intelligence.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

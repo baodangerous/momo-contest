@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tin Ting — Đồng bộ Facebook (Cá nhân · Fanpage · Group) Real-Time",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Tự động đọc bài đăng & bình luận từ Group Facebook, Fanpage hoặc trang cá nhân theo thời gian thực, che SĐT/phòng và đẩy thẳng về Tin Ting AI.",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
   "host_permissions": [

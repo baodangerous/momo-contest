@@ -42,6 +42,20 @@ export interface SocialComment {
   author: string;
   text: string;
   createdAt: string;
+  /** ID bình luận cha nếu đây là reply trong cùng thread */
+  parentCommentId?: string;
+  /** true nếu bình luận do chính chủ bài đăng viết (xác nhận / báo hết món) */
+  isPostAuthor?: boolean;
+  /** Hash nội dung đã chuẩn hóa để phát hiện bình luận bị sửa */
+  editHash?: string;
+}
+
+export interface PostMenuChip {
+  name: string;
+  unitPrice: number;
+  defaultUnit?: string;
+  aliases?: string[];
+  soldOut?: boolean;
 }
 
 export interface SocialPost {
@@ -56,10 +70,14 @@ export interface SocialPost {
   createdAt: string; // ISO
   permalink?: string;
   imageUrl?: string;
+  /** Danh sách ảnh chụp màn hình / ảnh menu đính kèm (Multi-Screenshot Stitcher) */
+  menuImages?: string[];
+  /** Thực đơn đã nhận diện / chủ quán xác nhận giá (3-Second Menu Verification) */
+  detectedMenu?: PostMenuChip[];
   commentCount: number;
   reactionCount: number;
-  /** Nguồn nhập bài: Graph API thật, Chrome Extension v2, hoặc nhập trực tiếp */
-  importedVia?: "GRAPH_API" | "EXTENSION" | "MANUAL";
+  /** Nguồn nhập bài: Graph API thật, Chrome Extension v2, hoặc nhập trực tiếp / soạn nhanh */
+  importedVia?: "GRAPH_API" | "EXTENSION" | "MANUAL" | "COMPOSER";
   /** Tự động bóc đơn ngay khi có bình luận mới cho riêng bài này (mặc định true) */
   autoSync?: boolean;
   /** Danh sách bình luận đã kéo về hoặc nhập kèm theo bài */

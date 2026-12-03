@@ -27,9 +27,10 @@ import {
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDeliveryTime, formatVND } from "@/lib/core-engine";
+import { extractEvidenceSpans } from "@/lib/comment-intelligence";
 import { maskForDisplay, maskPIIBeforeAI } from "@/lib/privacy";
 import { getFoodImageForOrder } from "@/features/delivery-map/map-locations";
-import type { CustomerFlag, DeliveryTime, Order, OrderItem } from "@/types/khop";
+import type { CustomerFlag, DeliveryTime, EvidenceSpan, Order, OrderItem } from "@/types/khop";
 
 interface OrderCardProps {
   order: Order;
@@ -705,6 +706,51 @@ function displayComment(text: string, revealed: boolean): string {
   return out;
 }
 
+function renderHighlightedComment(text: string, spans: EvidenceSpan[]): React.ReactNode {
+  if (!text || spans.length === 0) return text;
+  type Range = { start: number; end: number; kind: EvidenceSpan["kind"] };
+  const lower = text.toLowerCase();
+  const ranges: Range[] = [];
+
+  for (const sp of spans) {
+    const target = sp.text.trim().toLowerCase();
+    if (target.length < 2) continue;
+    const idx = lower.indexOf(target);
+    if (idx === -1) continue;
+    const end = idx + sp.text.trim().length;
+    const overlaps = ranges.some((r) => idx < r.end && end > r.start);
+    if (!overlaps) ranges.push({ start: idx, end, kind: sp.kind });
+  }
+
+  if (ranges.length === 0) return text;
+  ranges.sort((a, b) => a.start - b.start);
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  for (let i = 0; i < ranges.length; i++) {
+    const r = ranges[i];
+    if (r.start > cursor) {
+      nodes.push(<React.Fragment key={`t-${i}`}>{text.slice(cursor, r.start)}</React.Fragment>);
+    }
+    const cls =
+      r.kind === "DISH"
+        ? "rounded bg-pink-100/90 px-1 font-bold text-[#A50064]"
+        : r.kind === "LOCATION"
+          ? "rounded bg-sky-100 px-1 font-bold text-sky-900"
+          : "rounded bg-amber-100 px-1 font-semibold text-amber-900";
+    nodes.push(
+      <mark key={`m-${i}`} className={cls}>
+        {text.slice(r.start, r.end)}
+      </mark>
+    );
+    cursor = r.end;
+  }
+  if (cursor < text.length) {
+    nodes.push(<React.Fragment key="t-end">{text.slice(cursor)}</React.Fragment>);
+  }
+  return nodes;
+}
+
 function SourceCommentEvidence({
   order,
   revealed,
@@ -718,16 +764,36 @@ function SourceCommentEvidence({
   if (!order.sourceImage && !order.rawComment) return null;
 
   // Ảnh đã được cắt đúng vùng comment (AI trả về sourceBox) thì hiện ảnh;
-  // nếu chưa cắt được, hiện comment dạng chữ và cho mở ảnh chụp gốc.
+  // nếu chưa cắt được, hiện comment dạng chữ kèm Explainable AI Highlighting.
   const showCroppedImage =
     Boolean(order.sourceImage) && (Boolean(order.sourceBox) || !order.rawComment);
+  const cleanText = displayComment(
+    stripAliasPrefix(order.rawComment ?? "", order.customerAlias),
+    revealed
+  );
+  const spans =
+    order.evidenceSpans && order.evidenceSpans.length > 0
+      ? order.evidenceSpans
+      : extractEvidenceSpans(order);
+  const confPct = Math.round((order.confidenceMin ?? 0.9) * 100);
+  const confTier =
+    order.confidenceMin >= 0.85 ? "GREEN" : order.confidenceMin >= 0.55 ? "YELLOW" : "GRAY";
 
   return (
     <div className="mt-2.5">
-      <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wide text-[#6B7280]">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wide text-[#6B7280]">
         <span className="inline-flex items-center gap-1">
           <MessageCircle className="h-3 w-3" />
           Comment gốc để đối chiếu
+          <span
+            className={`ml-1 rounded-full px-1.5 py-0.2 normal-case tracking-normal text-[9.5px] font-extrabold ${
+              confTier === "GREEN"
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-100 text-amber-900"
+            }`}
+          >
+            AI {confPct}%
+          </span>
         </span>
         {order.sourceImage && !showCroppedImage && (
           <button
@@ -765,20 +831,22 @@ function SourceCommentEvidence({
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#A50064]/15 text-[11px] font-bold text-[#A50064]">
             {order.customerAlias.trim().charAt(0).toUpperCase()}
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-bold text-[#1A0512]">
               {order.customerAlias}
             </span>
             <span
               className={`block text-xs leading-snug text-[#1A0512] break-words ${
-                expanded ? "" : "line-clamp-2"
+                expanded ? "" : "line-clamp-3"
               }`}
             >
-              {displayComment(
-                stripAliasPrefix(order.rawComment ?? "", order.customerAlias),
-                revealed
-              )}
+              {renderHighlightedComment(cleanText, spans)}
             </span>
+            {order.ambiguityReasons && order.ambiguityReasons.length > 0 && (
+              <span className="mt-1 block text-[10.5px] font-semibold text-amber-800">
+                Lưu ý: {order.ambiguityReasons[0]}
+              </span>
+            )}
           </span>
         </button>
       )}

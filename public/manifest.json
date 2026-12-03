@@ -1,0 +1,27 @@
+{
+  "name": "Tin Ting — Gom đơn & Khớp tiền tự động",
+  "short_name": "Tin Ting",
+  "description": "Comment thành đơn · Tiền về tự khớp cho bếp nhà & cộng đồng chung cư, KTX.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF5FA",
+  "theme_color": "#A50064",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/import",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

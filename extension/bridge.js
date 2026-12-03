@@ -6,7 +6,7 @@
  *   và ghim ngay lên Bản đồ 3D + Bếp + Báo cáo.
  */
 (function () {
-  const EXT_VERSION = "2.1.0";
+  const EXT_VERSION = "2.2.0";
 
   function announceReady() {
     document.documentElement.dataset.tintingExtension = EXT_VERSION;

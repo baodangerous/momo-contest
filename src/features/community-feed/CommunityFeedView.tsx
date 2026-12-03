@@ -2,12 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   Facebook,
   FileText,
   Heart,
+  HelpCircle,
   Loader2,
   MessageCircle,
   PlusCircle,
@@ -17,9 +21,11 @@ import {
   Sparkles,
   User,
   Users,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { PostSourceType, SocialComment, SocialPost } from "@/features/connect/types";
+import type { InquiryItem, TriageAction } from "@/types/khop";
 import { looksLikeSellingPost, relativeTime } from "@/features/connect/utils";
 import { parseCommentLines } from "@/features/connect/ImportPostModal";
 import { CreatePostForm } from "./CreatePostForm";
@@ -54,6 +60,13 @@ interface CommunityFeedViewProps {
   onAddLivePostComments?: (post: SocialPost, comments: SocialComment[]) => Promise<void>;
   onTogglePostAutoSync?: (postId: string) => void;
   onOpenLivePostOrders?: (post: SocialPost) => void;
+  /** Thẻ 🟡 Cần chủ quán gật đầu 1 chạm (đổi món, hủy đơn, đặt như cũ, báo CK, hết món) */
+  triageActions?: TriageAction[];
+  onApplyTriageAction?: (action: TriageAction) => Promise<void> | void;
+  onDismissTriageAction?: (actionId: string) => void;
+  /** Ngăn ⚪ Hỏi đáp khách cần trả lời (không tạo đơn rác, có gợi ý trả lời + nút vẫn lên đơn) */
+  inquiries?: InquiryItem[];
+  onForceInquiryToOrder?: (post: SocialPost, inquiry: InquiryItem) => Promise<void> | void;
 }
 
 const SOURCE_META: Record<
@@ -104,6 +117,11 @@ export function CommunityFeedView({
   onAddLivePostComments,
   onTogglePostAutoSync,
   onOpenLivePostOrders,
+  triageActions = [],
+  onApplyTriageAction,
+  onDismissTriageAction,
+  inquiries = [],
+  onForceInquiryToOrder,
 }: CommunityFeedViewProps) {
   const [posts, setPosts] = useState<FoodPost[]>(INITIAL_COMMUNITY_POSTS);
   const [showComposer, setShowComposer] = useState(false);
@@ -278,6 +296,101 @@ export function CommunityFeedView({
           </div>
         </div>
 
+        {/* Thanh 🟡 Cần chị gật đầu 1 chạm (Sửa đơn · Hủy đơn · Đặt "như cũ" · Hết món) */}
+        {triageActions.filter((t) => t.status === "PENDING").length > 0 && (
+          <div className="space-y-2 rounded-3xl border border-amber-300 bg-amber-50/90 p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <span>
+                  Cần xác nhận 1 chạm ({triageActions.filter((t) => t.status === "PENDING").length})
+                </span>
+              </div>
+              <span className="text-[11px] font-semibold text-amber-800">
+                AI tự giữ lại để tránh sửa/hủy nhầm đơn đã nấu
+              </span>
+            </div>
+            <div className="space-y-2">
+              {triageActions
+                .filter((t) => t.status === "PENDING")
+                .map((action) => (
+                  <div
+                    key={action.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-white px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                            action.kind === "CANCEL"
+                              ? "bg-red-100 text-red-700"
+                              : action.kind === "AMEND"
+                                ? "bg-amber-100 text-amber-900"
+                                : action.kind === "REPEAT"
+                                  ? "bg-purple-100 text-purple-800"
+                                  : action.kind === "SOLD_OUT"
+                                    ? "bg-slate-200 text-slate-800"
+                                    : "bg-sky-100 text-sky-800"
+                          }`}
+                        >
+                          {action.kind === "CANCEL"
+                            ? "Xin hủy đơn"
+                            : action.kind === "AMEND"
+                              ? "Đổi / thêm món"
+                              : action.kind === "REPEAT"
+                                ? "Đặt như cũ"
+                                : action.kind === "SOLD_OUT"
+                                  ? "Báo hết món"
+                                  : "Báo đã CK"}
+                        </span>
+                        <span className="font-extrabold text-[#1F0A16]">{action.author}</span>
+                        {action.targetOrderCode && (
+                          <span className="font-mono font-bold text-[#A50064]">
+                            {action.targetOrderCode}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 font-semibold text-[#1F0A16]">
+                        {action.suggestedSummary}
+                      </div>
+                      <div className="mt-0.5 truncate text-[11px] text-[#6B7280]">
+                        Bình luận gốc: “{action.rawText}”
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {onApplyTriageAction && action.kind !== "PAYMENT_CLAIM" && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          icon={<Check className="h-3.5 w-3.5" />}
+                          onClick={() => void onApplyTriageAction(action)}
+                        >
+                          {action.kind === "CANCEL"
+                            ? "Xác nhận hủy"
+                            : action.kind === "AMEND"
+                              ? "Cập nhật đơn"
+                              : action.kind === "REPEAT"
+                                ? "Chốt đơn cũ"
+                                : "Đánh dấu hết"}
+                        </Button>
+                      )}
+                      {onDismissTriageAction && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          icon={<X className="h-3.5 w-3.5" />}
+                          onClick={() => onDismissTriageAction(action.id)}
+                        >
+                          {action.kind === "PAYMENT_CLAIM" ? "Đã hiểu" : "Giữ nguyên"}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
         {/* Bộ lọc 3 chế độ bài đăng: Tất cả · Fanpage · Trang cá nhân · Nhóm Facebook */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -391,6 +504,10 @@ export function CommunityFeedView({
                 onAddComments={onAddLivePostComments}
                 onTogglePostAutoSync={onTogglePostAutoSync}
                 onOpenOrders={onOpenLivePostOrders}
+                postInquiries={inquiries.filter(
+                  (iq) => iq.postId === post.id || iq.postId === `social-${post.id}`
+                )}
+                onForceInquiryToOrder={onForceInquiryToOrder}
               />
             ))}
           </div>
@@ -551,6 +668,8 @@ function LiveSocialPostCard({
   onAddComments,
   onTogglePostAutoSync,
   onOpenOrders,
+  postInquiries = [],
+  onForceInquiryToOrder,
 }: {
   post: SocialPost;
   ordersFromPost: number;
@@ -562,10 +681,14 @@ function LiveSocialPostCard({
   onAddComments?: (post: SocialPost, comments: SocialComment[]) => Promise<void>;
   onTogglePostAutoSync?: (postId: string) => void;
   onOpenOrders?: (post: SocialPost) => void;
+  postInquiries?: InquiryItem[];
+  onForceInquiryToOrder?: (post: SocialPost, inquiry: InquiryItem) => Promise<void> | void;
 }) {
   const [commentAuthor, setCommentAuthor] = useState("");
   const [commentText, setCommentText] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
+  const [showInquiries, setShowInquiries] = useState(false);
+  const [copiedReplyId, setCopiedReplyId] = useState<string | null>(null);
 
   const meta = SOURCE_META[post.sourceType] ?? SOURCE_META.PAGE;
   const isSelling = looksLikeSellingPost(post);
@@ -681,6 +804,96 @@ function LiveSocialPostCard({
             {post.message}
           </p>
         </div>
+
+        {/* Thực đơn chuẩn đã nhận diện (hỗ trợ đánh dấu Hết món) */}
+        {post.detectedMenu && post.detectedMenu.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {post.detectedMenu.slice(0, 6).map((item) => (
+              <span
+                key={item.name}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                  item.soldOut
+                    ? "border-slate-200 bg-slate-100 text-slate-400 line-through"
+                    : "border-[#F1E4EB] bg-[#FDF2F8]/60 text-[#1F0A16]"
+                }`}
+              >
+                <span>{item.name}</span>
+                {item.unitPrice > 0 && (
+                  <span className={item.soldOut ? "text-slate-400" : "text-[#A50064]"}>
+                    {Math.round(item.unitPrice / 1000)}k
+                  </span>
+                )}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Ngăn ⚪ Hỏi đáp khách cần trả lời (Zero False-Negative Trap) */}
+        {postInquiries.length > 0 && (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setShowInquiries((v) => !v)}
+              className="flex w-full items-center justify-between text-left text-[11px] font-bold text-[#4B5563] cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <HelpCircle className="h-3.5 w-3.5 text-slate-500" />
+                Hỏi đáp khách chưa đặt món ({postInquiries.length}) · Đã lọc sạch khỏi bảng đơn
+              </span>
+              <span className="text-[#A50064]">{showInquiries ? "Thu gọn" : "Xem & trả lời"}</span>
+            </button>
+            {showInquiries && (
+              <div className="mt-2 space-y-2">
+                {postInquiries.map((iq) => (
+                  <div
+                    key={iq.id}
+                    className="rounded-xl border border-slate-200 bg-white p-2.5 text-xs space-y-1.5"
+                  >
+                    <div>
+                      <span className="font-bold text-[#1F0A16]">{iq.author}: </span>
+                      <span className="text-[#4B5563]">{iq.rawText}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FBF7F9] px-2.5 py-1.5 text-[11px] text-[#5B4352]">
+                      <span className="min-w-0 flex-1">
+                        <b className="text-[#A50064]">Gợi ý trả lời:</b> {iq.suggestedReply}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(iq.suggestedReply).catch(() => {});
+                            setCopiedReplyId(iq.id);
+                            window.setTimeout(() => setCopiedReplyId(null), 1800);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#EADBE3] bg-white px-2 py-1 text-[10.5px] font-bold text-[#1F0A16] hover:border-[#A50064] cursor-pointer"
+                        >
+                          {copiedReplyId === iq.id ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" /> Đã copy
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" /> Copy trả lời
+                            </>
+                          )}
+                        </button>
+                        {onForceInquiryToOrder && (
+                          <button
+                            type="button"
+                            onClick={() => void onForceInquiryToOrder(post, iq)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#FDF2F8] px-2 py-1 text-[10.5px] font-bold text-[#A50064] hover:bg-pink-100 cursor-pointer"
+                          >
+                            + Vẫn lên đơn
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Danh sách bình luận gần nhất đã đồng bộ / nhập trên bài này */}
         {comments.length > 0 && (

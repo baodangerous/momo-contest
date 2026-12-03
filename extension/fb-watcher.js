@@ -26,7 +26,8 @@
   let autoExpandPost = true;
   let targetEndpoint = "https://momo-tin-ting.vercel.app";
   let lastPostKey = "";
-  let sentCommentIds = new Set();
+  /** Map commentId -> editHash để phát hiện cả bình luận mới lẫn bình luận bị khách chỉnh sửa */
+  let sentCommentHashes = new Map();
   let totalOrdersCreated = 0;
   let lastSyncText = "";
 
@@ -269,7 +270,11 @@
     const seenIds = new Set();
 
     for (const node of commentNodes) {
-      if (skipAuthor && isPostAuthorComment(node)) continue;
+      const authorFlag = isPostAuthorComment(node);
+      // Nếu là chủ quán bình luận: vẫn cho đi qua nếu báo "hết món" (INVENTORY_SIGNAL), còn lại bỏ qua nếu bật skipAuthor
+      const previewTxt = node.innerText || "";
+      const looksSoldOutNotice = authorFlag && /\b(hết\s+|cháy\s+hàng|ngưng\s+nhận)/i.test(previewTxt);
+      if (skipAuthor && authorFlag && !looksSoldOutNotice) continue;
 
       // Tìm tên tác giả bình luận
       let author = "";
@@ -324,11 +329,18 @@
       if (seenIds.has(id)) continue;
       seenIds.add(id);
 
+      const ariaLabel = node.getAttribute("aria-label") || "";
+      const isReply = /(?:phản hồi|reply)/i.test(ariaLabel) || Boolean(node.closest("ul ul"));
+      const editHash = hashStr(body.toLowerCase().replace(/\s+/g, " "));
+
       comments.push({
         id,
         author: author || "Khách Group",
         text: body,
         createdAt: new Date().toISOString(),
+        parentCommentId: isReply ? "thread-reply" : undefined,
+        isPostAuthor: authorFlag || undefined,
+        editHash,
       });
     }
 
@@ -471,16 +483,19 @@
         useSelection: Boolean(options.useSelection),
       });
 
-      // Nếu chuyển sang bài viết khác, reset bộ đếm comment đã gửi
+      // Nếu chuyển sang bài viết khác, reset bộ nhớ hash comment đã gửi
       if (snap.postId !== lastPostKey) {
         lastPostKey = snap.postId;
-        sentCommentIds = new Set();
+        sentCommentHashes = new Map();
         totalOrdersCreated = 0;
       }
 
       const deltaComments = options.forceAll
         ? snap.comments
-        : snap.comments.filter((c) => !sentCommentIds.has(c.id));
+        : snap.comments.filter((c) => {
+            const prevHash = sentCommentHashes.get(c.id);
+            return !prevHash || (c.editHash && prevHash !== c.editHash);
+          });
 
       // Khi người dùng bấm Quét thủ công trên bài mới đăng (0 comment) nhưng có nội dung bài -> vẫn import bài sang Tin Ting để theo dõi!
       const allowEmptyPostImport = Boolean(options.allowEmptyPost && snap.postContent.length >= 8);
@@ -518,7 +533,9 @@
       });
 
       if (response?.ok) {
-        for (const c of deltaComments) sentCommentIds.add(c.id);
+        for (const c of deltaComments) {
+          sentCommentHashes.set(c.id, c.editHash || hashStr(String(c.text || "").toLowerCase()));
+        }
         const created = Number(response.createdOrders || 0);
         totalOrdersCreated += created;
         const timeStr = new Date().toLocaleTimeString("vi-VN", {

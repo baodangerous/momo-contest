@@ -33,20 +33,34 @@ import {
 } from "@/lib/groq";
 import { maskPIIBeforeAI } from "@/lib/privacy";
 import {
+  buildTriageAndInquiries,
+  calibrateOrderConfidence,
+  classifyCommentIntent,
+  computeFuzzySimilarity,
+  dedupeCanonicalComments,
+  normalizeVietnameseSocialText,
+  sanitizeRoomNumberAsQty,
+  type CanonicalCommentInput,
+} from "@/lib/comment-intelligence";
+import {
   assignUniqueOrderCodes,
   filterDuplicateOrdersByHash,
+  listOrders,
   upsertOrders,
 } from "@/lib/server-store";
 import { getSellerScope } from "@/lib/tenant";
 import type {
   DeliveryTime,
   GateType,
+  InquiryItem,
   MerchantProfileId,
   Order,
   OrderBatch,
   OrderBatchKind,
   OrderItem,
+  ShopAliasEntry,
   SourceBox,
+  TriageAction,
 } from "@/types/khop";
 
 // AI đọc bài đăng + bóc nhiều batch bình luận / ảnh / âm thanh có thể cần tới 60s
@@ -169,18 +183,22 @@ function extractFreeformDishName(restPart: string): string {
 
 function postContextToMenuItems(ctx?: PostContext): MerchantMenuItem[] {
   if (!ctx) return [];
+  const exactMenuNames = new Set(ctx.menu.map((m) => m.name.toLowerCase().trim()));
   return ctx.menu.map((m) => {
     const lowerName = m.name.toLowerCase().trim();
     const words = lowerName.split(/\s+/).filter(Boolean);
     const shortPrefixes: string[] = [];
     if (words.length >= 3) shortPrefixes.push(words.slice(0, 3).join(" "));
     if (words.length >= 2) shortPrefixes.push(words.slice(0, 2).join(" "));
+    // Tránh gán tiền tố rút gọn nếu nó trùng đúng tên của 1 món khác (VD: "Sườn bì chả" KHÔNG được cướp từ khóa "sườn bì" của món "Sườn bì"!)
+    const safePrefixes = shortPrefixes.filter(
+      (p) => p === lowerName || !exactMenuNames.has(p)
+    );
+    const safeAliases = m.aliases
+      .map((a) => a.toLowerCase().trim())
+      .filter((a) => a === lowerName || !exactMenuNames.has(a));
     const keywords = Array.from(
-      new Set([
-        lowerName,
-        ...m.aliases.map((a) => a.toLowerCase()),
-        ...shortPrefixes,
-      ])
+      new Set([lowerName, ...safeAliases, ...safePrefixes])
     )
       .filter((k) => k.length >= 4)
       .sort((a, b) => b.length - a.length);
@@ -508,25 +526,45 @@ function mapAiOrders(
 }
 
 /**
- * Stage 1: AI đọc và hiểu sâu ngữ cảnh + thực đơn + quy tắc bán hàng của bài đăng (có LRU cache theo nội dung bài).
+ * Stage 1: AI đọc và hiểu sâu ngữ cảnh + thực đơn + quy tắc bán hàng của bài đăng (hỗ trợ Multimodal Text + Ảnh Menu, có LRU cache).
  */
 async function resolvePostContext(
   postContent: string,
   groqKey: string | null,
-  geminiKey?: string
+  geminiKey?: string,
+  menuImages?: Array<{ base64: string; mimeType: string }>,
+  confirmedMenu?: Array<{ name: string; unitPrice: number; defaultUnit?: string; aliases?: string[] }>
 ): Promise<PostContext> {
-  const ctxKey = createHash("sha256").update(postContent).digest("hex");
+  if (Array.isArray(confirmedMenu) && confirmedMenu.length > 0) {
+    const base = buildFallbackPostContext(postContent || "Bài đăng bán hàng");
+    return {
+      ...base,
+      menu: confirmedMenu.map((m) => ({
+        name: tidyDishName(m.name),
+        aliases: Array.isArray(m.aliases) ? m.aliases : [],
+        unitPrice: Math.max(0, Math.round(Number(m.unitPrice) || 0)),
+        defaultUnit: m.defaultUnit || "phần",
+      })),
+    };
+  }
+
+  const imageSig = (menuImages ?? [])
+    .slice(0, 3)
+    .map((img) => `${img.base64.length}:${img.base64.slice(0, 128)}`)
+    .join("|");
+  const ctxKey = createHash("sha256").update(`${postContent}|${imageSig}`).digest("hex");
   const cachedCtx = POST_CONTEXT_CACHE.get(ctxKey);
   if (cachedCtx) return cachedCtx;
 
-  // Fast-path: nếu bài đăng ngắn gọn, đã trích được >= 2 món có giá rõ ràng và không có quy tắc đồng giá/combo phức tạp
-  // → dùng ngay bảng thực đơn rút trích cục bộ (0ms) để cắt giảm 1 lượt gọi LLM, Stage 2 vẫn đọc toàn bộ postContent gốc.
+  const hasMenuImages = Array.isArray(menuImages) && menuImages.length > 0;
+
+  // Fast-path: nếu không có ảnh menu & bài đăng ngắn gọn đã trích được >= 2 món có giá rõ ràng
   const quickCtx = buildFallbackPostContext(postContent);
   const pricedCount = quickCtx.menu.filter((m) => m.unitPrice > 0).length;
   const hasComplexPricing = /đồng\s*giá|dong\s*gia|tùy\s*topping|tuỳ\s*topping|mix\s*\d|combo|giảm\s*\d|tặng/i.test(
     postContent
   );
-  if (pricedCount >= 2 && !hasComplexPricing && postContent.length <= 1200) {
+  if (!hasMenuImages && pricedCount >= 2 && !hasComplexPricing && postContent.length <= 1200) {
     if (POST_CONTEXT_CACHE.size >= CACHE_SIZE) {
       const oldest = POST_CONTEXT_CACHE.keys().next().value;
       if (oldest) POST_CONTEXT_CACHE.delete(oldest);
@@ -535,12 +573,24 @@ async function resolvePostContext(
     return quickCtx;
   }
 
-  const prompt = buildPostContextPrompt(postContent);
+  const prompt = buildPostContextPrompt(
+    hasMenuImages
+      ? `${postContent}\n\n[KÈM ẢNH THỰC ĐƠN: hãy đọc cả tên món và đơn giá ghi trên ảnh thực đơn đính kèm!]`
+      : postContent
+  );
   let extracted: PostContext | null = null;
 
   if (geminiKey && !geminiKey.includes("your_gemini")) {
     try {
-      const { data: raw } = await geminiGenerateJSON(geminiKey, [prompt]);
+      const parts: Array<string | { inlineData: { data: string; mimeType: string } }> = [prompt];
+      if (hasMenuImages) {
+        for (const img of menuImages.slice(0, 2)) {
+          if (img.base64 && img.mimeType) {
+            parts.push({ inlineData: { data: img.base64, mimeType: img.mimeType } });
+          }
+        }
+      }
+      const { data: raw } = await geminiGenerateJSON(geminiKey, parts);
       extracted = normalizePostContext(raw, postContent);
     } catch (err) {
       console.warn("Stage 1 Gemini post-context failed:", err);
@@ -565,6 +615,19 @@ async function resolvePostContext(
   return finalCtx;
 }
 
+function parseLineToCanonical(line: string, index: number): CanonicalCommentInput {
+  const trimmed = line.trim();
+  const colonIdx = trimmed.indexOf(":");
+  if (colonIdx > 1 && colonIdx <= 40) {
+    const maybeAuthor = trimmed.slice(0, colonIdx).trim();
+    const rest = trimmed.slice(colonIdx + 1).trim();
+    if (rest.length >= 1 && !/^(https?|sdt|sđt|địa chỉ|ship|giao|lưu ý)$/i.test(maybeAuthor)) {
+      return { author: maybeAuthor, text: rest };
+    }
+  }
+  return { author: `Khách ${index + 1}`, text: trimmed };
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -578,15 +641,45 @@ export async function POST(request: NextRequest) {
         : undefined;
     const imageBase64: string | undefined = body.imageBase64;
     const imageMimeType: string | undefined = body.imageMimeType;
+    const extraImages: Array<{ base64: string; mimeType: string }> = Array.isArray(body.images)
+      ? (body.images as Array<{ base64?: string; mimeType?: string }>)
+          .filter((img): img is { base64: string; mimeType: string } =>
+            Boolean(img?.base64 && img?.mimeType)
+          )
+          .slice(0, 4)
+      : [];
+    const allImages: Array<{ base64: string; mimeType: string }> = [
+      ...(imageBase64 && imageMimeType ? [{ base64: imageBase64, mimeType: imageMimeType }] : []),
+      ...extraImages,
+    ].slice(0, 4);
+    const menuImages: Array<{ base64: string; mimeType: string }> = Array.isArray(body.menuImages)
+      ? (body.menuImages as Array<{ base64?: string; mimeType?: string }>)
+          .filter((img): img is { base64: string; mimeType: string } =>
+            Boolean(img?.base64 && img?.mimeType)
+          )
+          .slice(0, 2)
+      : [];
+    const confirmedMenu = Array.isArray(body.confirmedMenu) ? body.confirmedMenu : undefined;
+    const shopAliases: ShopAliasEntry[] = Array.isArray(body.shopAliases)
+      ? (body.shopAliases as ShopAliasEntry[]).slice(0, 100)
+      : [];
+    const clientExistingOrders: Order[] = Array.isArray(body.existingOrders)
+      ? (body.existingOrders as Order[]).slice(0, 150)
+      : [];
+    const commentsMeta: CanonicalCommentInput[] = Array.isArray(body.commentsMeta)
+      ? (body.commentsMeta as CanonicalCommentInput[]).filter((c) => c?.text?.trim())
+      : [];
     const audioBase64: string | undefined = body.audioBase64;
     const audioMimeType: string | undefined = body.audioMimeType;
 
-    if (!rawMaskedText && !imageBase64 && !audioBase64) {
+    if (!rawMaskedText && allImages.length === 0 && !audioBase64 && commentsMeta.length === 0) {
       return NextResponse.json(
         { error: "Vui lòng nhập nội dung comment, âm thanh, file hoặc tải ảnh." },
         { status: 400 }
       );
     }
+
+    const primaryImage = allImages[0];
 
     const groqKey = getGroqApiKey();
     const geminiKey = getGeminiApiKey();
@@ -611,17 +704,92 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Stage 0: Tiền xử lý đầu vào Facebook (tự tách bài đăng vs bình luận nếu copy chung,
+    // Stage 0: Tiền xử lý đầu vào Facebook/Zalo (tự tách bài đăng vs bình luận nếu copy chung,
     // gom bình luận nhiều dòng thành 1 dòng/khách và bỏ nút "Trả lời / Chia sẻ / Thích")
     const preprocessed = preprocessRawOrderInput(textInput, explicitPostContent);
     const effectivePostContent = preprocessed.postContent;
-    const normalizedComments = preprocessed.comments;
+    const rawCanonicalComments: CanonicalCommentInput[] =
+      commentsMeta.length > 0
+        ? commentsMeta
+        : preprocessed.comments.map((line, i) => parseLineToCanonical(line, i));
+
+    // Lấy danh sách đơn hiện có của quán để nhận diện ngữ cảnh hội thoại (Sửa/Hủy/Đặt như cũ)
+    const serverExisting = await listOrders(gateType, sellerId).catch(() => [] as Order[]);
+    const combinedExistingMap = new Map<string, Order>();
+    for (const o of [...serverExisting, ...clientExistingOrders]) {
+      combinedExistingMap.set(o.id, o);
+    }
+    const existingOrders = Array.from(combinedExistingMap.values());
+    const existingAuthorKeys = new Set(
+      existingOrders.map((o) => normalizeCustomerKey(o.customerAlias)).filter(Boolean)
+    );
+
+    // Stage 0.5: Khử trùng lặp 2 lớp (Exact ID + editHash + Fuzzy Overlap cho ảnh chụp cuộn)
+    const deduped = dedupeCanonicalComments(rawCanonicalComments);
 
     const agentMeta = detectMerchantProfile(
-      [effectivePostContent, ...normalizedComments].join("\n"),
+      [effectivePostContent, ...deduped.unique.map((c) => c.text)].join("\n"),
       profilePreference
     );
     const activeProfile = MERCHANT_PROFILES[agentMeta.profileId];
+
+    // Stage 1: Hiểu ngữ cảnh & rút thực đơn chuẩn (hỗ trợ Multimodal Text + Ảnh Menu + Confirmed Menu 3 giây)
+    let postContext: PostContext | undefined;
+    const skipAiBase =
+      deduped.unique.length > AI_MAX_COMMENTS && allImages.length === 0 && !audioBase64;
+
+    if (effectivePostContent || menuImages.length > 0 || confirmedMenu?.length) {
+      postContext = await resolvePostContext(
+        effectivePostContent || "Bài đăng bán hàng",
+        !skipAiBase ? groqKey : null,
+        !skipAiBase ? (geminiKey ?? undefined) : undefined,
+        menuImages,
+        confirmedMenu
+      );
+    }
+
+    // Stage 2 (Fast Local Intent Gate < 5ms, $0): Phân loại 7 Intent trước khi gọi LLM!
+    const classified = deduped.unique.map((ev) =>
+      classifyCommentIntent(ev, {
+        postContext,
+        shopAliases,
+        existingAuthorKeys,
+      })
+    );
+
+    const postScopeForTriage = String(body.postId ?? body.batch?.id ?? "direct");
+    const { triageActions, inquiries } = buildTriageAndInquiries({
+      postId: postScopeForTriage,
+      postTitle: String(body.batch?.label ?? postContext?.shopSummary ?? ""),
+      classified,
+      existingOrders,
+      postContext,
+    });
+
+    // Chỉ chuyển các bình luận ORDER_NEW (hoặc ORDER_REPEAT chưa tìm thấy lịch sử khách) lên AI bóc đơn!
+    const matchedRepeatIds = new Set(
+      triageActions.filter((t) => t.kind === "REPEAT").map((t) => t.id.replace(/^tr-repeat-/, ""))
+    );
+    const routedForOrder = classified.filter(
+      (c) =>
+        c.intent === "ORDER_NEW" ||
+        (c.intent === "ORDER_REPEAT" && !matchedRepeatIds.has(c.id))
+    );
+    const normalizedComments = routedForOrder.map((c) =>
+      c.author && !c.author.startsWith("Khách ")
+        ? `${c.author}: ${c.normalizedText}`
+        : c.normalizedText
+    );
+
+    const intentStats = {
+      total: rawCanonicalComments.length,
+      fuzzyDeduped: deduped.duplicatesRemoved,
+      editedDetected: deduped.editedDetected,
+      ordersRouted: routedForOrder.length,
+      filteredNoise: classified.filter((c) => c.intent === "NOISE").length,
+      inquiries: inquiries.length,
+      triageCount: triageActions.length,
+    };
 
     const cacheKey = createHash("sha256")
       .update(
@@ -629,8 +797,8 @@ export async function POST(request: NextRequest) {
           agentMeta.profileId,
           effectivePostContent.slice(0, 1500),
           normalizedComments.join("\n"),
-          imageBase64?.length ?? 0,
-          imageBase64?.slice(0, 2000) ?? "",
+          JSON.stringify(confirmedMenu ?? []),
+          allImages.map((img) => `${img.base64.length}:${img.base64.slice(0, 512)}`).join("|"),
           audioBase64?.length ?? 0,
           audioBase64?.slice(0, 2000) ?? "",
         ].join("|")
@@ -638,12 +806,13 @@ export async function POST(request: NextRequest) {
       .digest("hex");
 
     const skipAi =
-      normalizedComments.length > AI_MAX_COMMENTS && !imageBase64 && !audioBase64;
-    const cached = AI_RESULT_CACHE.get(cacheKey);
+      normalizedComments.length > AI_MAX_COMMENTS && allImages.length === 0 && !audioBase64;
+    const hasAnythingForAi =
+      normalizedComments.length > 0 || allImages.length > 0 || Boolean(audioBase64);
+    const cached = hasAnythingForAi ? AI_RESULT_CACHE.get(cacheKey) : undefined;
 
-    let postContext: PostContext | undefined = cached?.postContext;
-    let parsedOrders: Order[] | null = null;
-    let aiSucceeded = false;
+    let parsedOrders: Order[] | null = hasAnythingForAi ? null : [];
+    let aiSucceeded = !hasAnythingForAi;
     let engineUsed: "groq" | "gemini" | "fallback" = "fallback";
     let aiError: string | undefined;
 
@@ -656,19 +825,11 @@ export async function POST(request: NextRequest) {
       }));
       engineUsed = cached.engine;
       aiSucceeded = cached.engine !== "fallback";
+      if (!postContext && cached.postContext) postContext = cached.postContext;
     }
 
-    // Stage 1: Nếu có nội dung bài đăng -> AI hiểu ngữ cảnh & rút thực đơn chuẩn trước
-    if (!postContext && effectivePostContent) {
-      postContext = await resolvePostContext(
-        effectivePostContent,
-        !skipAi ? groqKey : null,
-        !skipAi ? (geminiKey ?? undefined) : undefined
-      );
-    }
-
-    // Stage 2: Gọi AI theo từng batch 20 bình luận (kèm PostContext đã hiểu ở Stage 1)
-    if (!aiSucceeded && !skipAi && (groqKey || hasGeminiKey)) {
+    // Stage 3: Gọi AI theo từng micro-batch 20 bình luận (hoặc Multi-Screenshot Stitcher lên tới 4 ảnh cuộn)
+    if (!aiSucceeded && !skipAi && hasAnythingForAi && (groqKey || hasGeminiKey)) {
       const chunks: string[][] =
         normalizedComments.length > 0
           ? Array.from(
@@ -678,28 +839,35 @@ export async function POST(request: NextRequest) {
             )
           : [[]];
 
-      // Ưu tiên Gemini (hỗ trợ đa phương thức văn bản + ảnh + ghi âm, tự chuyển model khi cao tải)
+      // Ưu tiên Gemini (hỗ trợ đa phương thức văn bản + NHIỀU ảnh chụp cuộn + ghi âm, tự chuyển model khi cao tải)
       if (hasGeminiKey && geminiKey) {
         try {
           const allGeminiOrders: Order[] = [];
-          const PARALLEL_BATCH = 2;
+          const PARALLEL_BATCH = 3;
           for (let start = 0; start < chunks.length; start += PARALLEL_BATCH) {
             const slice = chunks.slice(start, start + PARALLEL_BATCH);
             const batchResults = await Promise.all(
               slice.map(async (chunk, offset) => {
                 const cIdx = start + offset;
-                const prompt = buildContextAwareOrderPrompt({
-                  postContext,
-                  postContent: effectivePostContent,
-                  comments: chunk,
-                  hasImage: Boolean(imageBase64 && cIdx === 0),
-                  fallbackProfileHint: activeProfile.name,
-                });
+                const multiHint =
+                  allImages.length > 1 && cIdx === 0
+                    ? `\nLƯU Ý MULTI-SCREENSHOT: Có ${allImages.length} ảnh chụp màn hình cuộn liên tiếp. Nếu cùng 1 bình luận xuất hiện ở mép của 2 ảnh thì CHỈ tạo 1 đơn duy nhất, KHÔNG nhân đôi.`
+                    : "";
+                const prompt =
+                  buildContextAwareOrderPrompt({
+                    postContext,
+                    postContent: effectivePostContent,
+                    comments: chunk,
+                    hasImage: Boolean(allImages.length > 0 && cIdx === 0),
+                    fallbackProfileHint: activeProfile.name,
+                  }) + multiHint;
                 const parts: Array<
                   string | { inlineData: { data: string; mimeType: string } }
                 > = [prompt];
-                if (imageBase64 && imageMimeType && cIdx === 0) {
-                  parts.push({ inlineData: { data: imageBase64, mimeType: imageMimeType } });
+                if (allImages.length > 0 && cIdx === 0) {
+                  for (const img of allImages) {
+                    parts.push({ inlineData: { data: img.base64, mimeType: img.mimeType } });
+                  }
                 }
                 if (audioBase64 && audioMimeType && cIdx === 0 && !groqTranscribed) {
                   parts.push({ inlineData: { data: audioBase64, mimeType: audioMimeType } });
@@ -716,7 +884,7 @@ export async function POST(request: NextRequest) {
                   gateType,
                   sellerId,
                   `gm${cIdx}`,
-                  true
+                  allImages.length <= 1
                 );
               })
             );
@@ -746,14 +914,14 @@ export async function POST(request: NextRequest) {
                   postContext,
                   postContent: effectivePostContent,
                   comments: chunk,
-                  hasImage: Boolean(imageBase64 && cIdx === 0),
+                  hasImage: Boolean(primaryImage && cIdx === 0),
                   fallbackProfileHint: activeProfile.name,
                 });
                 const rawArr = await groqParseOrders(
                   groqKey,
                   prompt,
-                  imageBase64 && imageMimeType && cIdx === 0
-                    ? { base64: imageBase64, mimeType: imageMimeType }
+                  primaryImage && cIdx === 0
+                    ? { base64: primaryImage.base64, mimeType: primaryImage.mimeType }
                     : undefined
                 );
                 return mapAiOrders(
@@ -818,7 +986,7 @@ export async function POST(request: NextRequest) {
       parsedOrders &&
       parsedOrders.length > 0 &&
       normalizedComments.length > 0 &&
-      !imageBase64
+      allImages.length === 0
     ) {
       const missed = findUncoveredComments(normalizedComments, parsedOrders);
       if (missed.length > 0) {
@@ -843,7 +1011,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!aiSucceeded && isLive && normalizedComments.length === 0 && (imageBase64 || audioBase64)) {
+    if (!aiSucceeded && isLive && normalizedComments.length === 0 && (allImages.length > 0 || audioBase64)) {
       return NextResponse.json(
         {
           error:
@@ -853,13 +1021,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const draftOrders = aiSucceeded
+    const rawDraftOrders = aiSucceeded
       ? (parsedOrders ?? [])
       : fallbackParseOrders(
           gateType,
           normalizedComments.length > 0
             ? normalizedComments
-            : !isLive && imageBase64
+            : !isLive && allImages.length > 0
               ? visionDemoComments
               : !isLive && audioBase64
                 ? audioDemoComments
@@ -869,6 +1037,50 @@ export async function POST(request: NextRequest) {
           effectivePostContent,
           postContext
         );
+
+    // Chống trùng lặp mép ảnh (Cross-Screenshot Fuzzy Dedupe) khi bóc từ nhiều ảnh cuộn
+    const draftOrders: Order[] = [];
+    for (const candidate of rawDraftOrders) {
+      const isOverlapDup =
+        allImages.length > 1 &&
+        draftOrders.some((prev) => {
+          const sameCustomer =
+            normalizeCustomerKey(prev.customerAlias) ===
+            normalizeCustomerKey(candidate.customerAlias);
+          if (!sameCustomer) return false;
+          const prevSig = prev.rawComment || prev.items.map((i) => `${i.qty} ${i.name}`).join(" ");
+          const candSig =
+            candidate.rawComment || candidate.items.map((i) => `${i.qty} ${i.name}`).join(" ");
+          return computeFuzzySimilarity(prevSig, candSig) >= 0.88;
+        });
+      if (isOverlapDup) continue;
+
+      // Stage 4: Chặn nhầm số phòng thành số lượng + Công thức Hiệu chuẩn C_final + Explainable Spans
+      const { items: safeItems, guarded } = sanitizeRoomNumberAsQty(
+        candidate.items,
+        candidate.rawComment ?? ""
+      );
+      const safeTotal = Math.round(
+        safeItems.reduce((sum, it) => sum + it.qty * it.unitPrice, 0)
+      );
+      const patchedOrder: Order = {
+        ...candidate,
+        items: safeItems,
+        totalAmount: safeTotal,
+      };
+      const calibration = calibrateOrderConfidence(
+        patchedOrder,
+        postContext,
+        guarded ? 0.2 : 0
+      );
+      draftOrders.push({
+        ...patchedOrder,
+        confidenceMin: calibration.calibrated,
+        confidenceBreakdown: calibration.breakdown,
+        evidenceSpans: calibration.evidenceSpans,
+        ambiguityReasons: calibration.reasons.length > 0 ? calibration.reasons : undefined,
+      });
+    }
 
     const zoneAliases = buildZoneAliases(draftOrders.map((o) => o.buildingOrTable));
     for (const o of draftOrders) {
@@ -917,6 +1129,9 @@ export async function POST(request: NextRequest) {
       postContext,
       agentMeta,
       orders,
+      triageActions: triageActions as TriageAction[],
+      inquiries: inquiries as InquiryItem[],
+      intentStats,
       skippedDuplicates: skippedCount,
     });
   } catch (err) {
